@@ -69,16 +69,17 @@ function handle(action){
   break
  }
  case 'checkUpdate':checkUpdate();break
- case 'openRepo':Mori.openRepository(false);break
- case 'openRelease':Mori.openRepository(true);break
- case 'saveRepo':{
-  const repo=$('repo').value.trim().replace(/^https:\/\/github\.com\//i,'').replace(/\/$/,'').replace(/\.git$/,'')
-  if(!Mori.setRepository(repo))return notify(tr('请输入有效的 GitHub 仓库地址'))
-  back();break
- }
+ case 'github':case 'changes':case 'openRelease':Mori.openRepository(a);break
  case 'copyVersion':copyText('Loopline '+appVersion+' · Android',tr('已复制版本信息'));break
  case 'pick':
-  active.model=preferred=id
+  if(stack.at(-1)?.id==='default'&&stack.at(-1).name==='models'){
+   const previous=preferred
+   preferred=id
+   if(persist())back()
+   else preferred=previous
+   break
+  }
+  active.model=id
   renderBar();renderThread();closeAll()
   if(mobile.matches)sidebar(false)
   notify(tr('已切换到 ')+fullModelName(id));break
@@ -99,10 +100,6 @@ function handle(action){
   applyLanguage()
   renderSide();renderBar();renderThread();composer()
   persist();back();break
- case 'chooseIcon':
-  stack.at(-2).draft.iconChoice=id
-  back()
-  break
  case 'preset':{
   const draft=presetDraft(id)
   if(stack.at(-1).name==='presets'){

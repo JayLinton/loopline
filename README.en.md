@@ -25,6 +25,7 @@ Curious how another model would answer the same question? Long-press a message, 
 
 | What you want to do | How Loopline helps |
 | --- | --- |
+| Start each chat with a favorite model | Choose **Settings → Default model**. Switching models at the top of a chat affects only that conversation. |
 | Tell identical model names apart | Group models by provider and rename them without changing the API request ID. |
 | Read a long answer | Expand reasoning summaries when available, read Markdown tables and code, or select a passage to quote. |
 | Ask about a picture | Pick a photo and send it to a model that accepts images. |

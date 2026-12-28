@@ -45,26 +45,6 @@ const presets=[
 const presetPinyin={'火山方舟':'Huoshan Fangzhou','阶跃星辰':'Jieyue Xingchen','智谱 AI':'Zhipu AI'}
 const presetKey=([name])=>presetPinyin[name]||name
 presets.sort((a,b)=>presetKey(a).localeCompare(presetKey(b),'en',{sensitivity:'base'}))
-function providerLogo(url){
- try{
-  const host=new URL(url).hostname
-  return presets.find(p=>new URL(p[2]).hostname===host)?.[1]||'custom'
- }catch{return 'custom'}
-}
-function providerBadge(d,size=22){
- const key=!d.iconChoice||d.iconChoice==='auto'?providerLogo(d.endpoint):d.iconChoice
- return Object.hasOwn(brands,key)?`<span class="logo" data-brand="${key}" aria-hidden="true" style="font-size:${size}px">${brands[key]}</span>`:''
-}
-function providerIconPicker(d){
- const choice=d.iconChoice||'auto'
- const options=[['auto',tr('自动识别')],['none',tr('不显示')]]
- const labels={openai:'OpenAI',qwen:'Qwen',gemini:'Gemini',deepseek:'DeepSeek',kimi:'Kimi',grok:'Grok',claude:'Claude',openrouter:'OpenRouter',zhipu:'GLM',nvidia:'NVIDIA',minimax:'MiniMax',xiaomimimo:'MiMo',stepfun:'StepFun',perplexity:'Perplexity'}
- return group(options.map(([id,label])=>line('chooseIcon:'+id,'',label,'',choice===id?check():'')).join(''))+
-  '<div class="brandGrid">'+Object.keys(brands).map(key=>{
-   const name=labels[key]||key[0].toUpperCase()+key.slice(1)
-   return `<button data-do="chooseIcon:${key}" aria-pressed="${choice===key}">${providerBadge({iconChoice:key},27)}<span>${name}</span></button>`
-  }).join('')+'</div>'
-}
 function presetList(){
  return group(presets.map(([name,key],i)=>`<button class="row" data-do="preset:${i}"><span class="logo" style="font-size:22px">${brands[key]}</span><span class="name">${name}</span>${svg('plus',18)}</button>`).join(''),tr('官方服务商'))
 }
@@ -110,8 +90,8 @@ function modelDetails(frame){
 }
 const matchTerm=(s,q)=>s.toLowerCase().includes(q.trim().toLowerCase())
 const ordered=selection=>Array.from(selection).sort((a,b)=>a-b)
-function modelRows(q=''){
- const current=active.model?Number(active.model.split('.')[0]):-1
+function modelRows(q='',target=active.model){
+ const current=target?Number(target.split('.')[0]):-1
  const indices=Array.from(providers.keys()).filter(i=>i!==current)
  const sections=[current,...indices].map(i=>{
   const p=providers[i]
@@ -119,8 +99,8 @@ function modelRows(q=''){
   const rows=ordered(p.selected).filter(k=>matchTerm(p.label+' '+searchable(p,k),q))
   if(!rows.length)return ''
   const open=i===current||!!q.trim()
-  return `<section class="family" aria-labelledby="provider-${i}"><h3><button id="provider-${i}" data-do="family:${i}" aria-expanded="${open}" aria-controls="choices-${i}">${logo(i,19)}<span>${safe(p.label)}</span><small>${rows.length}</small>${svg('chevron-down',15)}</button></h3><div id="choices-${i}" ${open?'':'hidden'}>${rows.map(k=>{
-   const key=i+'.'+k, selected=key===active.model
+  return `<section class="family" aria-labelledby="provider-${i}"><h3><button id="provider-${i}" data-do="family:${i}" aria-expanded="${open}" aria-controls="choices-${i}"><span>${safe(p.label)}</span><small>${rows.length}</small>${svg('chevron-down',15)}</button></h3><div id="choices-${i}" ${open?'':'hidden'}>${rows.map(k=>{
+   const key=i+'.'+k, selected=key===target
    return `<button class="row choice" data-do="pick:${key}" aria-pressed="${selected}" aria-label="${safe(fullModelName(key))}">${modelLogo(p.models[k],18)}<span class="name">${safe(displayName(p,k))}</span>${selected?check():''}</button>`
   }).join('')}</div></section>`
  }).join('')
@@ -128,7 +108,7 @@ function modelRows(q=''){
  return sections||'<p class="hint">'+tr('没有匹配的模型')+'</p>'
 }
 function providersList(){
- return group(providers.map((p,i)=>p.removed?'':`<button class="row" data-do="provider:${i}">${logo(i,23)}<span class="name">${safe(p.label)}</span><span class="value">${p.off?tr('未启用'):p.selected.size+tr(' 个模型')}</span>${next()}</button>`).join(''))+group(line('provider:add','plus',tr('添加服务商'),'','','link'))+presetList()
+ return group(providers.map((p,i)=>p.removed?'':`<button class="row" data-do="provider:${i}"><span class="name">${safe(p.label)}</span><span class="value">${p.off?tr('未启用'):p.selected.size+tr(' 个模型')}</span>${next()}</button>`).join(''))+group(line('provider:add','plus',tr('添加服务商'),'','','link'))+presetList()
 }
 const protocols={
  openai:{name:'OpenAI',url:'https://api.openai.com/v1'},
@@ -151,7 +131,7 @@ function chooseProtocol(key){
 }
 function newDraft(id){
  const p=providers[id]
- return {id,iconChoice:p?.iconChoice||'auto',protocol:p?.protocol||'openai',label:p?.label||'',endpoint:p?.endpoint||'',token:'',
+ return {id,protocol:p?.protocol||'openai',label:p?.label||'',endpoint:p?.endpoint||'',token:'',
   customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
 }
 function draftSummary(d){
@@ -162,7 +142,7 @@ function draftSummary(d){
 function providerForm(d){
  const p=providers[d.id]
  return (!p?`<button class="row group presetLink" data-do="presets">${svg('globe',20)}<span class="name">${tr('官方服务商')}</span>${next()}</button>`:'')+'<h3>'+tr('接口协议')+'</h3>'+segment('protocol',Object.entries(protocols).map(([k,v])=>[k,v.name]),d.protocol)+
- group(`<button class="row iconLink" data-do="icons"><span class="name">${tr('服务商图标')}</span><span class="value" id="providerMark">${iconPreview(d)}</span>${next()}</button><label class="field block"><span>${tr('名称')}</span><input id="pname" value="${safe(d.label)}" maxlength="32" placeholder="${tr('自定义服务商')}"></label>
+ group(`<label class="field block"><span>${tr('名称')}</span><input id="pname" value="${safe(d.label)}" maxlength="32" placeholder="${tr('自定义服务商')}"></label>
  <label class="field block"><span>${tr('API 地址')}</span><input id="endpoint" autocomplete="off" value="${safe(d.endpoint)}" placeholder="${protocols[d.protocol].url}" inputmode="url"></label>
  <label class="field block"><span>API Key</span><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="${p&&p.endpoint===baseUrl(d.endpoint)?tr('已保存，留空沿用'):tr('输入密钥')}"></label>`,tr('连接信息'))+
  `<div id="draftSummary">${draftSummary(d)}</div>`+
@@ -184,7 +164,7 @@ function refreshDraft(d){
  $('draftSummary').querySelector('.probe').disabled=d.busy
  fetch.disabled=d.busy
  fetch.setAttribute('aria-busy',String(d.busy&&!d.probing))
- for(const row of sheet.querySelectorAll('.picked,.presetLink,.iconLink'))row.disabled=d.busy
+ for(const row of sheet.querySelectorAll('.picked,.presetLink'))row.disabled=d.busy
  sheet.querySelector('[data-do^="saveProvider"]').disabled=d.busy||!d.loaded||!d.selected.size
  const edit=sheet.querySelector('[data-do="editSelection"]')
  if(edit)edit.disabled=d.busy
@@ -196,16 +176,12 @@ function cancelFetch(d){
  d.call=null
  d.busy=false
 }
-function iconPreview(d){
- return providerBadge(d)||tr(d.iconChoice==='none'?'不显示':'自动识别')
-}
 function bindDraft(d){
  $('token').value=d.token
  $('pname').oninput=()=>{d.label=$('pname').value}
  $('endpoint').oninput=$('token').oninput=()=>{
   cancelFetch(d)
   d.endpoint=$('endpoint').value
-  $('providerMark').innerHTML=iconPreview(d)
   d.token=$('token').value.trim()
   d.loaded=false
   d.error=''
@@ -314,14 +290,19 @@ function commitProvider(index,p,change,reset=false){
   return
  }
  renderBar();renderThread();composer()
- if(stack.length===1 || stack.at(-1).name==='remove')closeAll()
+ if(stack.at(-1).name==='remove'){
+  const index=stack.map(frame=>frame.name).lastIndexOf('providers')
+  if(index>=0)stack.splice(index+1,stack.length-index-2)
+  else stack.splice(0,stack.length-1,{name:'providers'})
+  back()
+ }else if(stack.length===1)closeAll()
  else back()
  return true
 }
 function saveProvider(d){
  if(!connectionReady(d)||d.busy||!d.loaded||!d.selected.size)return
  const url=baseUrl(d.endpoint),i=d.id==='add'?providers.length:+d.id
- const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,iconChoice:d.iconChoice,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
+ const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
  const change=d.token?{id:String(i),url,token:d.token}:null
  if(commitProvider(i,p,change,providers[i]?.endpoint!==url||(providers[i]?.protocol||'openai')!==d.protocol))notify(tr('已保存 ')+p.selected.size+tr(' 个模型'))
 }

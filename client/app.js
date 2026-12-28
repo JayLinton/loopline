@@ -8,7 +8,6 @@ function button(action,icon,label,size=21,css='',extra=''){
 }
 const monogram=`<svg class="mori" viewBox="0 0 100 100" aria-hidden="true"><path fill="var(--echo)" d="M9 69C25 62 58 34 60 17C61 9 49 12 39 27C23 52 25 80 49 78C67 77 83 55 79 46C77 41 68 48 63 56C49 77 56 103 90 60C93 56 98 59 95 64C70 109 34 99 52 58C61 38 80 29 86 42C94 58 72 84 49 85C14 87 11 52 32 23C47 2 71 1 68 20C65 40 31 68 13 77C7 80 3 72 9 69Z"/></svg>`
 const providers=[]
-const logo=(i,size=23)=>providerBadge(providers[i],size)
 const modelId=id=>providers[id.split('.')[0]].models[id.split('.')[1]]
 const modelName=id=>id?displayName(modelProvider(id),+id.split('.')[1]):tr('添加服务商')
 const modelProvider=id=>providers[id.split('.')[0]]

@@ -1,21 +1,22 @@
-# Loopline Android 0.13.0
+# Loopline Android 0.14.0
 
-安装 [Loopline-0.13.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.13.0/Loopline-0.13.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.14.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.14.0/Loopline-0.14.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
-保留原包名和签名，可直接覆盖安装 Loopline 0.12.0。
+保留原包名和签名，可直接覆盖安装 Loopline 0.13.0。
 
 ## 首次使用
 
-1. 点击「添加服务商」后可选官方预设（DeepSeek、OpenAI、Anthropic、Google Gemini、Qwen、Kimi、OpenRouter、智谱、阶跃星辰、火山方舟、xAI、Mistral、MiniMax、Xiaomi MiMo、NVIDIA、Z.ai、Qwen 国际站、Moonshot 国际站），自动填入图标、名称、地址和协议。服务商图标支持自动识别、从内置图标中选择或隐藏，未识别的地址默认隐藏。也可手动选择 OpenAI 兼容、Anthropic 或 Gemini，检查名称、HTTPS 基础地址并输入 API Key。Anthropic 和 Gemini 预填官方地址，也可改成支持相同协议的自定义地址。保留版本路径，省略具体操作路径。
+1. 点击「添加服务商」，从 18 个官方预设中选择，自动填入名称、地址和协议。服务商图标仅在官方预设列表显示。也可手动选择 OpenAI 兼容、Anthropic 或 Gemini，检查名称、HTTPS 基础地址并输入 API Key。Anthropic 和 Gemini 预填官方地址，也可改成支持相同协议的自定义地址。保留版本路径，省略具体操作路径。
 2. 点击「获取模型」，点模型名称进入详情，可复制原始 ID 或修改自动生成的显示名称。点右侧圆圈勾选需要的模型，再点「确认选择」和「保存」。模型别名跟随服务商保存，搜索同时匹配别名与原始 ID，发送请求始终使用原始 ID。重复添加服务商时请使用不同名称。
 3. 顶部显示模型名。点击可按服务商切换模型。默认只展开当前服务商，点击其他分组标题可展开，搜索时自动展开所有匹配分组。底部可管理服务商。输入框下方点开思考强度，滑杆按可用强度显示，右上角显示当前英文档位，每家服务商的每个模型独立记忆。
-4. 更换服务商后继续聊会将该对话的上下文和图片发送到新服务商。要隔离内容，请先新建对话。
+4. 在「设置 → 默认模型」中选择新对话使用的模型。聊天顶部切换模型只影响当前对话。删除默认模型所属的服务商后，应用会返回服务商列表，并选用其余可用模型中的第一个。若无可用模型，默认模型显示「未选择」。
+5. 更换服务商后继续聊会将该对话的上下文和图片发送到新服务商。要隔离内容，请先新建对话。
 
 在「设置 → 语言」中切换跟随系统、简体中文和 English。新安装默认跟随系统，中文系统使用简体中文，其他语言使用英文。语言偏好和模型别名随加密备份保存，旧版备份缺少这些字段时沿用默认值。
 
 重新获取模型并保存后，优先采用服务商返回的强度档位。缺失时下载 modelinfo.dev 公共目录并在本机匹配主 ID 和目录别名，缓存 24 小时，离线时沿用旧缓存。未匹配时按协议与型号推断，未知兼容模型沿用四档。模型详情支持自定义档位，保存后覆盖自动识别，切回自动识别即可恢复。只有一档或明确不支持时隐藏调节入口。
 
-「关于 → 检查更新」默认检查 JayLinton/loopline 的最新正式发行版。在「关于 → GitHub」可更改仓库，清空后恢复默认值。仓库配置只在本机保存。
+在「关于」页点击「GitHub」直接打开 [Loopline 仓库](https://github.com/JayLinton/loopline)，点击「更新日志」查看 [历次发布](https://github.com/JayLinton/loopline/releases)。「检查更新」会比较当前版本与最新正式版。
 
 ## 阅读与操作
 
@@ -44,6 +45,8 @@
 运行模拟器接口回归后可单独运行 `python checks/catalog.py` 测试预设、详情、别名、滑杆与语言，或运行 python checks/features.py 测试分支、测试连接、后台和备份。重新运行接口回归后，依次运行 `python checks/motion.py` 与 `python checks/protocols.py` 检查连续手势、键盘和原生协议。动画回调间隔仅用于同一环境下的对比。
 
 运行 `python checks/directory.py` 验证目录匹配与自定义档位，添加 `--live` 使用在线数据。
+
+在 `catalog.py` 之后运行 `python checks/release.py`，通过 Android 36 模拟器的窗口跳转日志核对关于页外链。最后运行 `python checks/remove_last.py`，删除测试包内最后一个服务商并检查历史记录。
 
 本地 WebView 渲染界面。Java 负责网络、图片选择和加密存储。构建依赖上级目录的 assets，包括 Lucide 和 Lobe 图标及许可证。
 

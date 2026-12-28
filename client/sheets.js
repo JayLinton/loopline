@@ -81,7 +81,7 @@ function settings(){
  const enabled=providers.filter(p=>!p.off)
  const saved=chats.reduce((n,c)=>n+c.messages.filter(m=>m.saved).length,0)
  return group(line('providers','layers-2',tr('服务商管理'),enabled.length?tr('已启用 ')+enabled.length+tr(' 个'):tr('添加服务商'))+
-  line('models','orbit',tr('当前模型'),fullModelName(active.model)),tr('模型服务'))+
+  line('models:default','orbit',tr('默认模型'),fullModelName(preferred)),tr('模型服务'))+
  group(line('appearance','contrast',tr('外观与字号'),looks().find(a=>a[0]===theme)[1]+' · '+font+' px')+
   line('languages','globe',tr('语言'),languageMode==='auto'?tr('跟随系统'):language==='en'?'English':'简体中文')+
   toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+toggle('background','radio',tr('后台生成'),background),tr('对话偏好'))+
@@ -94,15 +94,9 @@ function about(){
  group(line('checkUpdate','rotate-cw',tr('检查更新'))+line('changes','history',tr('更新日志'))+line('github','github','GitHub'))+
  group(line('privacy','key-round',tr('数据与隐私'))+line('licenses','file-text',tr('开源许可')))
 }
-function repositoryForm(){
- const repo=Mori.repository()
- return group(`<label class="field block"><span>${tr('项目仓库')}</span><input id="repo" value="${safe(repo)}" placeholder="owner/repository" autocomplete="off" spellcheck="false" maxlength="170"></label>`)+
-  (repo?group(line('openRepo','github',tr('打开仓库'),repo)):'')
-}
 let releaseId=0
 function checkUpdate(){
  releaseTag=''
- if(!Mori.repository())return push('github')
  push('update')
  Mori.checkRelease(++releaseId)
 }
@@ -240,13 +234,12 @@ function drawSheet(){
  let title='',contents='',save='',flat=false
  switch(name){
  case 'models':
-  title=tr('切换模型')
-  contents=`<label class="search">${svg('search',17)}<input id="filter" type="search" placeholder="${tr('搜索模型或服务商')}"></label><div id="results">${modelRows()}</div>`
+  title=tr(id==='default'?'默认模型':'切换模型')
+  contents=`<label class="search">${svg('search',17)}<input id="filter" type="search" placeholder="${tr('搜索模型或服务商')}"></label><div id="results">${modelRows('',id==='default'?preferred:active.model)}</div>`
   flat=true
   break
  case 'languages':title=tr('语言');contents=group([['auto',tr('跟随系统')],['zh-CN','简体中文'],['en','English']].map(([key,label])=>line('language:'+key,'',label,'',key===languageMode?check():'')).join(''));break
  case 'detail':title=tr('模型详情');contents=modelDetails(state);save='saveName:'+id;break
- case 'icons':title=tr('服务商图标');contents=providerIconPicker(stack.at(-2).draft);break
  case 'presets':title=tr('添加服务商');contents=presetList();break
  case 'providers':title=tr('模型服务商');contents=providersList();break
  case 'provider':title=providers[id]?.label||tr('添加服务商');contents=providerForm(state.draft);save='saveProvider:'+id;break
@@ -259,12 +252,6 @@ function drawSheet(){
   break
  case 'backup':title=tr('备份与恢复');contents=backupForm();break
  case 'about':title=tr('关于');contents=about();break
- case 'changes':
-  title=tr('更新日志')
-  contents=details([['0.13.0',tr('支持 ModelInfo 别名匹配，新增 Xiaomi MiMo 和 MiniMax，官方服务商按首字母排序。思考强度改用英文，移除自动档和滑杆下方标签。')],['0.12.0',tr('思考档位优先采用服务商数据，缺失时从在线目录补全。可在模型详情中查看来源、手动调整或恢复自动识别。')],['0.11.1',tr('聊天输入框只显示思考强度文字，更新 GitHub 图标，修复部分模型的思考档位识别。')],['0.11.0',tr('按模型调整思考档位，更新侧栏搜索框和关于页，支持从 GitHub 检查更新。')],['0.10.0',tr('语言默认跟随系统。新增服务商图标选择与更多官方预设，重新设计思考强度滑杆。')],['0.9.0',tr('新增官方服务商预设、模型详情与自定义名称、英文界面和分档思考滑杆。精简欢迎页，调整模型对齐与设置布局。')],['0.8.0',tr('新增对话分支、加密备份与恢复、服务商连接测试和后台生成。调整顶部按钮和模型菜单样式。')],['0.7.0',tr('在消息原文中选取、复制和引用片段。模型列表按服务商折叠，搜索时展开匹配项。重新整理了设置和关于页，更新了应用图标与会话选中样式。')],
-   ['0.6.2',tr('应用更名为 Loopline。')],['0.6.0',tr('新增 Anthropic 和 Gemini 原生协议，优化连续滑动侧栏与键盘过渡。')]])
-  break
- case 'github':title='GitHub';contents=repositoryForm();save='saveRepo';break
  case 'update':title=tr('检查更新');contents=updateInfo();break
  case 'privacy':
   title=tr('数据与隐私')
@@ -340,7 +327,7 @@ function drawSheet(){
   $('findModels').oninput=()=>{catalogRows(state);$('available').scrollTop=0}
  }
  if($('filter'))$('filter').oninput=e=>{
-  $('results').innerHTML=modelRows(e.target.value)
+  $('results').innerHTML=modelRows(e.target.value,id==='default'?preferred:active.model)
   $('results').scrollTop=0
  }
  if($('rename'))$('rename').select()

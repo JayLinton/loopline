@@ -1,5 +1,23 @@
 from features import page
-from emulator import launch, click, js, shot, adb, wait
+from emulator import launch, click, js, shot, adb, wait, pkg
+import time
+
+def external(action,path):
+    # Android's activity summary redacts URL paths. Check the new transition instead.
+    def transitions():
+        return adb('logcat','-b','system','-d','-t','500','WindowManagerShell:V','*:S').splitlines()
+    old=set(transitions())
+    click(action)
+    expected=('capturedLink=https://github.com/JayLinton/loopline'+path+' ').encode()
+    for _ in range(20):
+        time.sleep(.15)
+        if any(expected in line and pkg.encode() in line for line in set(transitions())-old):
+            break
+    else:raise AssertionError(action)
+    time.sleep(.6)
+    adb('shell','am','start','-W','-n',pkg+'/app.mori.mobile.Main')
+    wait('!document.hidden && !pageTransition')
+    assert js('stack.at(-1).name==="about"')
 
 try:
     launch()
@@ -8,7 +26,7 @@ try:
     assert js('reportedEfforts({reasoning_efforts:["none","low","medium","high","xhigh"]})')==['off','low','medium','high','xhigh']
     assert js('reportedEfforts({thinking:false})')==[]
     assert js('reportedEfforts({capabilities:{effort:{high:{supported:true}},thinking:{types:{disabled:{supported:true},adaptive:{supported:true}}}}})')==['off','high']
-    assert js('newerVersion("v0.14.0") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
+    assert js('newerVersion("v0.15.0") && newerVersion("0.14.1") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
     click('sidebar')
     shot('drawer11')
     page('settings')
@@ -20,16 +38,14 @@ try:
     shot('about111-dark')
     js("theme='light';applyLook()")
     assert js('!sheet.innerText.includes("支持的接口") && sheet.innerText.indexOf("检查更新")<sheet.innerText.indexOf("更新日志")')
-    page('github')
-    assert js('!!$("repo") && !Mori.setRepository("https://example.org/invalid")')
-    page('back')
+    external('github','')
+    external('changes','/releases')
     js("push('update')")
     wait('!pageTransition')
-    js('releaseResult(releaseId,"v0.13.1")')
+    js('releaseResult(releaseId,"v0.14.1")')
     assert js('sheet.innerText.includes("发现新版本")')
     js('releaseResult(releaseId,"v"+appVersion)')
     assert js('sheet.innerText.includes("已是最新版本")')
     print("PASS capability parsing, about, release UI and version comparison")
 finally:
-    js('Mori.setRepository("")')
     adb('forward','--remove','tcp:19897')

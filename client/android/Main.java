@@ -205,30 +205,24 @@ public final class Main extends Activity {
                 });
             });
         }
-        @JavascriptInterface public String repository(){
-            String repo=getSharedPreferences("ui",MODE_PRIVATE).getString("repo","");
-            return repo.isEmpty()?"JayLinton/loopline":repo;
-        }
-        @JavascriptInterface public boolean setRepository(String repo){
-            if(!repo.isEmpty()&&!repo.matches("[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}"))return false;
-            if(repo.endsWith("/.")||repo.endsWith("/.."))return false;
-            getSharedPreferences("ui",MODE_PRIVATE).edit().putString("repo",repo).apply();
-            return true;
-        }
-        @JavascriptInterface public void openRepository(boolean releases){
-            String repo=repository();
-            if(repo.isEmpty())return;
-            Uri url=Uri.parse("https://github.com/"+repo+(releases?"/releases/latest":""));
+        private static final String REPOSITORY="JayLinton/loopline";
+        @JavascriptInterface public void openRepository(String page){
+            String path;
+            switch(page){
+                case "github":path="";break;
+                case "changes":path="/releases";break;
+                case "openRelease":path="/releases/latest";break;
+                default:return;
+            }
+            Uri url=Uri.parse("https://github.com/"+REPOSITORY+path);
             runOnUiThread(()->{
                 try{startActivity(new Intent(Intent.ACTION_VIEW,url));}
                 catch(android.content.ActivityNotFoundException e){web.evaluateJavascript("notify(tr('无法打开浏览器'))",null);}
             });
         }
         @JavascriptInterface public void checkRelease(int id){
-            String repo=repository();
-            if(repo.isEmpty())return;
             pool.submit(()->{
-                String tag=Releases.latest(repo);
+                String tag=Releases.latest(REPOSITORY);
                 runOnUiThread(()->{
                     if(!isDestroyed())web.evaluateJavascript("window.releaseResult("+id+","+JSONObject.quote(tag)+")",null);
                 });

@@ -106,7 +106,7 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 #results,#available{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;flex:1;padding-bottom:12px}
 #results .family h3{margin:0;background:var(--paper);color:var(--quiet);font-size:14px;font-weight:600;position:sticky;top:0;z-index:1}
 #results .family h3 button{width:100%;min-height:46px;padding:8px 11px;gap:9px;text-align:left}
-#results .family h3 button>span:not(.logo){min-width:0;flex:1;overflow-wrap:anywhere}
+#results .family h3 button>span{min-width:0;flex:1;overflow-wrap:anywhere}
 #results .family small{font-weight:400;font-size:13px}
 .family .i-chevron-down{transition:transform .17s var(--ease)}
 .family [aria-expanded=false] .i-chevron-down{transform:rotate(-90deg)}
@@ -342,7 +342,6 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 .logo>svg{display:block}
 #model strong,#results .choice .name,.modelInfo .name,.picked .name{font-family:Roboto,Arial,sans-serif}
 #sheet .presetLink{background:var(--pill)}
-#providerMark{display:flex;align-items:center;font-size:14px}
 .modelInfo{flex:1;gap:12px;min-height:54px;padding-block:10px;text-align:left}
 .modelInfo .name small{white-space:nowrap;line-height:18px}
 .pickToggle{width:48px;align-self:stretch}
@@ -372,10 +371,6 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 :lang(en) .selection-count{gap:7px}
 :lang(en) .row .name{white-space:normal;overflow-wrap:anywhere}
 
-.brandGrid{margin-top:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px;background:var(--pill);border-radius:16px}
-.brandGrid button{flex-direction:column;min-height:75px;gap:8px;font-size:11px;border-radius:12px;overflow-wrap:anywhere}
-.brandGrid button[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 0 0 1.5px var(--accent)}
-@media(max-width:365px){.brandGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .effortHeader{display:flex;align-items:center;justify-content:space-between}
 .effortHeader h2{font-size:15px;font-weight:550}
 .effortTrack{height:50px;position:relative;touch-action:none;cursor:pointer;display:flex;align-items:center;user-select:none;padding:0 17px;margin-top:6px}
@@ -393,5 +388,4 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 .effortTrack:not(.dragging) :is(.thumb,.energy){transition:left .31s cubic-bezier(.23,1.32,.3,1),width .31s cubic-bezier(.23,1.32,.3,1),transform .25s var(--ease)}
 .effortHeader output{color:var(--quiet);font-size:13px}
 :lang(en) .effort .sheetBody{padding-inline:15px}
-#sheet.github .field input{text-align:left;font-size:15px}
 @media(prefers-reduced-motion:reduce){.energy::before,.energy canvas{animation:none}.effortTrack .rail :is(.energy,.thumb){transition:none!important;transform:none}}

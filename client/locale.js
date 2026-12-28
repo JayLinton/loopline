@@ -114,7 +114,7 @@ const english={
  "浅色": "Light",
  "深色": "Dark",
  "服务商管理": "Providers",
- "当前模型": "Current model",
+ "默认模型": "Default model",
  "模型服务": "Models",
  "外观与字号": "Appearance",
  "语言": "Language",

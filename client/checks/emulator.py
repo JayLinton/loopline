@@ -172,6 +172,7 @@ def run():
     assert js('$("model").querySelector("[data-brand]").dataset.brand')=='deepseek'
     click('models')
     assert js('$("choices-0").hidden && !$("choices-1").hidden')
+    assert js('!sheet.querySelector(".family h3 .logo") && !!sheet.querySelector(".choice .logo")')
     shot('switcher')
     click('pick:1.0')
     assert js('document.querySelector("#model").innerText')=='Atlas'
@@ -213,6 +214,9 @@ def run():
     click('provider:0')
     click('remove:0')
     click('removeOK:0')
+    assert js('stack.at(-1).name==="providers" && !overlay.hidden && preferred.startsWith("1.")')
+    assert js('!sheet.querySelector(\'[data-do="provider:0"]\')')
+    click('dismiss')
     assert js('active.model==="" && active.messages.length===6')
     click('models')
     click('family:1')
