@@ -147,7 +147,7 @@ function effortOptions(){
  <div class="effortTrack" id="effortTrack" data-mode="${current}" style="--pos:${position(at)}">
   <div class="rail">${steps.map((_,i)=>`<i style="left:${position(i)}"></i>`).join('')}<div class="energy"><canvas width="720" height="80"></canvas></div><span class="thumb"></span></div>
   <input type="range" id="effortRange" aria-label="${tr('思考强度')}" min="0" max="${max}" step="1" value="${at}">
- </div><div class="effortLabels" data-count="${steps.length}">${steps.map((key,i)=>`<button style="left:${position(i)}" data-do="strength:${key}" aria-label="${levels[key].label}">${levels[key].name}</button>`).join('')}</div>`
+ </div>`
 }
 function paintStars(canvas){
  const ctx=canvas.getContext('2d')
@@ -166,7 +166,6 @@ function paintStars(canvas){
 function bindEffort(){
  const track=$('effortTrack'),range=$('effortRange')
  paintStars(track.querySelector('canvas'))
- const labels=sheet.querySelectorAll('.effortLabels button')
  const effortSteps=modelSteps(),max=effortSteps.length-1
  const paint=(v,mode=effortSteps[Math.round(v)],stretch=0)=>{
   track.dataset.mode=mode
@@ -175,7 +174,6 @@ function bindEffort(){
   range.value=Math.round(v)
   range.setAttribute('aria-valuetext',levels[mode].label)
   $('effortTitle').textContent=levels[mode].label
-  for(const b of labels)b.setAttribute('aria-pressed',b.dataset.do==='strength:'+mode)
  }
  function commit(){
   byModel.set(active.model,effortSteps[+range.value])
@@ -263,7 +261,7 @@ function drawSheet(){
  case 'about':title=tr('关于');contents=about();break
  case 'changes':
   title=tr('更新日志')
-  contents=details([['0.12.0',tr('思考档位优先采用服务商数据，缺失时从在线目录补全。可在模型详情中查看来源、手动调整或恢复自动识别。')],['0.11.1',tr('聊天输入框只显示思考强度文字，更新 GitHub 图标，修复部分模型的思考档位识别。')],['0.11.0',tr('按模型调整思考档位，更新侧栏搜索框和关于页，支持从 GitHub 检查更新。')],['0.10.0',tr('语言默认跟随系统。新增服务商图标选择与更多官方预设，重新设计思考强度滑杆。')],['0.9.0',tr('新增官方服务商预设、模型详情与自定义名称、英文界面和分档思考滑杆。精简欢迎页，调整模型对齐与设置布局。')],['0.8.0',tr('新增对话分支、加密备份与恢复、服务商连接测试和后台生成。调整顶部按钮和模型菜单样式。')],['0.7.0',tr('在消息原文中选取、复制和引用片段。模型列表按服务商折叠，搜索时展开匹配项。重新整理了设置和关于页，更新了应用图标与会话选中样式。')],
+  contents=details([['0.13.0',tr('支持 ModelInfo 别名匹配，新增 Xiaomi MiMo 和 MiniMax，官方服务商按首字母排序。思考强度改用英文，移除自动档和滑杆下方标签。')],['0.12.0',tr('思考档位优先采用服务商数据，缺失时从在线目录补全。可在模型详情中查看来源、手动调整或恢复自动识别。')],['0.11.1',tr('聊天输入框只显示思考强度文字，更新 GitHub 图标，修复部分模型的思考档位识别。')],['0.11.0',tr('按模型调整思考档位，更新侧栏搜索框和关于页，支持从 GitHub 检查更新。')],['0.10.0',tr('语言默认跟随系统。新增服务商图标选择与更多官方预设，重新设计思考强度滑杆。')],['0.9.0',tr('新增官方服务商预设、模型详情与自定义名称、英文界面和分档思考滑杆。精简欢迎页，调整模型对齐与设置布局。')],['0.8.0',tr('新增对话分支、加密备份与恢复、服务商连接测试和后台生成。调整顶部按钮和模型菜单样式。')],['0.7.0',tr('在消息原文中选取、复制和引用片段。模型列表按服务商折叠，搜索时展开匹配项。重新整理了设置和关于页，更新了应用图标与会话选中样式。')],
    ['0.6.2',tr('应用更名为 Loopline。')],['0.6.0',tr('新增 Anthropic 和 Gemini 原生协议，优化连续滑动侧栏与键盘过渡。')]])
   break
  case 'github':title='GitHub';contents=repositoryForm();save='saveRepo';break

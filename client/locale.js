@@ -2,6 +2,7 @@ let languageMode='auto'
 const resolveLanguage=()=>languageMode==='auto'?Mori.systemLanguage():languageMode
 let language=resolveLanguage()
 const english={
+ "支持 ModelInfo 别名匹配，新增 Xiaomi MiMo 和 MiniMax，官方服务商按首字母排序。思考强度改用英文，移除自动档和滑杆下方标签。":"Added ModelInfo alias matching, Xiaomi MiMo and MiniMax. Sorted providers alphabetically. Reasoning levels use English names. Removed Auto and the labels below the slider.",
  "检查更新":"Check for updates",
  "项目仓库":"Project repository",
  "打开仓库":"Open repository",
@@ -267,7 +268,7 @@ const english={
  "请检查密钥和模型权限": "Check your key and model access",
  "请检查 API 地址和版本路径": "Check the base URL and API version",
  "请求受限，请稍后重试或检查额度": "Rate limited. Retry later or check your quota.",
- "请检查模型参数，尝试自动思考或纯文字": "Check model parameters. Try automatic reasoning or text only.",
+ "请检查思考档位或尝试纯文字": "Check model parameters. Check reasoning levels or try text only.",
  "请检查接口地址": "Check the API URL",
  "服务商响应过大": "Provider response too large",
  "服务商中断了回复": "Reply interrupted by provider",

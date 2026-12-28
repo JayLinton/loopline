@@ -16,7 +16,7 @@ final class ModelDirectory {
     private long retryAt;
 
     ModelDirectory(File dir) {
-        cache = new AtomicFile(new File(dir, "modelinfo-v1.json"));
+        cache = new AtomicFile(new File(dir, "modelinfo-v2.json"));
     }
 
     private JSONObject download() throws Exception {
@@ -52,6 +52,20 @@ final class ModelDirectory {
                 }
             }
             if (index.length() == 0) throw new IOException();
+            // Resolve aliases only after all canonical IDs have been indexed.
+            for (int i = 0; i < models.length(); i++) {
+                JSONObject model = models.optJSONObject(i);
+                if (model == null) continue;
+                String id = model.optString("id", "").trim().toLowerCase(Locale.ROOT);
+                JSONArray levels = index.optJSONArray(id);
+                JSONArray aliases = model.optJSONArray("aliases");
+                if (levels == null || aliases == null) continue;
+                for (int j = 0; j < aliases.length(); j++) {
+                    if (!(aliases.opt(j) instanceof String)) continue;
+                    String key = aliases.getString(j).trim().toLowerCase(Locale.ROOT);
+                    if (!key.isEmpty() && key.length() <= 256 && !index.has(key)) index.put(key, levels);
+                }
+            }
             return index;
         } finally {
             conn.disconnect();

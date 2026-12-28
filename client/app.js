@@ -54,18 +54,12 @@ window.applySafeArea=([top,bottom,ime,pixels=0])=>{
  }
 }
 window.applySafeArea(JSON.parse(Mori.safeArea()))
-const levels={
- minimal:{get name(){return tr('极低')},get label(){return tr('极低')}},
- xhigh:{get name(){return tr('极高')},get label(){return tr('极高')}},
- max:{get name(){return tr('最高')},get label(){return tr('最高')}},
- auto:{get name(){return tr('自动')},get label(){return tr('自动思考')}},
- off:{get name(){return tr('关闭')},get label(){return tr('快速回答')}},
- low:{get name(){return tr('低')},get label(){return tr('轻度思考')}},
- medium:{get name(){return tr('中')},get label(){return tr('标准思考')}},
- high:{get name(){return tr('高')},get label(){return tr('深度思考')}}
-}
+// Keep auto only as a legacy backup value and an internal "omit parameter" sentinel.
+const levels=Object.fromEntries(Object.entries({
+ auto:'',off:'Off',minimal:'Minimal',low:'Low',medium:'Medium',high:'High',xhigh:'XHigh',max:'Max'
+}).map(([key,label])=>[key,{name:label,label}]))
 const byModel=new Map()
-const effortOrder=['auto','off','minimal','low','medium','high','xhigh','max']
+const effortOrder=['off','minimal','low','medium','high','xhigh','max']
 function reportedEfforts(m){
  const cap=m.capabilities||{}
  const raw=m.supported_reasoning_efforts??m.supportedReasoningEfforts??m.reasoning_efforts??m.reasoning_effort_levels??
@@ -77,7 +71,6 @@ function reportedEfforts(m){
  const found=entries.map(x=>String(x?.reasoning_effort??x?.effort??x?.value??x?.level??x).toLowerCase())
   .map(x=>['none','disabled'].includes(x)?'off':x==='automatic'?'auto':x)
  const types=cap.thinking?.types
- if(types?.adaptive?.supported===true)found.push('auto')
  if(types?.disabled?.supported===true)found.push('off')
  const steps=effortOrder.filter(key=>found.includes(key))
  if(steps.length)return steps
@@ -113,7 +106,7 @@ window.receiveDirectory=raw=>{
 function effortInfo(p,k,custom=p.customEfforts?.[k]){
  if(custom)return {steps:custom,source:tr('自定义')}
  if(p.efforts?.[k])return {steps:p.efforts[k],source:tr('服务商')}
- const id=p.models[k].toLowerCase(), short=id.split('/').pop()
+ const id=p.models[k].trim().toLowerCase(), short=id.split('/').pop()
  const match=directory.get(id)??directory.get(short)
  if(match)return {steps:match,source:'modelinfo.dev'}
  return {steps:inferSteps(p,short),source:tr(directoryPending?'查询中…':'本地推断')}
@@ -123,25 +116,25 @@ function modelSteps(id=active.model){
 }
 function inferSteps(p,m){
  if(p.protocol==='gemini'){
-  if(/^gemini-3-pro/.test(m))return ['auto','low','high']
-  if(/^gemini-3.*flash/.test(m))return ['auto','minimal','low','medium','high']
-  if(/^gemini-2\.5-pro|^gemini-[34]/.test(m))return ['auto','low','medium','high']
+  if(/^gemini-3-pro/.test(m))return ['low','high']
+  if(/^gemini-3.*flash/.test(m))return ['minimal','low','medium','high']
+  if(/^gemini-2\.5-pro|^gemini-[34]/.test(m))return ['low','medium','high']
   if(!/^gemini-2\.5/.test(m))return []
  }
  if(p.protocol==='anthropic'){
-  if(/^claude-(opus|sonnet|haiku)-[5-9]|^claude-(fable|mythos)/.test(m))return ['auto','low','medium','high','xhigh','max']
-  if(/^claude-(opus|sonnet)-4-[7-9]/.test(m))return ['auto','off','low','medium','high','xhigh','max']
-  if(/^claude-(opus|sonnet)-4-6/.test(m))return ['auto','off','low','medium','high','max']
+  if(/^claude-(opus|sonnet|haiku)-[5-9]|^claude-(fable|mythos)/.test(m))return ['low','medium','high','xhigh','max']
+  if(/^claude-(opus|sonnet)-4-[7-9]/.test(m))return ['off','low','medium','high','xhigh','max']
+  if(/^claude-(opus|sonnet)-4-6/.test(m))return ['off','low','medium','high','max']
  }
  if(/^(gpt-4|text-embedding|whisper|dall-e)/.test(m))return []
- if(/^o[134]/.test(m))return ['auto','low','medium','high']
- if(/^gpt-5\.[2-9]/.test(m))return ['auto','off','low','medium','high','xhigh']
- if(/^gpt-5(-mini|-nano)?$/.test(m))return ['auto','minimal','low','medium','high']
- return ['auto','off','low','medium','high']
+ if(/^o[134]/.test(m))return ['low','medium','high']
+ if(/^gpt-5\.[2-9]/.test(m))return ['off','low','medium','high','xhigh']
+ if(/^gpt-5(-mini|-nano)?$/.test(m))return ['minimal','low','medium','high']
+ return ['off','low','medium','high']
 }
 function currentLevel(){
  const steps=modelSteps(),saved=byModel.get(active.model)
- return steps.includes(saved)?saved:steps.includes('auto')?'auto':steps.includes('medium')?'medium':steps[0]||'auto'
+ return steps.includes(saved)?saved:['medium','high','low','minimal','xhigh','max','off'].find(key=>steps.includes(key))||'auto'
 }
 function renderEffort(){
  const key=currentLevel(),level=levels[key],button=$('effort')

@@ -149,7 +149,7 @@ final class Api {
                     if(status==401||status==403)hint="请检查密钥和模型权限";
                     if(status==404)hint="请检查 API 地址和版本路径";
                     if(status==429)hint="请求受限，请稍后重试或检查额度";
-                    if(status==400||status==422)hint=chat?"请检查模型参数，尝试自动思考或纯文字":"请检查接口地址";
+                    if(status==400||status==422)hint=chat?"请检查思考档位或尝试纯文字":"请检查接口地址";
                     fail(hint+" ("+status+")");
                     return;
                 }

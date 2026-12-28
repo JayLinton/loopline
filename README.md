@@ -3,12 +3,16 @@
 </p>
 
 <h1 align="center">Loopline</h1>
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
 <p align="center"><strong>带上自己的 API Key，在 Android 上和不同的模型对话。</strong></p>
 <p align="center">
-  <a href="https://github.com/JayLinton/loopline/releases/latest"><img alt="下载 APK" src="https://img.shields.io/github/v/release/JayLinton/loopline?label=APK&style=flat-square&color=c94a29"></a>
-  <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-222529?style=flat-square">
-  <img alt="简体中文和英文" src="https://img.shields.io/badge/UI-中文%20·%20English-545964?style=flat-square">
+  <a href="https://github.com/JayLinton/loopline/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JayLinton/loopline?label=APK&style=flat-square&color=c94a29"></a>
+  <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-222529?style=flat-square&logo=android">
+  <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-526d93?style=flat-square">
+  <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
+  <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=357866"></a>
+  <a href="https://github.com/JayLinton/loopline/commits/master"><img alt="Last commit" src="https://img.shields.io/github/last-commit/JayLinton/loopline?style=flat-square&color=595b76"></a>
 </p>
 
 <p align="center"><a href="https://github.com/JayLinton/loopline/releases/latest"><strong>下载 Android 安装包</strong></a>　·　<a href="#开始聊天">开始聊天</a>　·　<a href="client/README.md">自行构建</a></p>
@@ -30,14 +34,14 @@
 ## 开始聊天
 
 1. 在 [Releases](https://github.com/JayLinton/loopline/releases/latest) 下载并安装 `.apk`。需要 Android 9 或更高版本，建议更新系统 WebView。
-2. 点 **添加服务商**，从 16 个预设中选择，或手动填写接口地址。支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini 原生协议。
+2. 点 **添加服务商**，从按首字母排序的 18 个预设中选择（包括 Xiaomi MiMo 和 MiniMax），或手动填写接口地址。支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini 原生协议。
 3. 输入自己的 API Key，点 **获取模型**。勾选要使用的模型，确认选择并保存。服务商按你的账户和用量计费。
 
 ## 思考档位，按模型来
 
 ![左侧显示自动识别来源，中间手动编辑可选档位，右侧在聊天中调节强度](docs/reasoning.png)
 
-**自动识别** 优先使用服务商明确返回的档位。缺失时，Loopline 下载 [modelinfo.dev](https://modelinfo.dev/) 公共目录并在本机匹配。目录缓存 24 小时，更新失败时沿用旧缓存。没有匹配项时按协议和型号推断。
+**自动识别** 优先使用服务商明确返回的档位。缺失时，Loopline 下载 [modelinfo.dev](https://modelinfo.dev/) 公共目录并在本机匹配。目录缓存 24 小时，更新失败时沿用旧缓存。应用同时匹配主 ID 和目录别名。比如，`deepseek-v4-flash` 会匹配到 `deepseek-flash`，滑杆显示 `Low`、`High`、`Max` 三档。只有在服务商与目录都无法提供可用信息时，才按协议和型号推断。
 
 **自定义** 适合中转服务只开放部分档位的情况。打开 **模型服务商 → 选择服务商 → 点模型名称 → 思考强度**，勾选需要的档位，保存模型详情和服务商。重新获取列表会保留自定义，切回「自动识别」即可撤销。清空全部档位会省略思考参数。
 

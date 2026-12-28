@@ -35,11 +35,16 @@ const presets=[
  ['火山方舟','doubao','https://ark.cn-beijing.volces.com/api/v3'],
  ['xAI','grok','https://api.x.ai/v1'],
  ['Mistral AI','mistral','https://api.mistral.ai/v1'],
+ ['MiniMax','minimax','https://api.minimax.cn/v1'],
+ ['Xiaomi MiMo','xiaomimimo','https://api.xiaomimimo.com/v1'],
  ['NVIDIA','nvidia','https://integrate.api.nvidia.com/v1'],
  ['Z.ai','zhipu','https://api.z.ai/api/paas/v4'],
  ['Qwen International','qwen','https://dashscope-intl.aliyuncs.com/compatible-mode/v1'],
  ['Moonshot AI','moonshot','https://api.moonshot.ai/v1']
 ]
+const presetPinyin={'火山方舟':'Huoshan Fangzhou','阶跃星辰':'Jieyue Xingchen','智谱 AI':'Zhipu AI'}
+const presetKey=([name])=>presetPinyin[name]||name
+presets.sort((a,b)=>presetKey(a).localeCompare(presetKey(b),'en',{sensitivity:'base'}))
 function providerLogo(url){
  try{
   const host=new URL(url).hostname

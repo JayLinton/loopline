@@ -18,6 +18,9 @@ def test():
     wait('!directoryPending')
     if '--live' in sys.argv:
         assert js('directory.get("gpt-5.4")?.includes("xhigh")')
+        for name in ['deepseek-flash','deepseek-v4-flash','DeepSeek/DeepSeek-V4-Flash']:
+            info=js(f'effortInfo({{models:["{name}"]}},0)')
+            assert info==dict(source='modelinfo.dev',steps=['low','high','max']),info
         print('Live directory entries',js('directory.size'))
     else:
         js('receiveDirectory(JSON.stringify({"gpt-5.4":["none","low","medium","high","xhigh"],"gpt-5.4-mini":["high","low"]}))')
@@ -44,7 +47,6 @@ def test():
     assert js('document.querySelector(".levelSource").innerText.includes("modelinfo.dev")')
     shot('levels-auto')
     click('levelMode:manual')
-    click('levelChoice:auto')
     click('levelChoice:xhigh')
     shot('levels-manual')
     click('saveName:0')
@@ -53,10 +55,10 @@ def test():
     click('back')
     click(f'pick:{idx}.0')
     click('effort')
-    click('strength:high')
+    strength('high')
     time.sleep(.6)
     launch()
-    assert js('modelSteps()')==['auto','off','low','medium','high']
+    assert js('modelSteps()')==['off','low','medium','high']
     assert js('currentLevel()==="high"')
     js('validateBackup(JSON.parse(Mori.load()))')
     click('models')
@@ -65,11 +67,11 @@ def test():
     click('fetchModels')
     wait('!!$("findModels")')
     click('detail:0')
-    assert js('stack.at(-1).custom.length===5')
+    assert js('stack.at(-1).custom.length===4')
     click('levelMode:detected')
     click('back')
     click('detail:0')
-    assert js('stack.at(-1).custom.length===5')
+    assert js('stack.at(-1).custom.length===4')
     click('levelMode:detected')
     click('saveName:0')
     click('confirmSelection')
@@ -80,7 +82,7 @@ def test():
     js("theme='dark';applyLook()")
     click('effort')
     shot('levels-track')
-    click('strength:xhigh')
+    strength('xhigh')
     send('json')
     wait('!job')
     assert seen[-1][1]['reasoning_effort']=='xhigh'

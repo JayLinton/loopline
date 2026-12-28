@@ -1,7 +1,7 @@
 """Run after emulator.py on the disposable test package with a local provider fixture."""
 import json, threading, time
 from http.server import ThreadingHTTPServer
-from emulator import Mock, adb, launch, js, fill, click, send, shot, wait
+from emulator import strength, Mock, adb, launch, js, fill, click, send, shot, wait
 
 seen=[]
 class Native(Mock):
@@ -71,7 +71,7 @@ def run():
         click(f'pick:{idx}.0')
         click('new')
         click('effort')
-        click('strength:high')
+        strength('high')
         js("""const canvasForTest=document.createElement('canvas');canvasForTest.width=canvasForTest.height=2;updatePic(canvasForTest.toDataURL('image/jpeg'))""".replace('canvasForTest','canvas'+key))
         send('test')
         wait('!job && active.messages.at(-1).text==="answer"')

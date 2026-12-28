@@ -83,6 +83,13 @@ def wait(expr):
     raise AssertionError((expr,js('document.body.innerText.slice(-350)')))
 def click(act):
     js(f"""document.querySelector('[data-do="{act}"]:not(:disabled)').click()""")
+def strength(mode):
+    assert js('!sheet.querySelector(".effortLabels") && !modelSteps().includes("auto")')
+    assert js(f'modelSteps().includes("{mode}")')
+    js(f"""$("effortRange").value=modelSteps().indexOf("{mode}");$("effortRange").dispatchEvent(new Event("input"))""")
+    assert js('$("effortTitle").textContent===$("effort").textContent')
+    click('dismiss')
+
 def fill(key,value):
     js(f"""document.getElementById('{key}').value={json.dumps(value)};document.getElementById('{key}').dispatchEvent(new Event('input'));true""")
 def shot(name):
@@ -131,7 +138,7 @@ def run():
     js("languageMode='zh-CN';language=resolveLanguage();applyLanguage();renderSide();renderBar();renderThread();persist()")
     add('云端一号','alpha')
     click('effort')
-    click('strength:high')
+    strength('high')
     send('把「今天风很大」写得更有画面感。')
     wait('!job && document.querySelector(".prose").innerText.includes("石阶")')
     assert seen[-1][0]=='/alpha/v1/chat/completions' and seen[-1][1]['reasoning_effort']=='high'
@@ -168,9 +175,9 @@ def run():
     shot('switcher')
     click('pick:1.0')
     assert js('document.querySelector("#model").innerText')=='Atlas'
-    assert js('currentLevel()')=='auto'
+    assert js('currentLevel()')=='medium'
     click('effort')
-    click('strength:low')
+    strength('low')
     send('json')
     wait('!job && active.messages.at(-1).text==="OK"')
     assert seen[-1][0]=='/beta/v1/chat/completions' and seen[-1][1]['reasoning_effort']=='low'
@@ -213,16 +220,14 @@ def run():
     click('new')
     click('models')
     click('pick:1.1')
-    for mode,expected in [('auto',None),('off','none'),('medium','medium')]:
+    for mode,expected in [('off','none'),('medium','medium')]:
         click('effort')
-        click('strength:'+mode)
+        strength(mode)
         assert js('$("effort").textContent===levels[currentLevel()].label && !$("effort").childElementCount')
-        if mode=='auto':shot('auto111')
         send('json')
         wait('!job && active.messages.at(-1).text==="OK"')
         assert seen[-1][1]['model']=='Atlas Mini'
         assert seen[-1][1].get('reasoning_effort')==expected
-        if mode=='auto':assert 'reasoning_effort' not in seen[-1][1]
     click('models')
     click('pick:1.0')
     assert js('currentLevel()')=='low'
@@ -233,9 +238,9 @@ def run():
     click('models')
     click('pick:1.5')
     click('effort')
-    assert js('sheet.querySelectorAll(".effortLabels button").length===3')
+    assert js('$("effortRange").max==="2"')
     shot('three')
-    click('strength:medium')
+    strength('medium')
     send('整理一条周末散步路线')
     wait('!!job && !!document.querySelector(".thought")')
     wait('!job && !!document.querySelector(".trace")')

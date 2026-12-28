@@ -46,8 +46,17 @@ function restore(){
  languageMode=['en','zh-CN'].includes(s.language)?s.language:'auto'
  language=resolveLanguage()
  background=s.background===true
- for(const p of s.providers)providers.push({...p,selected:new Set(p.selected)})
- for(const [k,v] of s.levels)byModel.set(k,v)
+ for(const p of s.providers){
+  for(const map of [p.efforts,p.customEfforts]){
+   for(const [k,steps] of Object.entries(map||{})){
+    if(!steps.includes('auto'))continue
+    if(steps.length===1&&map===p.efforts)delete map[k]
+    else map[k]=steps.filter(step=>step!=='auto')
+   }
+  }
+  providers.push({...p,selected:new Set(p.selected)})
+ }
+ for(const [k,v] of s.levels)if(v!=='auto')byModel.set(k,v)
  ;({chats,uid,preferred,theme,font,showTools,enterSend}=s)
  active=chats.find(c=>c.id===s.active)||chats[0]
  for(const p of providers)if(!p.off)ensureDirectory(p)

@@ -162,10 +162,6 @@ function handle(action){
  case 'removeOK':disableProvider(id,true);break
  case 'disable':disableProvider(id);break
  case 'saveProvider':saveProvider(stack.at(-1).draft);break
- case 'strength':
-  byModel.set(active.model,id)
-  closeAll();renderEffort()
-  break
  case 'pin':
   c.pinned=!c.pinned;renderList();closeAll();break
  case 'renameOK':

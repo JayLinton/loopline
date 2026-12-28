@@ -9,6 +9,7 @@ def test():
     click('models')
     click('providers')
     shot('providers')
+    assert js('presets.length===18 && presets.every((p,i)=>!i||presetKey(presets[i-1]).localeCompare(presetKey(p),"en",{sensitivity:"base"})<=0)')
     for i in range(js('presets.length')):
         click(f'preset:{i}')
         assert js(f"""$('pname').value===presets[{i}][0] && $('endpoint').value===presets[{i}][2]
@@ -18,7 +19,7 @@ def test():
         click('back')
     click('provider:add')
     click('presets')
-    click('preset:2')
+    click('preset:'+str(js('presets.findIndex(p=>p[0]==="Anthropic")')))
     assert js("$('pname').value==='Anthropic'")
     click('back')
     click('provider:1')
@@ -54,7 +55,7 @@ def test():
     click('effort')
     time.sleep(.4)
     x,y,end=js("""(()=>{const b=sheet.querySelector('.rail').getBoundingClientRect()
-        return [b.x+2,b.y+6,b.x+b.width*.75].map(n=>Math.round(n*devicePixelRatio))})()""")
+        return [b.x+2,b.y+6,b.x+b.width*2/3].map(n=>Math.round(n*devicePixelRatio))})()""")
     adb('shell','input','swipe',str(x),str(y),str(end),str(y),'380')
     wait('currentLevel()==="medium"')
     shot('effort')
