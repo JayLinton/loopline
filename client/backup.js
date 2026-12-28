@@ -1,0 +1,73 @@
+let transferring=false
+function backupForm(){
+ return group('<label class="field"><span>'+tr('备份密码')+'</span><input class="backupInput" type="password" autocomplete="off" maxlength="128" id="backupPass" placeholder="'+tr('至少 8 位')+'"></label>'+
+ '<label class="field"><span>'+tr('确认密码')+'</span><input class="backupInput" type="password" autocomplete="off" maxlength="128" id="confirmPass" placeholder="'+tr('仅导出时填写')+'"></label>',tr('加密密码'),tr('忘记密码将无法恢复。'))+
+ group(line('exportBackup','download',tr('导出加密备份'))+line('importBackup','upload',tr('从文件恢复')),tr('本地备份'),tr('包含对话、图片、服务商、API 密钥和设置。备份数据上限为 24 MiB。'))+
+ '<p class="note" id="backupStatus" role="status"></p>'
+}
+function startBackup(output){
+ if(transferring)return
+ if(job)return notify(tr('请等待当前回复完成'))
+ const pass=$('backupPass').value
+ if(pass.trim().length<8)return notify(tr('请输入至少 8 位备份密码'))
+ if(output&&pass!==$('confirmPass').value)return notify(tr('两次输入的密码不一致'))
+ if(!persist())return
+ transferring=true
+ $('backupPass').value=$('confirmPass').value=''
+ sheet.querySelectorAll('input,button').forEach(b=>b.disabled=true)
+ $('backupStatus').textContent=output?tr('正在导出…'):tr('正在校验备份…')
+ Mori.backup(output,pass)
+}
+function validateBackup(s){
+ const check=value=>{if(!value)throw Error(tr('格式错误'))}
+ const text=v=>typeof v==='string'
+ const pic=v=>!v||text(v)&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v)
+ const list=Array.isArray
+ check(list(s.providers)&&list(s.chats)&&s.chats.length&&Number.isSafeInteger(s.uid)&&s.uid<Number.MAX_SAFE_INTEGER)
+ check(['auto','dark','light'].includes(s.theme)&&[15,16,18,20].includes(s.font))
+ check(typeof s.showTools==='boolean'&&typeof s.enterSend==='boolean')
+ check(s.language===undefined||['auto','zh-CN','en'].includes(s.language))
+ for(const p of s.providers){
+  check(p.iconChoice===undefined||p.iconChoice==='auto'||p.iconChoice==='none'||text(p.iconChoice)&&Object.hasOwn(brands,p.iconChoice))
+  check(text(p.label)&&text(p.endpoint)&&['openai','anthropic','gemini'].includes(p.protocol||'openai'))
+  check(list(p.models)&&p.models.every(text)&&list(p.available)&&list(p.selected))
+  check([...p.available,...p.selected].every(k=>Number.isInteger(k)&&text(p.models[k])))
+  for(const map of [p.efforts,p.customEfforts])if(map!==undefined)check(map&&typeof map==='object'&&!list(map)&&Object.entries(map).every(([k,v])=>
+   /^\d+$/.test(k)&&text(p.models[k])&&list(v)&&new Set(v).size===v.length&&v.every(x=>text(x)&&Object.hasOwn(levels,x))))
+  for(const names of [p.aliases,p.names])if(names!==undefined)
+   check(names&&typeof names==='object'&&!list(names)&&Object.entries(names).every(([k,v])=>/^\d+$/.test(k)&&text(p.models[k])&&text(v)&&v.length<=128))
+  check(p.off||p.selected.length)
+ }
+ const model=id=>text(id)&&/^\d+\.\d+$/.test(id)&&text(s.providers[id.split('.')[0]]?.models[id.split('.')[1]])
+ check(s.preferred===''||model(s.preferred))
+ check(list(s.levels)&&s.levels.every(pair=>list(pair)&&model(pair[0])&&Object.keys(levels).includes(pair[1])))
+ const seen=new Set()
+ for(const c of s.chats){
+  check(Number.isSafeInteger(c.id)&&c.id>0&&c.id<=s.uid&&!seen.has(c.id)&&list(c.messages))
+  seen.add(c.id)
+  check(text(c.title)&&text(c.draft)&&pic(c.pic)&&(c.model===''||model(c.model)))
+  for(const m of c.messages){
+   check((m.role==='me'||m.role==='ai'&&model(m.model))&&text(m.text)&&pic(m.pic)&&(!m.reason||text(m.reason)))
+  }
+ }
+ check(seen.has(s.active))
+}
+window.archiveResult=(status,detail)=>{
+ transferring=false
+ if(stack.at(-1)?.name!=='backup'){Mori.finishImport(false);return}
+ sheet.querySelectorAll('input,button').forEach(b=>b.disabled=false)
+ if(status==='review'){
+  try{
+   const s=JSON.parse(detail)
+   validateBackup(s)
+   $('backupStatus').textContent=''
+   return push('confirmImport',s.chats.length+tr(' 个对话，')+s.providers.filter(p=>!p.removed).length+tr(' 个服务商'))
+  }catch{
+   Mori.finishImport(false)
+   status='error'
+   detail=tr('备份数据不兼容，原数据已保留')
+  }
+ }
+ $('backupStatus').classList.toggle('error',status==='error')
+ $('backupStatus').textContent=localError(detail)
+}

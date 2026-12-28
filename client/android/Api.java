@@ -1,0 +1,196 @@
+package app.mori.mobile;
+
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import javax.net.ssl.SSLException;
+import org.json.*;
+
+final class Api {
+    interface Sink {void send(String type,String value);}
+    private final Vault vault;
+    private final String raw;
+    private final Sink sink;
+    private volatile boolean stopped;
+    private volatile HttpURLConnection conn;
+    Api(Vault vault,String raw,Sink sink){this.vault=vault;this.raw=raw;this.sink=sink;}
+    void cancel(){stopped=true;HttpURLConnection c=conn;if(c!=null)c.disconnect();}
+    private void fail(String s){if(!stopped)sink.send("error",s);}
+    private void emit(JSONObject part){
+        if(part==null)return;
+        for(String field:new String[]{"reasoning_content","reasoning","thinking"}){
+            if(part.opt(field) instanceof String&&!part.optString(field).isEmpty()){
+                sink.send("reason",part.optString(field));
+                break;
+            }
+        }
+        if(part.opt("content") instanceof String)sink.send("delta",part.optString("content"));
+    }
+    private void anthropicPart(JSONObject block){
+        if(block==null)return;
+        String kind=block.optString("type");
+        if("text".equals(kind)||"text_delta".equals(kind))sink.send("delta",block.optString("text"));
+        if("thinking".equals(kind)||"thinking_delta".equals(kind))sink.send("reason",block.optString("thinking"));
+    }
+    private boolean receive(JSONObject obj,boolean sse) throws JSONException {
+        if(anthropic){
+            if(sse){
+                anthropicPart(obj.optJSONObject("content_block"));
+                anthropicPart(obj.optJSONObject("delta"));
+                return "message_stop".equals(obj.optString("type"));
+            }
+            JSONArray blocks=obj.getJSONArray("content");
+            for(int i=0;i<blocks.length();i++)anthropicPart(blocks.optJSONObject(i));
+            return true;
+        }
+        if(gemini){
+            JSONArray candidates=obj.optJSONArray("candidates");
+            if(candidates==null||candidates.length()==0)return false;
+            JSONObject candidate=candidates.getJSONObject(0);
+            JSONObject content=candidate.optJSONObject("content");
+            JSONArray parts=content==null?null:content.optJSONArray("parts");
+            for(int i=0;parts!=null&&i<parts.length();i++){
+                JSONObject part=parts.getJSONObject(i);
+                if(part.opt("text") instanceof String)sink.send(part.optBoolean("thought")?"reason":"delta",part.getString("text"));
+            }
+            return !candidate.isNull("finishReason");
+        }
+        JSONArray choices=obj.optJSONArray("choices");
+        if(choices==null||choices.length()==0)return false;
+        JSONObject first=choices.getJSONObject(0);
+        emit(first.optJSONObject(sse?"delta":"message"));
+        return !first.isNull("finish_reason");
+    }
+    private boolean anthropic,gemini;
+    private String addModels(JSONObject page,JSONArray ids) throws Exception {
+        JSONArray data=page.getJSONArray(gemini?"models":"data");
+        for(int i=0;i<data.length();i++){
+            JSONObject m=data.optJSONObject(i);
+            if(m==null)continue;
+            if(gemini){
+                JSONArray methods=m.optJSONArray("supportedGenerationMethods");
+                if(methods!=null){
+                    boolean chat=false;
+                    for(int j=0;j<methods.length();j++)if("generateContent".equals(methods.optString(j)))chat=true;
+                    if(!chat)continue;
+                }
+            }
+            String field=gemini?"name":"id";
+            if(!(m.opt(field) instanceof String))continue;
+            String model=m.getString(field).trim();
+            if(gemini&&model.startsWith("models/"))model=model.substring(7);
+            if(!model.isEmpty()){
+                String name=m.optString(gemini?"displayName":"display_name","").trim();
+                if(name.isEmpty()&&!gemini)name=m.optString("name","").trim();
+                JSONObject entry=new JSONObject().put("id",model).put("name",name);
+                for(String key:new String[]{"capabilities","reasoning_effort","supported_reasoning_efforts",
+                        "reasoning_efforts","reasoning_effort_levels","supported_reasoning_levels",
+                        "supportedThinkingLevels","thinkingLevels","thinking","supported_parameters","supportedReasoningEfforts"}){
+                    if(!m.isNull(key))entry.put(key,m.get(key));
+                }
+                ids.put(entry);
+            }
+        }
+        if(anthropic&&page.optBoolean("has_more"))return "?after_id="+URLEncoder.encode(page.getString("last_id"),"UTF-8");
+        if(gemini&&!page.isNull("nextPageToken")&&!page.getString("nextPageToken").isEmpty())
+            return "?pageToken="+URLEncoder.encode(page.getString("nextPageToken"),"UTF-8");
+        return "";
+    }
+    void run(){
+        try{
+            JSONObject req=new JSONObject(raw);
+            boolean chat=req.has("body");
+            String protocol=req.optString("protocol","openai");
+            anthropic="anthropic".equals(protocol);
+            gemini="gemini".equals(protocol);
+            if(!anthropic&&!gemini&&!"openai".equals(protocol)){fail("不支持此接口协议");return;}
+            String endpoint=req.getString("url");
+            URI uri=new URI(endpoint);
+            boolean local=Build.TEST && "http".equals(uri.getScheme()) && "127.0.0.1".equals(uri.getHost());
+            if((!"https".equals(uri.getScheme())&&!local)||uri.getHost()==null||uri.getUserInfo()!=null||
+              uri.getQuery()!=null||uri.getFragment()!=null){fail("请使用 HTTPS 接口地址");return;}
+            String token=req.optString("token","");
+            if(token.isEmpty())token=vault.token(req.getString("id"),endpoint);
+            if(token.isEmpty()||token.contains("\r")||token.contains("\n")){fail("请检查 API 密钥");return;}
+            String path=chat?(anthropic?"/messages":"/chat/completions"):"/models";
+            if(gemini&&chat){
+                String model=req.getString("model");
+                if(!model.matches("[A-Za-z0-9_][A-Za-z0-9_.-]*")){fail("无效的 Gemini 模型名称");return;}
+                path="/models/"+model+":streamGenerateContent?alt=sse";
+            }
+            JSONArray ids=new JSONArray();
+            String cursor="";
+            java.util.HashSet<String> pages=new java.util.HashSet<>();
+            do{
+                if(!pages.add(cursor)||pages.size()>100){fail("模型分页异常");return;}
+                conn=(HttpURLConnection)new URL(endpoint+path+cursor).openConnection();
+                if(stopped)return;
+                conn.setUseCaches(false);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(chat?150000:25000);
+                conn.setInstanceFollowRedirects(false);
+                if(anthropic){
+                    conn.setRequestProperty("x-api-key",token);
+                    conn.setRequestProperty("anthropic-version","2023-06-01");
+                }else if(gemini)conn.setRequestProperty("x-goog-api-key",token);
+                else conn.setRequestProperty("Authorization","Bearer "+token);
+                conn.setRequestProperty("Accept",chat?"text/event-stream, application/json":"application/json");
+                if(chat){
+                    byte[] bytes=req.getJSONObject("body").toString().getBytes(StandardCharsets.UTF_8);
+                    conn.setRequestMethod("POST");
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type","application/json; charset=UTF-8");
+                    conn.setFixedLengthStreamingMode(bytes.length);
+                    try(OutputStream stream=conn.getOutputStream()){stream.write(bytes);}
+                }
+                int status=conn.getResponseCode();
+                if(status<200||status>299){
+                    String hint="服务商请求失败";
+                    if(status==401||status==403)hint="请检查密钥和模型权限";
+                    if(status==404)hint="请检查 API 地址和版本路径";
+                    if(status==429)hint="请求受限，请稍后重试或检查额度";
+                    if(status==400||status==422)hint=chat?"请检查模型参数，尝试自动思考或纯文字":"请检查接口地址";
+                    fail(hint+" ("+status+")");
+                    return;
+                }
+                try(BufferedReader r=new BufferedReader(new InputStreamReader(conn.getInputStream(),StandardCharsets.UTF_8))){
+                    String line;
+                    StringBuilder json=new StringBuilder();
+                    boolean sse=false,finished=false;
+                    int total=0;
+                    while(!stopped&&(line=r.readLine())!=null){
+                        total+=line.length();
+                        if(total>12000000){fail("服务商响应过大");return;}
+                        if(chat&&line.startsWith("data:")){
+                            sse=true;
+                            String chunk=line.substring(5).trim();
+                            if("[DONE]".equals(chunk)){finished=true;break;}
+                            if(chunk.isEmpty())continue;
+                            JSONObject obj=new JSONObject(chunk);
+                            if(obj.has("error")){fail("服务商中断了回复");return;}
+                            finished|=receive(obj,true);
+                        }else if(!sse&&!line.startsWith(":")&&!line.startsWith("event:"))json.append(line).append('\n');
+                    }
+                    if(stopped)return;
+                    if(!chat){
+                        cursor=addModels(new JSONObject(json.toString()),ids);
+                        if(!req.optBoolean("probe")&&!cursor.isEmpty())continue;
+                        sink.send("done",ids.toString());
+                        return;
+                    }
+                    if(!sse){
+                        JSONObject obj=new JSONObject(json.toString());
+                        if(obj.has("error")){fail("服务商返回错误");return;}
+                        receive(obj,false);
+                    }else if(!finished){fail("连接提前结束");return;}
+                    sink.send("done","");
+                    return;
+                }finally{conn.disconnect();}
+            }while(!stopped);
+        }catch(SSLException e){fail("无法验证 HTTPS 连接");}
+        catch(SocketTimeoutException e){fail("请求超时，请重试");}
+        catch(JSONException e){fail("响应格式与接口不兼容");}
+        catch(Exception e){fail("无法连接，请检查网络、地址与密钥");}
+        finally{if(conn!=null)conn.disconnect();}
+    }
+}

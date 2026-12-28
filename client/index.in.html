@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Loopline</title>
+<style>/*styles*/</style>
+</head>
+<body>
+<div id="app">
+  <button id="veil" data-do="sidebar" aria-label="关闭侧栏" tabindex="-1"></button>
+  <aside id="side" aria-label="会话列表">
+    <div class="mast"><span id="brand"></span><strong>Loopline</strong><div class="fill"></div><div id="fold"></div></div>
+    <div id="sideTools"></div>
+    <div id="chats"></div>
+    <div id="sideEnd"></div>
+  </aside>
+  <main id="main">
+    <header id="bar"></header>
+    <div id="reading"><div class="measure" id="thread"></div></div>
+    <footer>
+      <div class="dock">
+        <div id="jump" hidden></div>
+        <div id="composer">
+          <div id="attachment" hidden></div>
+          <textarea id="prompt" rows="1" placeholder="有什么想聊的？" aria-label="消息" enterkeyhint="send"></textarea>
+          <div class="inputrow">
+            <span id="plus"></span>
+            <button id="effort" aria-haspopup="dialog" aria-expanded="false" data-do="effort"></button>
+            <span class="fill"></span><span id="submit"></span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+  <div id="overlay" hidden>
+    <div id="shade" data-do="dismiss"></div>
+    <section tabindex="-1" role="dialog" aria-modal="true" id="sheet"></section>
+  </div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <input type="file" accept="image/png,image/jpeg,image/webp" id="upload" hidden>
+</div>
+<script>
+'use strict';
+/*sources*/
+</script>
+<!--credits-->
+</body></html>

@@ -1,0 +1,289 @@
+package app.mori.mobile;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.net.Uri;
+import android.view.*;
+import android.webkit.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.*;
+import org.json.*;
+
+public final class Main extends Activity {
+    private WebView web;
+    private volatile String safeArea="[0,0,false]";
+    private void setBars(boolean dark){
+        Window window=getWindow();
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if(android.os.Build.VERSION.SDK_INT>=29){
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            window.setDecorFitsSystemWindows(false);
+            int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            window.getInsetsController().setSystemBarsAppearance(dark?0:mask,mask);
+        }else{
+            int layout=View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            window.getDecorView().setSystemUiVisibility(layout|(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
+        }
+    }
+    private Vault vault;
+    private volatile int foreground=-1;
+    private final ExecutorService pool=Executors.newFixedThreadPool(4);
+    private final ConcurrentHashMap<Integer,Api> tasks=new ConcurrentHashMap<>();
+    private ValueCallback<Uri[]> picker;
+    private char[] password;
+    private volatile JSONObject candidate;
+    private void archiveResult(String status,String detail){
+        runOnUiThread(()->{
+            if(!isDestroyed())web.evaluateJavascript("window.archiveResult('"+status+"',"+JSONObject.quote(detail)+")",null);
+        });
+    }
+    private void document(boolean export,String secret){
+        if(password!=null||secret.length()<8){archiveResult("error","请检查备份密码");return;}
+        password=secret.toCharArray();
+        Intent intent=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType(export?"application/octet-stream":"*/*");
+        if(export)intent.putExtra(Intent.EXTRA_TITLE,"Loopline-"+new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",java.util.Locale.US).format(new java.util.Date())+".loopline");
+        try{startActivityForResult(intent,export?21:22);}
+        catch(Exception e){
+            java.util.Arrays.fill(password,(char)0);password=null;
+            archiveResult("error","无法打开文件选择器");
+        }
+    }
+    private void transfer(Uri uri,boolean export,char[] pass){
+        try{
+            if(export){
+                byte[] data=Archive.pack(vault.snapshot(),pass);
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(data);}
+                archiveResult("success","备份已保存");
+            }else{
+                try(InputStream input=getContentResolver().openInputStream(uri)){
+                    candidate=Archive.unpack(input,pass);
+                }
+                archiveResult("review",candidate.getString("state"));
+            }
+        }catch(Exception e){
+            candidate=null;
+            archiveResult("error",export?"备份失败，请检查空间及文件大小":"密码不正确、文件损坏或格式不受支持");
+        }finally{java.util.Arrays.fill(pass,(char)0);}
+    }
+    private static final String ORIGIN="https://appassets.androidplatform.net/";
+    @Override public void onCreate(Bundle saved){
+        super.onCreate(saved);
+        try{
+            vault=new Vault(getNoBackupFilesDir());
+            if(Build.TEST)WebView.setWebContentsDebuggingEnabled(true);
+            web=new WebView(this);
+            android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+            root.addView(web);
+            web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+            setContentView(root);
+            setBars(false);
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                // Keep the WebView surface stable. The page animates to the final IME inset.
+                int left,top,right,bottom,keyboard;
+                if(android.os.Build.VERSION.SDK_INT>=30){
+                    android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                    left=b.left;top=b.top;right=b.right;bottom=b.bottom;
+                    keyboard=insets.getInsets(WindowInsets.Type.ime()).bottom;
+                }else{
+                    left=insets.getSystemWindowInsetLeft();top=insets.getSystemWindowInsetTop();
+                    right=insets.getSystemWindowInsetRight();bottom=insets.getSystemWindowInsetBottom();
+                    keyboard=bottom>insets.getStableInsetBottom()?bottom:0;
+                }
+                v.setPadding(left,0,right,0);
+                String next="["+top+","+(keyboard>0?0:bottom)+","+(keyboard>0)+","+keyboard+"]";
+                if(!next.equals(safeArea)){
+                    safeArea=next;
+                    web.evaluateJavascript("window.applySafeArea && window.applySafeArea("+next+")",null);
+                }
+                return android.os.Build.VERSION.SDK_INT>=30?WindowInsets.CONSUMED:insets.consumeSystemWindowInsets();
+            });
+            root.requestApplyInsets();
+            WebSettings prefs=web.getSettings();
+            prefs.setJavaScriptEnabled(true);
+            prefs.setAllowContentAccess(false);
+            prefs.setAllowFileAccess(false);
+            prefs.setBlockNetworkLoads(true);
+            prefs.setJavaScriptCanOpenWindowsAutomatically(false);
+            web.setWebViewClient(new WebViewClient(){
+                @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+                @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+                    return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
+                }
+            });
+            web.setWebChromeClient(new WebChromeClient(){
+                @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
+                    if(picker!=null)picker.onReceiveValue(null);
+                    picker=cb;
+                    Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                    try{startActivityForResult(intent,10);}catch(Exception e){picker=null;cb.onReceiveValue(null);}
+                    return true;
+                }
+            });
+            web.addJavascriptInterface(new Bridge(),"Mori");
+            try(InputStream stream=getAssets().open("index.html")){
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] buf=new byte[16384];
+                for(int n;(n=stream.read(buf))!=-1;)out.write(buf,0,n);
+                web.loadDataWithBaseURL(ORIGIN,out.toString("UTF-8"),"text/html","UTF-8",null);
+            }
+        }catch(Exception e){
+            boolean en=getSharedPreferences("ui",MODE_PRIVATE).getBoolean("english",false);
+            new AlertDialog.Builder(this).setMessage(en?"Cannot load local data. Your files have been preserved.":"无法读取本地数据，原有文件已保留。").setCancelable(false)
+                .setPositiveButton(en?"Close":"关闭",(d,i)->finish()).show();
+        }
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if((request==21||request==22)&&password!=null){
+            char[] pass=password;password=null;
+            Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
+            if(uri!=null&&"content".equals(uri.getScheme()))pool.submit(()->transfer(uri,request==21,pass));
+            else{java.util.Arrays.fill(pass,(char)0);archiveResult("cancel","已取消");}
+        }
+        if(request==10&&picker!=null){
+            Uri value=result==RESULT_OK&&data!=null?data.getData():null;
+            picker.onReceiveValue(value!=null&&"content".equals(value.getScheme())?new Uri[]{value}:null);
+            picker=null;
+        }
+    }
+    @Override public void onConfigurationChanged(Configuration config){
+        super.onConfigurationChanged(config);
+        if(web!=null)web.evaluateJavascript("if (window.moriSystemChanged) window.moriSystemChanged()",null);
+    }
+    @Override public void onBackPressed(){
+        if(web==null){finish();return;}
+        web.evaluateJavascript("window.moriBack && moriBack()",r->{if(!"true".equals(r))moveTaskToBack(true);});
+    }
+    @Override protected void onDestroy(){
+        if(foreground!=-1)stopService(new Intent(this,Generation.class));
+        for(Api call:tasks.values())call.cancel();
+        pool.shutdownNow();
+        if(web!=null)web.destroy();
+        super.onDestroy();
+    }
+    private final class Bridge {
+        @JavascriptInterface public void backup(boolean export,String secret){
+            runOnUiThread(()->document(export,secret));
+        }
+        @JavascriptInterface public boolean finishImport(boolean commit){
+            JSONObject next=candidate;candidate=null;
+            if(!commit||next==null)return false;
+            try{
+                vault.replace(next.getString("state"),next.getJSONObject("credentials"));
+                return true;
+            }catch(Exception e){return false;}
+        }
+        @JavascriptInterface public void notifications(){
+            runOnUiThread(()->{
+                if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},32);
+            });
+        }
+        @JavascriptInterface public String systemLanguage(){
+            String code=getResources().getConfiguration().getLocales().get(0).getLanguage();
+            return "zh".equals(code)?"zh-CN":"en";
+        }
+        @JavascriptInterface public void language(String value){
+            getSharedPreferences("ui",MODE_PRIVATE).edit().putBoolean("english","en".equals(value)).apply();
+        }
+        private final ModelDirectory directory=new ModelDirectory(getCacheDir());
+        @JavascriptInterface public void loadDirectory(){
+            pool.submit(()->{
+                String data=JSONObject.quote(directory.load()).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
+                runOnUiThread(()->{
+                    if(!isDestroyed())web.evaluateJavascript("window.receiveDirectory("+data+")",null);
+                });
+            });
+        }
+        @JavascriptInterface public String repository(){
+            String repo=getSharedPreferences("ui",MODE_PRIVATE).getString("repo","");
+            return repo.isEmpty()?"JayLinton/loopline":repo;
+        }
+        @JavascriptInterface public boolean setRepository(String repo){
+            if(!repo.isEmpty()&&!repo.matches("[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}"))return false;
+            if(repo.endsWith("/.")||repo.endsWith("/.."))return false;
+            getSharedPreferences("ui",MODE_PRIVATE).edit().putString("repo",repo).apply();
+            return true;
+        }
+        @JavascriptInterface public void openRepository(boolean releases){
+            String repo=repository();
+            if(repo.isEmpty())return;
+            Uri url=Uri.parse("https://github.com/"+repo+(releases?"/releases/latest":""));
+            runOnUiThread(()->{
+                try{startActivity(new Intent(Intent.ACTION_VIEW,url));}
+                catch(android.content.ActivityNotFoundException e){web.evaluateJavascript("notify(tr('无法打开浏览器'))",null);}
+            });
+        }
+        @JavascriptInterface public void checkRelease(int id){
+            String repo=repository();
+            if(repo.isEmpty())return;
+            pool.submit(()->{
+                String tag=Releases.latest(repo);
+                runOnUiThread(()->{
+                    if(!isDestroyed())web.evaluateJavascript("window.releaseResult("+id+","+JSONObject.quote(tag)+")",null);
+                });
+            });
+        }
+        @JavascriptInterface public String safeArea(){return safeArea;}
+        @JavascriptInterface public String load(){return vault.load();}
+        @JavascriptInterface public boolean save(String state,String change){
+            try{vault.write(state,change);return true;}catch(Exception e){return false;}
+        }
+        @JavascriptInterface public boolean systemDark(){
+            return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+        }
+        @JavascriptInterface public void theme(boolean dark){
+            runOnUiThread(()->{
+                int color=Color.parseColor(dark?"#111214":"#FDFDFD");
+                if(isDestroyed()||web.getParent()==null)return;
+                getWindow().getDecorView().setBackgroundColor(color);
+                web.setBackgroundColor(color);
+                ((View)web.getParent()).setBackgroundColor(color);
+                setBars(dark);
+            });
+        }
+        @JavascriptInterface public void request(int id,String raw,boolean background){
+            Api call=new Api(vault,raw,(type,text)->{
+                String data=JSONObject.quote(text).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
+                runOnUiThread(()->{
+                    if(!isDestroyed())web.evaluateJavascript("window.moriReceive("+id+",'"+type+"',"+data+")",null);
+                });
+            });
+            tasks.put(id,call);
+            if(background){
+                    try{
+                        startForegroundService(new Intent(Main.this,Generation.class));
+                        foreground=id;
+                    }catch(RuntimeException unavailable){
+                        runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript("notify(tr('系统限制后台运行，请保持应用打开'))",null);});
+                    }
+            }
+            pool.submit(()->{
+                try{call.run();}
+                finally{
+                    tasks.remove(id);
+                    runOnUiThread(()->{
+                        if(foreground==id){
+                            foreground=-1;
+                            stopService(new Intent(Main.this,Generation.class));
+                        }
+                    });
+                }
+            });
+        }
+        @JavascriptInterface public void cancel(int id){
+            Api call=tasks.get(id);
+            if(call!=null)pool.submit(call::cancel);
+        }
+    }
+}

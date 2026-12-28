@@ -1,0 +1,52 @@
+# Loopline Android 0.12.0
+
+安装 [Loopline-0.12.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.12.0/Loopline-0.12.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+
+保留原包名和签名，可直接覆盖安装 Loopline 0.11.1。
+
+## 首次使用
+
+1. 点击「添加服务商」后可选官方预设（DeepSeek、OpenAI、Anthropic、Google Gemini、Qwen、Kimi、OpenRouter、智谱、阶跃星辰、火山方舟、xAI、Mistral、NVIDIA、Z.ai、Qwen 国际站、Moonshot 国际站），自动填入图标、名称、地址和协议。服务商图标支持自动识别、从内置图标中选择或隐藏，未识别的地址默认隐藏。也可手动选择 OpenAI 兼容、Anthropic 或 Gemini，检查名称、HTTPS 基础地址并输入 API Key。Anthropic 和 Gemini 预填官方地址，也可改成支持相同协议的自定义地址。保留版本路径，省略具体操作路径。
+2. 点击「获取模型」，点模型名称进入详情，可复制原始 ID 或修改自动生成的显示名称。点右侧圆圈勾选需要的模型，再点「确认选择」和「保存」。模型别名跟随服务商保存，搜索同时匹配别名与原始 ID，发送请求始终使用原始 ID。重复添加服务商时请使用不同名称。
+3. 顶部显示模型名。点击可按服务商切换模型。默认只展开当前服务商，点击其他分组标题可展开，搜索时自动展开所有匹配分组。底部可管理服务商。输入框下方点开思考强度，滑杆按可用强度显示，支持的自动与关闭也在同一轨道上，每家服务商的每个模型独立记忆。
+4. 更换服务商后继续聊会将该对话的上下文和图片发送到新服务商。要隔离内容，请先新建对话。
+
+在「设置 → 语言」中切换跟随系统、简体中文和 English。新安装默认跟随系统，中文系统使用简体中文，其他语言使用英文。语言偏好和模型别名随加密备份保存，旧版备份缺少这些字段时沿用默认值。
+
+重新获取模型并保存后，优先采用服务商返回的强度档位。缺失时下载 modelinfo.dev 公共目录并在本机匹配，缓存 24 小时，离线时沿用旧缓存。未匹配时按协议与型号推断，未知兼容模型沿用五档。模型详情支持自定义档位，保存后覆盖自动识别，切回自动识别即可恢复。只有一档或明确不支持时隐藏调节入口。
+
+「关于 → 检查更新」默认检查 JayLinton/loopline 的最新正式发行版。在「关于 → GitHub」可更改仓库，清空后恢复默认值。仓库配置只在本机保存。
+
+## 阅读与操作
+
+在聊天区右滑打开抽屉，向左拖动约 28 个逻辑像素即可关闭，也可以快速短划。编辑中的搜索文字和可横向滚动的代码块、表格保留自己的手势。长按历史对话或点击省略号，在触点附近管理对话。长按回复打开就近菜单，点「选取文字」后在原消息中拖动选区两端，可全选、复制或引用片段。
+
+思考区显示服务商返回的 reasoning_content、reasoning、thinking 字符串或开头的 <think> 段落。生成时展开，正文开始后默认折叠。没有返回内容的模型或旧版未保存的思考内容无法补回。
+
+正文使用本地 markdown-it 15.2.2 排版。点击链接复制地址，代码块可单独复制。为保护隐私，远程图片只显示替代文本。
+
+## 接口与数据
+
+- 支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持图片输入、流式和普通 JSON 文本回复。
+- OpenAI 兼容接口使用 reasoning_effort。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误请先选自动并用纯文字重试。
+- Android Keystore 管理本地加密密钥，凭据、图片和对话加密保存于应用私有目录。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
+- 预览版按整份对话库保存，含大量照片时可能变慢。暂无云同步。
+- 长按消息新建独立分支。从提问分支可编辑草稿，从回复分支保留截至该回复的对话。
+- 服务商连接测试仅校验模型列表接口并展示耗时，未验证具体模型的生成权限。
+- 在对话偏好开启后台生成后，新请求会使用 Android 前台服务。切换应用时可以继续接收回复，强制停止、系统回收或网络中断可能导致生成中断。
+- 在设置中导出密码加密的 .loopline 文件，包含 API 密钥、图片、聊天和偏好设置。备份明文上限为 24 MiB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码，恢复会覆盖本机数据。
+- [模拟器截图](../docs/reasoning.png) 展示自动识别、手动配置与聊天滑杆。尚未验证真实服务商、相册选择全流程或实体手机。
+
+## 开发
+
+每次更新都在 android/AndroidManifest.xml 提升 versionName 和 versionCode。版本格式为 MAJOR.MINOR.PATCH，不兼容改动升主版本，兼容新功能升次版本，兼容修复升修订号。构建脚本按清单生成安装包名称和关于页版本号。
+
+运行模拟器接口回归后可单独运行 `python checks/catalog.py` 测试预设、详情、别名、滑杆与语言，或运行 python checks/features.py 测试分支、测试连接、后台和备份。重新运行接口回归后，依次运行 `python checks/motion.py` 与 `python checks/protocols.py` 检查连续手势、键盘和原生协议。动画回调间隔仅用于同一环境下的对比。
+
+运行 `python checks/directory.py` 验证目录匹配与自定义档位，添加 `--live` 使用在线数据。
+
+本地 WebView 渲染界面。Java 负责网络、图片选择和加密存储。构建依赖上级目录的 assets，包括 Lucide 和 Lobe 图标及许可证。
+
+在 client 目录使用 PowerShell 7、Node.js、JDK 25 和 Android SDK 36（build-tools 36.1.0）运行 `pwsh -NoProfile -File package.ps1`。签名材料保存在当前 Windows 用户的 %LOCALAPPDATA%\MoriBuild，更新同包名 APK 需要相同签名。请妥善保管，勿上传。
+
+使用 `-TestBuild` 生成独立的 app.mori.mobile.test 包，仅该包允许 HTTP 回环地址并开启 WebView 调试。在专用模拟器安装 build/Mori-test/Mori-test.apk，设置 ANDROID_SERIAL 后运行 `python checks/emulator.py`，需要 websocket-client。脚本清空模拟器中的测试包数据，使用本机 18693 和 19897 端口，测试完成后解除映射。

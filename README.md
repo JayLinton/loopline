@@ -1,0 +1,57 @@
+<p align="center">
+  <img src="docs/loopline.svg" alt="Loopline" width="84" height="84">
+</p>
+
+<h1 align="center">Loopline</h1>
+
+<p align="center"><strong>带上自己的 API Key，在 Android 上和不同的模型对话。</strong></p>
+<p align="center">
+  <a href="https://github.com/JayLinton/loopline/releases/latest"><img alt="下载 APK" src="https://img.shields.io/github/v/release/JayLinton/loopline?label=APK&style=flat-square&color=c94a29"></a>
+  <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-222529?style=flat-square">
+  <img alt="简体中文和英文" src="https://img.shields.io/badge/UI-中文%20·%20English-545964?style=flat-square">
+</p>
+
+<p align="center"><a href="https://github.com/JayLinton/loopline/releases/latest"><strong>下载 Android 安装包</strong></a>　·　<a href="#开始聊天">开始聊天</a>　·　<a href="client/README.md">自行构建</a></p>
+
+![Loopline 浅色对话、深色思考滑杆与按服务商分组的模型菜单](docs/overview.png)
+
+## 一段对话，多种走法
+
+写到一半，想看看另一个模型会怎么回答？长按消息，选择 **从这里新建分支**，再点顶部的模型名切换。原来的对话留在原处，新的思路可以单独聊下去。
+
+| 想做什么 | 在 Loopline 里 |
+| --- | --- |
+| 区分不同渠道的同名模型 | 按服务商分组，单独改显示名，保留原始请求 ID |
+| 读一段长回答 | 展开服务商返回的思考摘要，阅读 Markdown 表格与代码，直接选取或引用原文 |
+| 把图片带进对话 | 选择相册图片，发送给支持视觉输入的模型 |
+| 暂时离开聊天 | 启用后台生成，通过 Android 前台服务继续接收回复 |
+| 换一台手机 | 导出带密码的加密备份，在另一台设备上恢复 |
+
+## 开始聊天
+
+1. 在 [Releases](https://github.com/JayLinton/loopline/releases/latest) 下载并安装 `.apk`。需要 Android 9 或更高版本，建议更新系统 WebView。
+2. 点 **添加服务商**，从 16 个预设中选择，或手动填写接口地址。支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini 原生协议。
+3. 输入自己的 API Key，点 **获取模型**。勾选要使用的模型，确认选择并保存。服务商按你的账户和用量计费。
+
+## 思考档位，按模型来
+
+![左侧显示自动识别来源，中间手动编辑可选档位，右侧在聊天中调节强度](docs/reasoning.png)
+
+**自动识别** 优先使用服务商明确返回的档位。缺失时，Loopline 下载 [modelinfo.dev](https://modelinfo.dev/) 公共目录并在本机匹配。目录缓存 24 小时，更新失败时沿用旧缓存。没有匹配项时按协议和型号推断。
+
+**自定义** 适合中转服务只开放部分档位的情况。打开 **模型服务商 → 选择服务商 → 点模型名称 → 思考强度**，勾选需要的档位，保存模型详情和服务商。重新获取列表会保留自定义，切回「自动识别」即可撤销。清空全部档位会省略思考参数。
+
+> 目录记录只供参考，实际支持范围以服务商为准。截图来自 Android 模拟器，使用演示对话和示例配置。
+
+## 数据去哪了
+
+- API 密钥、聊天记录和图片加密保存在设备上。Loopline 无需单独注册，当前没有云同步。
+- 发送消息时，选中的服务商会收到本轮请求所需的历史对话和图片。切换模型前请确认你愿意将上下文发给新的服务商。
+- 目录站点仅收到公共目录下载请求。应用不会向它发送密钥、接口地址、模型名称或对话。手动检查更新时会访问 GitHub。
+- 备份包含 API 密钥。请妥善保管备份文件及密码，卸载前先备份。恢复会覆盖设备上的当前数据。
+
+## 开发与致谢
+
+客户端由 Java、Android WebView 和本地 HTML、CSS、JavaScript 构建。详见 [构建与回归测试](client/README.md#开发)。
+
+感谢 [Lucide](assets/lucide-LICENSE)、[Lobe Icons](assets/lobe-LICENSE)、[markdown-it](client/vendor/markdown-it/LICENSE) 和 [modelinfo.dev](https://modelinfo.dev/)。

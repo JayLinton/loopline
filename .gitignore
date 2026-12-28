@@ -1,0 +1,12 @@
+/Identity-07/
+/checks/
+/client/Loopline-*.png
+*.keystore
+*.jks
+*.loopline
+*.p12
+*.dpapi
+*.idsig
+*.apk
+.env*
+__pycache__/

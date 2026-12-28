@@ -1,0 +1,177 @@
+let serial=0
+const calls=new Map()
+function request(args,onChunk){
+ const id=++serial
+ const promise=new Promise((resolve,reject)=>{
+  calls.set(id,{resolve,reject,onChunk})
+  Mori.request(id,JSON.stringify(args),!!args.background)
+ })
+ return {promise,cancel(){
+  if(!calls.has(id))return
+  calls.get(id).reject(Error(tr('已停止')))
+  calls.delete(id)
+  Mori.cancel(id)
+ }}
+}
+window.moriReceive=(id,type,value)=>{
+ const call=calls.get(id)
+ if(!call)return
+ if(type==='delta'||type==='reason')return call.onChunk?.(value,type)
+ calls.delete(id)
+ if(type==='error')call.reject(Error(value))
+ else call.resolve(value)
+}
+function dayGroup(when){
+ const now=new Date()
+ now.setHours(0,0,0,0)
+ const days=Math.ceil((now-when)/86400000)
+ return days<=0?tr('今天'):days===1?tr('昨天'):days<7?tr('过去 7 天'):tr('更早')
+}
+let timer,background=false
+function persist(change=null){
+ clearTimeout(timer)
+ const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,
+  levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
+ if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
+ notify(tr('本地保存失败，请检查存储空间'))
+ return false
+}
+function scheduleSave(){clearTimeout(timer);timer=setTimeout(()=>persist(),370)}
+function restore(){
+ const raw=Mori.load()
+ if(!raw)return
+ const s=JSON.parse(raw)
+ providers.length=0
+ byModel.clear()
+ languageMode=['en','zh-CN'].includes(s.language)?s.language:'auto'
+ language=resolveLanguage()
+ background=s.background===true
+ for(const p of s.providers)providers.push({...p,selected:new Set(p.selected)})
+ for(const [k,v] of s.levels)byModel.set(k,v)
+ ;({chats,uid,preferred,theme,font,showTools,enterSend}=s)
+ active=chats.find(c=>c.id===s.active)||chats[0]
+ for(const p of providers)if(!p.off)ensureDirectory(p)
+ for(const c of chats)for(const m of c.messages){
+  if(m.role==='ai'&&!m.text&&!m.error)m.error=tr('上次生成中断')
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
+window.moriBack=()=>{
+ if(selectionRoot){clearSelection();return true}
+ if(!overlay.hidden)back()
+ else if(isSideOpen())sidebar(false)
+ else return false
+ return true
+}
+function stop(){
+ if(!job)return
+ const current=job
+ job=null
+ current.call.cancel()
+ splitThinking(current.msg)
+ if(!current.msg.text)current.msg.error=tr('已停止生成')
+ if(current.chat===active){renderThread();composer()}
+ persist()
+}
+function nativeBody(protocol,model,history,effort,reported){
+ const google=protocol==='gemini'
+ const messages=history.map(m=>{
+  const parts=[]
+  if(m.pic){
+   const data=m.pic.slice(m.pic.indexOf(',')+1)
+   const mimeType=m.pic.slice(5,m.pic.indexOf(';'))
+   parts.push(google?{inlineData:{mimeType,data}}:{type:'image',source:{type:'base64',media_type:mimeType,data}})
+  }
+  if(m.text)parts.push(google?{text:m.text}:{type:'text',text:m.text})
+  if(google)return {role:m.role==='me'?'user':'model',parts}
+  return {role:m.role==='me'?'user':'assistant',content:parts}
+ })
+ const budget={low:1024,medium:4096,high:8192}
+ if(google){
+  const body={contents:messages}
+  if(reported?.length===0)return body
+  const thinkingConfig={includeThoughts:effort!=='off'}
+  if(reported&&!/^gemini-2\.5/.test(model)){
+   if(effort!=='auto')thinkingConfig.thinkingLevel=effort==='off'?'MINIMAL':effort.toUpperCase()
+  }else if(/^gemini-(?:3|4|helium)/.test(model)){
+   if(effort!=='auto'){
+    const minimal=/^gemini-(?:3(?:\.[156])?-flash|helium)/.test(model)
+    thinkingConfig.thinkingLevel=effort==='off'?(minimal?'MINIMAL':'LOW'):
+     effort==='medium'&&model.startsWith('gemini-3-pro')?'HIGH':effort.toUpperCase()
+   }
+  }else if(/^gemini-2\.5/.test(model)){
+   if(effort!=='auto')thinkingConfig.thinkingBudget=budget[effort]??(model.includes('pro')?128:0)
+  }else return body
+  body.generationConfig={thinkingConfig}
+  return body
+ }
+ const body={model,messages,stream:true,max_tokens:8192}
+ const alwaysThinks=/^claude-(?:(?:fable|mythos)-|(?:opus|sonnet)-5-[56])/.test(model)
+ if(reported?.length===0)return body
+ if(reported&&effort==='off')body.thinking={type:'disabled'}
+ else if(reported&&effort==='auto')body.thinking={type:'adaptive',display:'summarized'}
+ else if(reported){
+  body.thinking={type:'adaptive',display:'summarized'}
+  body.output_config={effort}
+ }else if(effort==='off'&&alwaysThinks){
+  body.thinking={type:'adaptive',display:'omitted'}
+  body.output_config={effort:'low'}
+ }else if(effort==='off')body.thinking={type:'disabled'}
+ else if(alwaysThinks||/^claude-(opus|sonnet|haiku)-(4-[6-9]|[5-9])/.test(model)){
+  body.thinking={type:'adaptive',display:'summarized'}
+  if(effort!=='auto')body.output_config={effort}
+ }else if(budget[effort]){
+  body.thinking={type:'enabled',budget_tokens:budget[effort]}
+  body.max_tokens+=budget[effort]
+ }
+ return body
+}
+function chatBody(protocol,model,history,effort,reported){
+ if(protocol!=='openai')return nativeBody(protocol,model,history,effort,reported)
+ const messages=history.map(m=>({
+  role:m.role==='me'?'user':'assistant',
+  content:m.pic?[...(m.text?[{type:'text',text:m.text}]:[]),{type:'image_url',image_url:{url:m.pic}}]:m.text
+ }))
+ const body={model,messages,stream:true}
+ if(effort!=='auto')body.reasoning_effort=effort==='off'?'none':effort
+ return body
+}
+async function stream(index=-1){
+ if(!usable(active.model))return push('models')
+ if(job)return notify(tr('请先停止正在生成的回复'))
+ const chat=active, id=chat.model, effort=currentLevel(),p=modelProvider(id)
+ const at=index<0?chat.messages.length:index
+ const protocol=p.protocol||'openai',model=modelId(id)
+ const k=id.split('.')[1]
+ const explicit=p.customEfforts?.[k]??p.efforts?.[k]??(modelSteps().length?undefined:[])
+ const body=chatBody(protocol,model,chat.messages.slice(0,at).filter(m=>!m.error),effort,explicit)
+ const msg={role:'ai',model:id,text:'',reason:'',effort,saved:!!chat.messages[at]?.saved}
+ chat.messages[at]=msg
+ const current=job={msg,chat}
+ composer();renderThread(index<0);persist()
+ let pending=false
+ const call=current.call=request({background,url:p.endpoint,id:id.split('.')[0],protocol,model,body},(delta,type)=>{
+  if(type==='reason')msg.reason+=delta
+  else msg.text+=delta
+  if(pending||active!==chat)return
+  pending=true
+  requestAnimationFrame(()=>{
+   pending=false
+   if(job!==current||active!==chat)return
+   const follow=$('jump').hidden
+   const el=$('thread').querySelector('[data-msg="'+at+'"] .reply')
+   if(el)el.innerHTML=replyBody(msg,at)
+   if(follow)toBottom()
+  })
+ })
+ try{
+  await call.promise
+  splitThinking(msg)
+  if(!msg.text)msg.error=tr('没有收到文本回复')
+ }catch(e){if(job===current){splitThinking(msg);msg.error=e.message}}
+ if(job!==current)return
+ const follow=$('jump').hidden
+ job=null
+ if(active===chat){renderThread(follow);composer()}
+ renderList();persist()
+}
