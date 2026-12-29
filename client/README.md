@@ -1,6 +1,6 @@
-# Loopline Android 0.15.0
+# Loopline Android 0.16.0
 
-安装 [Loopline-0.15.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.15.0/Loopline-0.15.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.16.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.16.0/Loopline-0.16.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
@@ -16,7 +16,9 @@
 
 重新获取模型并保存后，优先采用服务商返回的强度档位。缺失时下载 modelinfo.dev 公共目录并在本机匹配主 ID 和目录别名，缓存 24 小时，离线时沿用旧缓存。未匹配时按协议与型号推断，未知兼容模型沿用四档。模型详情支持自定义档位，保存后覆盖自动识别，切回自动识别即可恢复。只有一档或明确不支持时隐藏调节入口。
 
-在「关于」页点击「GitHub」直接打开 [Loopline 仓库](https://github.com/JayLinton/loopline)，点击「更新日志」查看 [历次发布](https://github.com/JayLinton/loopline/releases)。「检查更新」会比较当前版本与最新正式版。
+在「关于」页点击「GitHub」直接打开 [Loopline 仓库](https://github.com/JayLinton/loopline)，点击「更新日志」打开底部抽屉，阅读最新说明或跳转到 [历次发布](https://github.com/JayLinton/loopline/releases)。「检查更新」直接在右侧显示结果。GitHub API 不可用时会查询发布页跳转，离线结果会标注来源。
+
+在「数据管理」中查看每月用量、每日回复热力图和 Android 存储统计。用量从 0.16.0 开始按成功回复汇总，服务商缺少用量时使用估算。回收站默认保留 30 天，可设为 1 至 365 天。到期后在运行中或下次打开时清理。缩短期限导致数据过期时需确认。清理缓存保留密钥、聊天、设置和回收站。
 
 ## 阅读与操作
 
@@ -43,6 +45,8 @@
 每次更新都在 android/AndroidManifest.xml 提升 versionName 和 versionCode。版本格式为 MAJOR.MINOR.PATCH，不兼容改动升主版本，兼容新功能升次版本，兼容修复升修订号。构建脚本按清单生成安装包名称和关于页版本号。
 
 运行模拟器接口回归后可单独运行 `python checks/catalog.py` 测试预设、详情、别名、滑杆与语言，或运行 python checks/features.py 测试分支、测试连接、后台和备份。重新运行接口回归后，依次运行 `python checks/motion.py` 与 `python checks/protocols.py` 检查连续手势、键盘和原生协议。动画回调间隔仅用于同一环境下的对比。
+
+构建前请同步更新 release.json 内的语义版本号和中英文更新日志。运行 `python checks/emulator.py` 后可单独执行 `python checks/library.py` 验证统计、缓存清理、回收站和图片恢复。该测试会删除测试包内的部分对话。
 
 运行 `python checks/emulator.py` 后可执行 `python checks/reading.py`，验证阅读、上下文、回答版本、搜索和无密钥恢复。此测试会停用测试包内的服务商。
 

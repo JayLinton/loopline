@@ -46,6 +46,7 @@ function push(name,id,anchor){
  else show()
 }
 function back(){
+ if($('notesDrawer'))return hideNotes()
  if(stack.at(-1)?.name==='backup'&&transferring)return notify(tr('正在处理备份'))
  if(stack.at(-1)?.name==='confirmImport')Mori.finishImport(false)
  if(stack[0]?.name==='settings')navigatePage('back',popSheet)
@@ -58,6 +59,7 @@ function popSheet(){
  else closeAll()
 }
 function closeAll(){
+ hideNotes()
  for(const frame of stack)if(frame.name==='provider')cancelFetch(frame.draft)
  stack=[]
  overlay.classList.remove('pages')
@@ -85,39 +87,17 @@ function settings(){
  group(line('appearance','contrast',tr('外观与字号'),looks().find(a=>a[0]===theme)[1]+' · '+font+' px')+
   line('languages','globe',tr('语言'),languageMode==='auto'?tr('跟随系统'):language==='en'?'English':'简体中文')+
   toggle('haptics','smartphone',tr('设置触感反馈'),haptics)+toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+toggle('background','radio',tr('后台生成'),background),tr('对话偏好'))+
- group(line('saved','bookmark',tr('我的收藏'),saved+tr(' 条'))+line('backup','archive',tr('备份与恢复'))+
+ group(line('saved','bookmark',tr('我的收藏'),saved+tr(' 条'))+line('stats','chart-column',tr('用量统计'))+
+  line('trash','trash-2',tr('回收站'),trash.length?trash.length+tr(' 条'):'')+
+  line('storage','hard-drive',tr('存储空间'))+line('backup','archive',tr('备份与恢复')),tr('数据管理'))+
+ group(
   `<button class="row" data-do="about">${svg('info')}<span class="name">${tr('关于 Loopline')}</span><span class="value">${appVersion}</span>${next()}</button>`,tr('应用'))
 }
 const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT']]
 function about(){
  return `<div class="aboutBrand">${monogram}<h2>Loopline</h2><button data-do="copyVersion" aria-label="${tr('复制版本信息')}">Android · ${appVersion}</button></div>`+
- group(line('checkUpdate','rotate-cw',tr('检查更新'))+line('changes','history',tr('更新日志'))+line('github','github','GitHub'))+
+ group(updateRow()+line('changes','history',tr('更新日志'))+line('github','github','GitHub'))+
  group(line('privacy','key-round',tr('数据与隐私'))+line('licenses','file-text',tr('开源许可')))
-}
-let releaseId=0
-function checkUpdate(){
- releaseTag=''
- push('update')
- Mori.checkRelease(++releaseId)
-}
-function newerVersion(tag){
- const parts=tag.replace(/^v/i,'').split('.').map(Number)
- const current=appVersion.split('.').map(Number)
- return (parts.map((v,i)=>v-current[i]).find(Boolean)||0)>0
-}
-let releaseTag=''
-function updateInfo(){
- const message={error:'检查失败，请稍后重试',missing:'未找到公开仓库或正式发行版',invalid:'无法识别版本号'}
- const newer=releaseTag&&!message[releaseTag]&&newerVersion(releaseTag)
- const status=!releaseTag?'正在检查…':message[releaseTag]||(newer?'发现新版本':'已是最新版本')
- return details([['Loopline · '+appVersion,tr(status)+(newer?' · '+releaseTag:'')]])+
- (newer?group(line('openRelease','download',tr('查看发布页'))):'')
-}
-window.releaseResult=(id,tag)=>{
- if(id!==releaseId)return
- releaseTag=tag
- if(stack.at(-1)?.name==='update')drawSheet()
- else pageTransition?.finished.then(()=>{if(stack.at(-1)?.name==='update')drawSheet()})
 }
 function details(items){
  return items.map(([title,body])=>`<section class="detail"><h3>${safe(title)}</h3><p>${safe(body)}</p></section>`).join('')
@@ -259,13 +239,17 @@ function drawSheet(){
   break
  case 'backup':title=tr('备份与恢复');contents=backupForm();break
  case 'about':title=tr('关于');contents=about();break
- case 'update':title=tr('检查更新');contents=updateInfo();break
+ case 'stats':title=tr('用量统计');contents=usagePage(state);break
+ case 'trash':title=tr('回收站');contents=trashPage();break
+ case 'retention':title=tr('保留天数');contents=retentionForm();save='saveDays';break
+ case 'purge':title=tr('永久删除？');contents=purgeForm(id);break
+ case 'storage':title=tr('存储空间');contents='<div id="disk"></div>';break
  case 'privacy':
   title=tr('数据与隐私')
   contents=details([[tr('本机存储'),tr('API 密钥、聊天记录和图片加密保存在本机，密钥由 Android Keystore 保护。卸载应用或清除应用数据后无法恢复。')],
    [tr('发送与接收'),tr('获取模型和发送消息时，应用会用你的 API 密钥连接所选服务商。继续已有对话时，历史上下文和图片也会发给当前服务商，包括切换前的内容。')],
    [tr('在线模型目录'),tr('缺少思考档位时，应用下载 modelinfo.dev 公共目录，在本机匹配模型。不会向目录发送 API 密钥、服务商地址、模型名称或聊天内容。')],
-   [tr('删除数据'),tr('删除服务商会移除其 API 密钥，保留历史对话。删除对话会同时移除其中的收藏。服务商对已接收数据的处理取决于其隐私政策。')]])
+   [tr('删除数据'),tr('删除服务商会移除其 API 密钥，保留历史对话。删除对话后，图片和收藏随对话保留在回收站，直到过期或永久删除。服务商对已接收数据的处理取决于其隐私政策。')]])
   break
  case 'licenses':
   title=tr('开源许可')
@@ -290,7 +274,7 @@ function drawSheet(){
   contents=group(`<label class="field"><input id="rename" maxlength="60" value="${safe(c.title)}" aria-label="${tr('对话标题')}"></label>`);break
  case 'delete':
   title=tr('删除这段对话？')
-  contents=group(line('deleteOK:'+id,'trash-2',tr('确认删除'),'','','red')+line('dismiss','x',tr('取消'),'',''),'','“'+c.title+tr('”及其中的收藏将一起移除。'));break
+  contents=group(line('deleteOK:'+id,'trash-2',tr('确认删除'),'','','red')+line('dismiss','x',tr('取消'),'',''),'','“'+c.title+tr('”及其图片和收藏将移入回收站。'));break
  case 'message':
   title=msg.role==='me'?tr('我的消息'):fullModelName(msg.model)
   contents=group(((msg.text||state.anchor?.thought)?line('copy:'+id,'copy',tr('复制文本'),'','')+line('selectText:'+id,'type',tr('选取文字'),'',''):'')+(msg.role==='me'?line('reuse:'+id,'pencil',tr('重新编辑并发送'),'',''):line('save:'+id,'bookmark',msg.saved?tr('取消收藏'):tr('收藏回复'),'','')+line('retry:'+id,'rotate-cw',tr('重新生成'),'',''))+line('quote:'+id,'text-quote',tr('引用消息'),'','')+line('boundary:'+id,'scan-line',tr('从这里开始上下文'),'','')+line('branch:'+id,'git-branch',tr('从这里新建分支'),'',''))
@@ -329,6 +313,7 @@ function drawSheet(){
   $('inside').oninput=e=>$('matches').innerHTML=searchResults([active],e.target.value.trim().toLowerCase())
   $('inside').focus()
  }
+ if(name==='storage')measureStorage()
  if(name==='effort')bindEffort()
  if(name==='provider')bindDraft(state.draft)
  if(name==='selection'){

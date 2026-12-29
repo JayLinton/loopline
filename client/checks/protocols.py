@@ -32,12 +32,15 @@ class Native(Mock):
         if self.google:
             chunks=[dict(candidates=[dict(content=dict(parts=[dict(thought=True,text='reason')]))]),
                     dict(candidates=[dict(content=dict(parts=[dict(text='answer')]),finishReason='STOP')])]
+            chunks[-1]['usageMetadata']=dict(promptTokenCount=20,candidatesTokenCount=4,thoughtsTokenCount=2,totalTokenCount=26)
             normal=chunks[-1]
         else:
             chunks=[dict(type='content_block_delta',delta=dict(type='thinking_delta',thinking='reason')),
                     dict(type='content_block_delta',delta=dict(type='text_delta',text='answer')),
                     dict(type='message_stop')]
-            normal=dict(content=[dict(type='text',text='answer')])
+            chunks.insert(0,dict(type='message_start',message=dict(usage=dict(input_tokens=12,cache_read_input_tokens=8,output_tokens=1))))
+            chunks.insert(-1,dict(type='message_delta',usage=dict(output_tokens=6)))
+            normal=dict(content=[dict(type='text',text='answer')],usage=dict(input_tokens=20,output_tokens=6))
         if len(seen)%2==0:
             self.reply()
             self.wfile.write(json.dumps(normal).encode())
@@ -60,6 +63,7 @@ def run():
         assert js('$("endpoint").value')==('https://generativelanguage.googleapis.com/v1beta' if google else 'https://api.anthropic.com/v1')
         shot(key)
         fill('endpoint','http://127.0.0.1:18693/'+key+('/v1beta' if google else '/v1'))
+        fill('pname',key+str(idx))
         fill('token','local-'+key)
         click('fetchModels')
         wait('!!$("findModels")')
@@ -70,12 +74,18 @@ def run():
         click('back')
         click(f'pick:{idx}.0')
         click('new')
+        click('models')
+        if js(f'$("choices-{idx}").hidden'):click(f'family:{idx}')
+        click(f'pick:{idx}.0')
         click('effort')
         strength('high')
         js("""const canvasForTest=document.createElement('canvas');canvasForTest.width=canvasForTest.height=2;updatePic(canvasForTest.toDataURL('image/jpeg'))""".replace('canvasForTest','canvas'+key))
+        totals='activity[dateKey(new Date())] || [0,0,0,0]'
+        n,a,b,e=js(totals)
         send('test')
         wait('!job && active.messages.at(-1).text==="answer"')
         assert js('active.messages.at(-1).reason')=='reason'
+        assert js(totals)==[n+1,a+20,b+6,e]
         path,body=seen[-1]
         if google:
             assert path=='/gemini/v1beta/models/gemini-3-flash-preview:streamGenerateContent?alt=sse'
@@ -90,6 +100,7 @@ def run():
         assert js('modelProvider(active.model).protocol')==key
         send('next')
         wait('!job && active.messages.length===4 && active.messages.at(-1).text==="answer"')
+        assert js(totals)==[n+2,a+40,b+12,e]
         turns=seen[-1][1]['contents' if google else 'messages']
         assert [m['role'] for m in turns]==['user','model' if google else 'assistant','user']
         assert not js('Mori.load().includes("local-'+key+'")')

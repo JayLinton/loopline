@@ -76,7 +76,17 @@ function handle(action){
   break
  }
  case 'checkUpdate':checkUpdate();break
- case 'github':case 'changes':case 'openRelease':Mori.openRepository(a);break
+ case 'changes':showNotes();break
+ case 'hideNotes':hideNotes();break
+ case 'allNotes':Mori.openRepository('changes');break
+ case 'github':case 'openRelease':Mori.openRepository(a);break
+ case 'clearCache':measureStorage(true);break
+ case 'rescan':measureStorage();break
+ case 'month':changeMonth(+id);break
+ case 'day':stack.at(-1).day=id;drawSheet();break
+ case 'recover':recoverChat(+id);break
+ case 'saveDays':saveDays();break
+ case 'purgeOK':purge(id);break
  case 'copyVersion':copyText('Loopline '+appVersion+' · Android',tr('已复制版本信息'));break
  case 'pick':
   if(stack.at(-1)?.id==='default'&&stack.at(-1).name==='models'){
@@ -183,11 +193,7 @@ function handle(action){
   c.title=$('rename').value.trim()
   renderList();closeAll();break
  case 'deleteOK':
-  if(job?.chat===c)stop()
-  chats=chats.filter(o=>o!==c);closeAll()
-  if(!chats.length)createChat()
-  else if(c===active)choose(chats[0])
-  else renderList()
+  discardChat(c)
   break
  case 'trace':{
   const el=$('thread').querySelector('[data-msg="'+id+'"] .reply')
@@ -228,7 +234,7 @@ function handle(action){
   stream(+id);break
  case 'reuse':closeAll();setDraft(m.text,m.pic);break
  case 'quote':closeAll();setDraft('「'+(plain(m).slice(0,90)||tr('图片'))+'」\n'+input.value);break
- case 'clearPic':updatePic('');break
+ case 'clearPic':discardImage(active);composer();break
  case 'upload':closeAll();$('upload').click();break
  case 'stop':stop();break
  case 'send':send();break
@@ -246,7 +252,7 @@ $('upload').onchange=async e=>{
   const canvas=document.createElement('canvas'),scale=Math.min(1,1600/Math.max(img.width,img.height))
   canvas.width=Math.max(1,img.width*scale);canvas.height=Math.max(1,img.height*scale)
   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
-  target.pic=canvas.toDataURL('image/jpeg',.9)
+  if(!discardImage(target,canvas.toDataURL('image/jpeg',.9)))return
   if(active===target)composer();scheduleSave()
  }catch{notify(tr('无法打开这张图片'))}
 }
@@ -410,14 +416,14 @@ app.addEventListener('pointerdown',e=>{
   clearSelection()
   if(e.target.closest('#reading')){ignoreClick=performance.now()+400;return}
  }
- const isHandle=e.target.closest('.grab,.nav')&&!e.target.closest('button,.page')
+ const isHandle=e.target.closest('.grab,.nav,.notesHandle')&&!e.target.closest('button,.page')
  const horizontal=e.target.closest('pre,.table-scroll')
  const open=isSideOpen()
  const side=overlay.hidden&&mobile.matches&&(open
   ?!(e.target===document.activeElement&&e.target.matches('input')&&e.target.value)
   :!e.target.closest('textarea,input')&&(!horizontal||horizontal.scrollWidth<=horizontal.clientWidth))
  gesture={pointer:e.pointerId,started:e.timeStamp,
-  x:e.clientX,y:e.clientY,down:isHandle&&mobile.matches,open,side}
+  panel:$('notesPanel')||sheet,x:e.clientX,y:e.clientY,down:isHandle&&mobile.matches,open,side}
  if(e.pointerType==='touch'&&e.target.closest('[data-msg],.chatitem')){
   clearTimeout(pressTimer)
   pressTimer=setTimeout(()=>{
@@ -441,15 +447,15 @@ app.addEventListener('pointermove',e=>{
   }
   drawerMotion.drag(dx)
  }
- if(gesture.down&&dy>0)sheet.style.transform=`translateY(${dy}px)`
+ if(gesture.down&&dy>0)gesture.panel.style.transform=`translateY(${dy}px)`
 })
 function release(e){
  clearTimeout(pressTimer)
  if(!gesture||gesture.pointer!==e.pointerId)return
  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
- sheet.style.transform=''
+ gesture.panel.style.transform=''
  if(e.type==='pointerup'){
-  if(gesture.down&&dy>75){closeAll();ignoreClick=performance.now()+200}
+  if(gesture.down&&dy>75){if($('notesDrawer'))hideNotes();else closeAll();ignoreClick=performance.now()+200}
  }
  const swipe=gesture.side&&overlay.hidden&&Math.abs(dx)>Math.max(10,Math.abs(dy)*1.15)
  if(gesture.drag||swipe){

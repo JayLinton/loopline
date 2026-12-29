@@ -35,7 +35,7 @@ class Mock(BaseHTTPRequestHandler):
         content=body['messages'][-1]['content']
         if content=='json':
             self.reply()
-            self.wfile.write(b'{"choices":[{"message":{"content":"OK","reasoning":"JSON test"}}]}')
+            self.wfile.write(b'{"choices":[{"message":{"content":"OK","reasoning":"JSON test"}}],"usage":{"prompt_tokens":9,"completion_tokens":12}}')
             return
         self.reply('text/event-stream')
         if content.startswith('整理'):
@@ -228,8 +228,10 @@ def run():
         click('effort')
         strength(mode)
         assert js('$("effort").textContent===levels[currentLevel()].label && !$("effort").childElementCount')
+        n,a,b,e=js('activity[dateKey(new Date())]')
         send('json')
         wait('!job && active.messages.at(-1).text==="OK"')
+        assert js('activity[dateKey(new Date())]')==[n+1,a+9,b+12,e]
         assert seen[-1][1]['model']=='Atlas Mini'
         assert seen[-1][1].get('reasoning_effort')==expected
     click('models')

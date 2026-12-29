@@ -72,6 +72,11 @@ final class ModelDirectory {
         }
     }
 
+    synchronized void clear(){
+        cache.delete();
+        retryAt=0;
+    }
+
     synchronized String load() {
         long now = System.currentTimeMillis();
         JSONObject result = new JSONObject();

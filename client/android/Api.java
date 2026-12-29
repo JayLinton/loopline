@@ -32,7 +32,22 @@ final class Api {
         if("text".equals(kind)||"text_delta".equals(kind))sink.send("delta",block.optString("text"));
         if("thinking".equals(kind)||"thinking_delta".equals(kind))sink.send("reason",block.optString("thinking"));
     }
+    private final JSONObject counts=new JSONObject();
+    private void usage(JSONObject obj) throws JSONException {
+        JSONObject u=obj.optJSONObject(gemini?"usageMetadata":"usage");
+        if(anthropic&&obj.optJSONObject("message")!=null)u=obj.getJSONObject("message").optJSONObject("usage");
+        if(u==null)return;
+        // Stream events are cumulative. Anthropic splits input and output over two events.
+        String[] keys=gemini?new String[]{"promptTokenCount","totalTokenCount","candidatesTokenCount","thoughtsTokenCount"}:
+            anthropic?new String[]{"input_tokens","output_tokens","cache_creation_input_tokens","cache_read_input_tokens"}:
+            new String[]{"prompt_tokens","completion_tokens","total_tokens"};
+        for(String key:keys){
+            long n=u.optLong(key,-1);
+            if(n>=0&&n<=Integer.MAX_VALUE)counts.put(key,n);
+        }
+    }
     private boolean receive(JSONObject obj,boolean sse) throws JSONException {
+        usage(obj);
         if(anthropic){
             if(sse){
                 anthropicPart(obj.optJSONObject("content_block"));
@@ -183,7 +198,7 @@ final class Api {
                         if(obj.has("error")){fail("服务商返回错误");return;}
                         receive(obj,false);
                     }else if(!finished){fail("连接提前结束");return;}
-                    sink.send("done","");
+                    sink.send("done",counts.toString());
                     return;
                 }finally{conn.disconnect();}
             }while(!stopped);

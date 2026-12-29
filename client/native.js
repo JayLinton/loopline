@@ -30,7 +30,7 @@ function dayGroup(when){
 let timer,background=false
 function persist(change=null){
  clearTimeout(timer)
- const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,
+ const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,trash,retention,activity,
   haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
  if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
  notify(tr('本地保存失败，请检查存储空间'))
@@ -60,6 +60,10 @@ function restore(){
  for(const [k,v] of s.levels)if(v!=='auto')byModel.set(k,v)
  ;({chats,uid,preferred,theme,font,showTools,enterSend}=s)
  active=chats.find(c=>c.id===s.active)||chats[0]
+ trash=s.trash||[]
+ retention=s.retention??30
+ activity=s.activity||{}
+ pruneTrash()
  for(const p of providers)if(!p.off)ensureDirectory(p)
  for(const c of chats)for(const m of c.messages){
   if(m.role==='ai'&&!m.text&&!m.error)m.error=tr('上次生成中断')
@@ -158,6 +162,7 @@ async function stream(index=-1){
  const history=outbound(chat,at)
  if(!history.length)return notify(tr('请先恢复全部上下文'))
  const body=chatBody(protocol,model,history,effort,explicit)
+ if(protocol==='openai'&&/^https:\/\/(api\.openai\.com|api\.deepseek\.com|openrouter\.ai)\//i.test(p.endpoint+'/'))body.stream_options={include_usage:true}
  const msg={role:'ai',model:id,text:'',reason:'',effort,saved:!!chat.messages[at]?.saved}
  const previous=chat.messages[at]
  if(previous){
@@ -183,8 +188,9 @@ async function stream(index=-1){
   })
  })
  try{
-  await call.promise
+  const counts=await call.promise
   splitThinking(msg)
+  if(msg.text)recordUsage(protocol,counts,history,msg)
   if(!msg.text)msg.error=tr('没有收到文本回复')
  }catch(e){if(job===current){splitThinking(msg);msg.error=e.message}}
  if(job!==current)return
@@ -193,4 +199,5 @@ async function stream(index=-1){
  job=null
  if(active===chat){renderThread(follow);composer()}
  renderList();persist()
+ if(stack.at(-1)?.name==='stats')drawSheet()
 }

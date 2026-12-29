@@ -42,9 +42,14 @@ function validateBackup(s){
  check(s.preferred===''||model(s.preferred))
  check(list(s.levels)&&s.levels.every(pair=>list(pair)&&model(pair[0])&&Object.keys(levels).includes(pair[1])))
  const seen=new Set()
- for(const c of s.chats){
+ check(s.retention===undefined||Number.isInteger(s.retention)&&s.retention>=1&&s.retention<=365)
+ check(s.activity===undefined||s.activity&&typeof s.activity==='object'&&!list(s.activity)&&Object.entries(s.activity).every(([k,v])=>
+  /^\d{4}-\d\d-\d\d$/.test(k)&&list(v)&&v.length===4&&v.every(n=>Number.isSafeInteger(n)&&n>=0)))
+ check(s.trash===undefined||list(s.trash)&&s.trash.every(c=>Number.isSafeInteger(c.deletedAt)&&c.deletedAt>0))
+ for(const c of [...s.chats,...(s.trash||[])]){
   check(Number.isSafeInteger(c.id)&&c.id>0&&c.id<=s.uid&&!seen.has(c.id)&&list(c.messages))
   seen.add(c.id)
+  check(c.imageOnly===undefined||c.imageOnly===true&&c.pic&&!c.messages.length)
   check(c.start===undefined||Number.isInteger(c.start)&&c.start>=0&&c.start<=c.messages.length)
   check(c.compress===undefined||typeof c.compress==='boolean')
   check(text(c.title)&&text(c.draft)&&pic(c.pic)&&(c.model===''||model(c.model)))
@@ -53,7 +58,7 @@ function validateBackup(s){
    check((m.role==='me'||m.role==='ai'&&model(m.model))&&text(m.text)&&pic(m.pic)&&(!m.reason||text(m.reason)))
   }
  }
- check(seen.has(s.active))
+ check(s.chats.some(c=>c.id===s.active))
 }
 window.archiveResult=(status,detail)=>{
  transferring=false

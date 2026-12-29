@@ -1,0 +1,17 @@
+{
+  "version": "0.16.0",
+  "zh": [
+    "检查更新直接在关于页显示结果，增加备用查询和缓存。更新日志改为底部抽屉，可跳转 GitHub 查看全部版本。",
+    "新增用量统计和月度热力图，区分服务商返回的 Token 用量和本地估算。",
+    "新增回收站，对话、图片与收藏默认保留 30 天，支持自定义期限、恢复与永久删除。",
+    "新增存储空间统计和缓存清理。",
+    "扩大侧栏设置按钮的点击范围，思考过程改用灰色双环标志。"
+  ],
+  "en": [
+    "Check for updates inline, with fallback checks and cached results. Read the latest notes in a bottom sheet or visit GitHub for all releases.",
+    "Track usage in a monthly heatmap with reported and estimated token counts.",
+    "Recover chats, images and bookmarks from Trash. Set a custom retention period or keep the 30-day default.",
+    "View storage usage and clear cached data.",
+    "Larger Settings touch target and a gray Loopline mark for reasoning."
+  ]
+}

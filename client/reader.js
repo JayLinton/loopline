@@ -98,7 +98,7 @@ function replyBody(m,i){
  const open=expanded.get(m)??(working||!!m.error)
  let out=''
  if(reason){
-  out='<div class="trace"><button data-do="trace:'+i+'" aria-expanded="'+open+'">'+svg('brain',17)+(working?tr('正在思考'):tr('思考过程'))+svg('chevron-down',14)+'</button>'+
+  out='<div class="trace"><button data-do="trace:'+i+'" aria-expanded="'+open+'">'+monogram+(working?tr('正在思考'):tr('思考过程'))+svg('chevron-down',14)+'</button>'+
    (open?'<div class="prose thought">'+md.render(reason)+'</div>':'')+'</div>'
  }
  if(m.error)out+='<p class="failure">'+safe(localError(m.error))+'</p>'

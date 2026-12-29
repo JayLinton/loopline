@@ -280,17 +280,18 @@ function updateSelection(state,k){
 }
 function commitProvider(index,p,change,reset=false){
  if(job)return notify(tr('请先停止正在生成的回复'))
- const old=providers[index],last=preferred,models=chats.map(c=>c.model)
+ const all=[...chats,...trash]
+ const old=providers[index],last=preferred,models=all.map(c=>c.model)
  providers[index]=p
  const first=providers.findIndex(v=>!v.off)
  const valid=id=>usable(id)&&!(reset&&id.split('.')[0]===String(index))
  if(!valid(preferred))preferred=first<0?'':first+'.'+[...providers[first].selected][0]
- for(const c of chats)if(!valid(c.model))c.model=c.messages.length?'':preferred
+ for(const c of all)if(!valid(c.model))c.model=c.messages.length?'':preferred
  if(!persist(change)){
   if(old)providers[index]=old
   else providers.pop()
   preferred=last
-  chats.forEach((c,i)=>c.model=models[i])
+  all.forEach((c,i)=>c.model=models[i])
   return
  }
  renderBar();renderThread();composer()

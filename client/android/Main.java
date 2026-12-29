@@ -295,9 +295,34 @@ public final class Main extends Activity {
         }
         @JavascriptInterface public void checkRelease(int id){
             pool.submit(()->{
-                String tag=Releases.latest(REPOSITORY);
+                String tag=Releases.latest(REPOSITORY,getCacheDir());
                 runOnUiThread(()->{
                     if(!isDestroyed())web.evaluateJavascript("window.releaseResult("+id+","+JSONObject.quote(tag)+")",null);
+                });
+            });
+        }
+        @JavascriptInterface public void storage(int id,boolean clear){
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                if(clear)web.clearCache(true);
+                pool.submit(()->{
+                    String result="null";
+                    try{
+                        if(clear){
+                            directory.clear();
+                            synchronized(Releases.class){
+                                new android.util.AtomicFile(new File(getCacheDir(),"release.json")).delete();
+                            }
+                            Thread.sleep(300);
+                        }
+                        android.app.usage.StorageStats stats=getSystemService(android.app.usage.StorageStatsManager.class)
+                            .queryStatsForUid(android.os.storage.StorageManager.UUID_DEFAULT,android.os.Process.myUid());
+                        long cache=stats.getCacheBytes();
+                        result=new JSONArray().put(stats.getAppBytes()).put(Math.max(0,stats.getDataBytes()-cache))
+                            .put(cache).toString();
+                    }catch(Exception ignored){}
+                    String js="window.storageResult("+id+","+result+")";
+                    runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript(js,null);});
                 });
             });
         }

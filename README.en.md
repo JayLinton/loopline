@@ -58,13 +58,19 @@ Curious how another model would answer the same question? Long-press a message, 
 
 > Providers determine which levels work. Screenshots show sample conversations and settings on an Android emulator.
 
+## Usage and storage
+
+- **Usage** shows monthly replies, active days, and input and output tokens. Tap a date for daily totals. Counts start in 0.16.0 and include successful regenerations. Branch copies do not count. The estimate count covers replies with incomplete usage data. Refer to your provider for billing.
+- **Trash** keeps deleted chats for 30 days by default, adjustable from 1 to 365 days. Restoring a chat brings back images, bookmarks and answer versions. Removed draft images open in a new draft. Items that expire while the app is closed are removed on the next launch. Existing backup files are unaffected.
+- **Storage** shows app, data and cache sizes reported by Android. Clear web, model catalog and release caches without touching chats, Trash, keys or settings.
+
 ## Privacy and backups
 
 - API keys, chats and images are encrypted on the device. Loopline requires no separate account and has no cloud sync.
 - Your selected provider receives the conversation history and images needed for each request. Check the context before switching providers.
-- The public catalog download includes no API key, endpoint, model name or conversation. Checking for updates contacts GitHub.
+- The public catalog download includes no API key, endpoint, model name or conversation. Checking for updates or opening release notes contacts GitHub.
 - The context meter estimates usage and assumes 32K when the provider omits its limit. It appears at 80%. By default, at 85% Loopline uses local excerpts of older text and omits older images. You can turn this off.
-- Backups include API keys by default. Select **Exclude API keys** to enter them again after restoring. This does not redact secrets in your own messages. Protect the file and password. Back up before uninstalling. Restoring replaces current app data.
+- Backups include Trash and usage statistics, plus API keys by default. Select **Exclude API keys** to enter them again after restoring. This does not redact secrets in your own messages. Protect the file and password. Back up before uninstalling. Restoring replaces current app data.
 
 ## Build from source
 
