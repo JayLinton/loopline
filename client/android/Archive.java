@@ -52,13 +52,39 @@ final class Archive {
         JSONObject snapshot=new JSONObject(new String(c.doFinal(out.toByteArray()),StandardCharsets.UTF_8));
         JSONArray providers=new JSONObject(snapshot.getString("state")).getJSONArray("providers");
         JSONObject secrets=snapshot.getJSONObject("credentials");
+        JSONObject state=new JSONObject(snapshot.getString("state"));
         for(int i=0;i<providers.length();i++){
             JSONObject p=providers.getJSONObject(i);
             String id=Integer.toString(i);
             if(p.optBoolean("removed")){secrets.remove(id);continue;}
+            if(snapshot.optBoolean("partial")&&!secrets.has(id)){
+                p.put("missingKey",true).put("off",true);
+                continue;
+            }
+            p.remove("missingKey");
             JSONObject entry=secrets.getJSONObject(id);
             if(!p.getString("endpoint").equals(entry.getString("url"))||entry.getString("token").isEmpty())throw new IOException();
         }
-        return snapshot;
+        state.put("providers",providers);
+        if(snapshot.optBoolean("partial")){
+            String first="";
+            for(int i=0;i<providers.length();i++){
+                JSONObject p=providers.getJSONObject(i);
+                if(!p.optBoolean("off")&&p.getJSONArray("selected").length()>0){
+                    first=i+"."+p.getJSONArray("selected").getInt(0);break;
+                }
+            }
+            String model=state.optString("preferred");
+            if(!model.isEmpty()&&providers.getJSONObject(Integer.parseInt(model.split("[.]")[0])).optBoolean("missingKey"))
+                state.put("preferred",first);
+            JSONArray chats=state.getJSONArray("chats");
+            for(int i=0;i<chats.length();i++){
+                JSONObject chat=chats.getJSONObject(i);
+                model=chat.optString("model");
+                if(!model.isEmpty()&&providers.getJSONObject(Integer.parseInt(model.split("[.]")[0])).optBoolean("missingKey"))
+                    chat.put("model","");
+            }
+        }
+        return snapshot.put("state",state.toString());
     }
 }

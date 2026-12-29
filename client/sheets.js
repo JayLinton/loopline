@@ -84,11 +84,11 @@ function settings(){
   line('models:default','orbit',tr('默认模型'),fullModelName(preferred)),tr('模型服务'))+
  group(line('appearance','contrast',tr('外观与字号'),looks().find(a=>a[0]===theme)[1]+' · '+font+' px')+
   line('languages','globe',tr('语言'),languageMode==='auto'?tr('跟随系统'):language==='en'?'English':'简体中文')+
-  toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+toggle('background','radio',tr('后台生成'),background),tr('对话偏好'))+
+  toggle('haptics','smartphone',tr('设置触感反馈'),haptics)+toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+toggle('background','radio',tr('后台生成'),background),tr('对话偏好'))+
  group(line('saved','bookmark',tr('我的收藏'),saved+tr(' 条'))+line('backup','archive',tr('备份与恢复'))+
   `<button class="row" data-do="about">${svg('info')}<span class="name">${tr('关于 Loopline')}</span><span class="value">${appVersion}</span>${next()}</button>`,tr('应用'))
 }
-const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT']]
+const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT']]
 function about(){
  return `<div class="aboutBrand">${monogram}<h2>Loopline</h2><button data-do="copyVersion" aria-label="${tr('复制版本信息')}">Android · ${appVersion}</button></div>`+
  group(line('checkUpdate','rotate-cw',tr('检查更新'))+line('changes','history',tr('更新日志'))+line('github','github','GitHub'))+
@@ -233,6 +233,13 @@ function drawSheet(){
  const c=chats.find(o=>o.id===+id),msg=active.messages[id]
  let title='',contents='',save='',flat=false
  switch(name){
+ case 'reader':title=id;contents='<div class="prose">'+state.anchor.outerHTML+'</div>';break
+ case 'context':title=tr('上下文');contents=contextOptions();break
+ case 'link':title=new URL(id).hostname;contents=linkOptions(id);break
+ case 'inside':
+  title=tr('对话内搜索')
+  contents='<label class="search">'+svg('search',17)+'<input type="search" id="inside" placeholder="'+title+'" aria-label="'+title+'"></label><div id="matches"></div>'
+  break
  case 'models':
   title=tr(id==='default'?'默认模型':'切换模型')
   contents=`<label class="search">${svg('search',17)}<input id="filter" type="search" placeholder="${tr('搜索模型或服务商')}"></label><div id="results">${modelRows('',id==='default'?preferred:active.model)}</div>`
@@ -286,17 +293,17 @@ function drawSheet(){
   contents=group(line('deleteOK:'+id,'trash-2',tr('确认删除'),'','','red')+line('dismiss','x',tr('取消'),'',''),'','“'+c.title+tr('”及其中的收藏将一起移除。'));break
  case 'message':
   title=msg.role==='me'?tr('我的消息'):fullModelName(msg.model)
-  contents=group(((msg.text||state.anchor?.thought)?line('copy:'+id,'copy',tr('复制文本'),'','')+line('selectText:'+id,'type',tr('选取文字'),'',''):'')+(msg.role==='me'?line('reuse:'+id,'pencil',tr('重新编辑并发送'),'',''):line('save:'+id,'bookmark',msg.saved?tr('取消收藏'):tr('收藏回复'),'','')+line('retry:'+id,'rotate-cw',tr('重新生成'),'',''))+line('quote:'+id,'text-quote',tr('引用消息'),'','')+line('branch:'+id,'git-branch',tr('从这里新建分支'),'',''))
+  contents=group(((msg.text||state.anchor?.thought)?line('copy:'+id,'copy',tr('复制文本'),'','')+line('selectText:'+id,'type',tr('选取文字'),'',''):'')+(msg.role==='me'?line('reuse:'+id,'pencil',tr('重新编辑并发送'),'',''):line('save:'+id,'bookmark',msg.saved?tr('取消收藏'):tr('收藏回复'),'','')+line('retry:'+id,'rotate-cw',tr('重新生成'),'',''))+line('quote:'+id,'text-quote',tr('引用消息'),'','')+line('boundary:'+id,'scan-line',tr('从这里开始上下文'),'','')+line('branch:'+id,'git-branch',tr('从这里新建分支'),'',''))
   break
  case 'attach':
   title=tr('添加到对话')
-  contents=group(line('upload','images',tr('从相册选择'),'','')+line('saved','bookmark',tr('查看收藏')))
+  contents=group(line('upload','images',tr('从相册选择'),'','')+line('inside','search',tr('对话内搜索'))+line('context','layers-2',tr('上下文'))+line('saved','bookmark',tr('查看收藏')))
   break
  case 'zoom':
   title=tr('查看图片')
   contents=`<button data-do="dismiss" aria-label="${tr('退出预览')}"><img alt="${tr('照片预览')}" src="${msg.pic}"></button>`
  }
- const page=stack[0].name==='settings'
+ const page=stack[0].name==='settings'||name==='reader'
  const leading=page||stack.length>1?button('back','chevron-left',tr('返回'),23):save?'<button data-do="dismiss" class="link">'+tr('取消')+'</button>':'<span></span>'
  const trailing=save?`<button class="link" data-do="${save}">${tr('保存')}</button>`:page?'<span></span>':button('dismiss','x',language==='en'?'Close':'关闭',18,'close')
  const header=(page?'':'<div class="grab"><i></i></div>')+`<div class="nav">${leading}<h2>${safe(title)}</h2>${trailing}</div>`
@@ -318,6 +325,10 @@ function drawSheet(){
  }
  if(state.scroll)sheet.querySelector('.sheetBody').scrollTop=state.scroll
  sheet.focus({preventScroll:true})
+ if(name==='inside'){
+  $('inside').oninput=e=>$('matches').innerHTML=searchResults([active],e.target.value.trim().toLowerCase())
+  $('inside').focus()
+ }
  if(name==='effort')bindEffort()
  if(name==='provider')bindDraft(state.draft)
  if(name==='selection'){

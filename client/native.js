@@ -31,7 +31,7 @@ let timer,background=false
 function persist(change=null){
  clearTimeout(timer)
  const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,
-  levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
+  haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
  if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
  notify(tr('本地保存失败，请检查存储空间'))
  return false
@@ -45,6 +45,7 @@ function restore(){
  byModel.clear()
  languageMode=['en','zh-CN'].includes(s.language)?s.language:'auto'
  language=resolveLanguage()
+ haptics=s.haptics!==false
  background=s.background===true
  for(const p of s.providers){
   for(const map of [p.efforts,p.customEfforts]){
@@ -78,7 +79,7 @@ function stop(){
  job=null
  current.call.cancel()
  splitThinking(current.msg)
- if(!current.msg.text)current.msg.error=tr('已停止生成')
+ if(!undoRetry(current)&&!current.msg.text)current.msg.error=tr('已停止生成')
  if(current.chat===active){renderThread();composer()}
  persist()
 }
@@ -153,10 +154,18 @@ async function stream(index=-1){
  const protocol=p.protocol||'openai',model=modelId(id)
  const k=id.split('.')[1]
  const explicit=p.customEfforts?.[k]??p.efforts?.[k]??(modelSteps().length?undefined:[])
- const body=chatBody(protocol,model,chat.messages.slice(0,at).filter(m=>!m.error),effort,explicit)
+ if(index>=0&&at<=(chat.start||0))return notify(tr('请先恢复全部上下文'))
+ const history=outbound(chat,at)
+ if(!history.length)return notify(tr('请先恢复全部上下文'))
+ const body=chatBody(protocol,model,history,effort,explicit)
  const msg={role:'ai',model:id,text:'',reason:'',effort,saved:!!chat.messages[at]?.saved}
+ const previous=chat.messages[at]
+ if(previous){
+  msg.alternatives=versionsOf(previous)
+  msg.version=msg.alternatives.length
+ }
  chat.messages[at]=msg
- const current=job={msg,chat}
+ const current=job={msg,chat,previous,index:at}
  composer();renderThread(index<0);persist()
  let pending=false
  const call=current.call=request({background,url:p.endpoint,id:id.split('.')[0],protocol,model,body},(delta,type)=>{
@@ -167,7 +176,7 @@ async function stream(index=-1){
   requestAnimationFrame(()=>{
    pending=false
    if(job!==current||active!==chat)return
-   const follow=$('jump').hidden
+   const follow=followingLatest&&bottomGap()<4
    const el=$('thread').querySelector('[data-msg="'+at+'"] .reply')
    if(el)el.innerHTML=replyBody(msg,at)
    if(follow)toBottom()
@@ -179,7 +188,8 @@ async function stream(index=-1){
   if(!msg.text)msg.error=tr('没有收到文本回复')
  }catch(e){if(job===current){splitThinking(msg);msg.error=e.message}}
  if(job!==current)return
- const follow=$('jump').hidden
+ if(msg.error&&undoRetry(current))notify(localError(msg.error))
+ const follow=followingLatest&&bottomGap()<4
  job=null
  if(active===chat){renderThread(follow);composer()}
  renderList();persist()

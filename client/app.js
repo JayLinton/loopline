@@ -148,7 +148,7 @@ let readingHeight=0,followingLatest=true
 const bottomGap=()=>scrollArea.scrollHeight-scrollArea.scrollTop-scrollArea.clientHeight
 function syncDock(){
  const height=scrollArea.clientHeight
- const pinned=readingHeight===height?bottomGap()<24:followingLatest
+ const pinned=followingLatest&&(readingHeight!==height||bottomGap()<4)
  readingHeight=height
  app.style.setProperty('--reserve',document.querySelector('footer').offsetHeight+keyboard+'px')
  if(pinned&&active.messages.length)toBottom()
@@ -158,8 +158,8 @@ const toBottom=(smooth=false)=>scrollArea.scrollTo({top:scrollArea.scrollHeight,
 function scrolling(){
  if(app.classList.contains('keyboardMoving'))return
  const gap=bottomGap()
- if(scrollArea.clientHeight===readingHeight)followingLatest=gap<24
- $('jump').hidden=gap<96
+ if(scrollArea.clientHeight===readingHeight)followingLatest=gap<4
+ $('jump').hidden=gap<4
  $('bar').classList.toggle('scrolled',scrollArea.scrollTop>8)
 }
 function plain(m){return m.text}
@@ -171,13 +171,19 @@ function message(m,i){
  const who=m.model && m.model!==active.model?`<div class="by">${modelLogo(modelId(m.model),16)}${safe(fullModelName(m.model))}</div>`:''
  return `<article data-msg="${i}" class="${m.role}">${m.role==='me'?
  (m.pic?`<button data-do="zoom:${i}" aria-label="${tr('放大照片')}" class="photo"><img src="${m.pic}" alt="${tr('对话中的照片')}"></button>`:'')+(m.text?`<div class="bubble" tabindex="0">${safe(m.text)}</div>`:''):
- who+`<div class="reply">${replyBody(m,i)}</div>${waiting?'':actionBar(m,i)}`}</article>`
+ who+`<div class="reply">${replyBody(m,i)}</div>${waiting?'':versionsBar(m,i)+actionBar(m,i)}`}</article>`
 }
 function renderThread(bottom=false){
  clearSelection()
  const empty=!active.messages.length&&!(active.parent&&active.model)
  $('thread').classList.toggle('empty',empty)
  $('thread').innerHTML=!active.model&&empty?'<div class="welcome">'+monogram+'<h1 class="wordmark">Loopline</h1><button class="begin" data-do="'+(providers.some(p=>!p.removed)?'providers':'provider:add')+'">'+svg('plus',20)+(providers.some(p=>!p.removed)?tr('管理服务商'):tr('添加服务商'))+'</button></div>':empty?`<div class="welcome">${monogram}<h1 class="wordmark">Loopline</h1></div>`:active.messages.map(message).join('')
+ if(active.start&&active.start<=active.messages.length){
+  const next=$('thread').querySelector('[data-msg="'+active.start+'"]')
+  if(next)next.insertAdjacentHTML('beforebegin',boundaryMark())
+  else $('thread').insertAdjacentHTML('beforeend',boundaryMark())
+ }
+ updateUsage()
  const origin=active.parent&&chats.find(c=>c.id===active.parent)
  if(origin)$('thread').insertAdjacentHTML('afterbegin',`<button class="origin" data-do="chat:${origin.id}">${svg('git-branch',15)}<span>${tr('返回原对话 · ')}${safe(origin.title)}</span></button>`)
  if(bottom)toBottom()
@@ -195,9 +201,10 @@ function renderBar(){
 }
 function renderList(){
  const q=$('find').value.trim().toLowerCase()
+ if(q){$('chats').innerHTML=searchResults(chats,q);return}
  let list=''
  for(const group of [tr('置顶'),tr('今天'),tr('昨天'),tr('过去 7 天'),tr('更早')]){
-  const rows=chats.filter(c=>(c.messages.length||c.parent)&&(c.pinned?tr('置顶'):dayGroup(c.updated))===group && [c.title,...c.messages.map(m=>m.text)].join(' ').toLowerCase().includes(q))
+  const rows=chats.filter(c=>(c.messages.length||c.parent)&&(c.pinned?tr('置顶'):dayGroup(c.updated))===group)
   if(!rows.length)continue
   list+=`<h3>${group}</h3>`+rows.map(c=>`<div class="chatitem ${c===active?'selected':''}"><button data-do="chat:${c.id}" class="title" title="${safe(c.title)}">${safe(c.title)}</button>${button('options:'+c.id,'ellipsis',tr('管理对话'),18)}</div>`).join('')
  }
@@ -216,6 +223,7 @@ function sideFooter(){
  $('sideEnd').innerHTML=`<button class="sideaction" data-do="settings">${svg('cog',21)}${tr('设置')}</button>${button('theme',dark?'sun':'moon',dark?tr('切换浅色'):tr('切换深色'),20)}`
 }
 function composer(){
+ updateUsage()
  const generating=job?.chat===active, filled=!!(input.value.trim()||active.pic)
  $('submit').innerHTML=generating?'<button class="ib send" data-do="stop" aria-label="'+tr('停止生成')+'"><span class="stop"></span></button>':button('send','arrow-up',tr('发送'),21,'send',filled?'':'disabled')
  $('attachment').hidden=!active.pic

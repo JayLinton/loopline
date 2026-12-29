@@ -1,10 +1,80 @@
 const md=window.markdownit({html:false,breaks:true})
-md.renderer.rules.table_open=()=>'<div class="table-scroll"><table>'
-md.renderer.rules.table_close=()=>'</table></div>'
+md.renderer.rules.table_open=()=>'<div class="gridbox"><div class="readbar"><span>'+tr('表格')+'</span>'+button('copyGrid','copy',tr('复制表格'),16)+button('csv','download',tr('导出 CSV'),17)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><div class="table-scroll"><table>'
+md.renderer.rules.table_close=()=>'</table></div></div>'
 md.renderer.rules.image=(tokens,k)=>safe(tokens[k].content||tr('图片'))
 md.renderer.rules.fence=(tokens,k)=>{
  const token=tokens[k]
- return '<div class="snippet"><div><span>'+safe(token.info.trim().split(/\s/)[0]||tr('代码'))+'</span>'+button('copyCode','copy',tr('复制代码'),16)+'</div><pre><code>'+safe(token.content)+'</code></pre></div>'
+ const lang=token.info.trim().split(/\s/)[0].toLowerCase()
+ let code=safe(token.content)
+ if(lang&&token.content.length<80000&&hljs.getLanguage(lang)){
+  try{code=hljs.highlight(token.content,{language:lang,ignoreIllegals:true}).value}catch{}
+ }
+ return '<div class="snippet wrap"><div class="readbar"><span>'+safe(lang||tr('代码'))+'</span>'+
+  button('wrap','corner-down-left',tr('自动换行'),16,'','aria-pressed="true"')+button('copyCode','copy',tr('复制代码'),16)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><pre><code>'+code+'</code></pre></div>'
+}
+// Parse math before Markdown consumes escapes or emphasis, leaving code spans alone.
+const delimiters=[['$$','$$'],['\\[','\\]'],['\\(','\\)'],['$','$']]
+md.inline.ruler.before('escape','math',(state,silent)=>{
+ const {src,pos}=state
+ if(!['$','\\'].includes(src[pos]))return false
+ const pair=delimiters.find(([open])=>src.startsWith(open,pos))
+ if(!pair)return false
+ const [open,close]=pair,start=pos+open.length
+ if(open==='$'&&/\s/.test(src[start]))return false
+ let end=src.indexOf(close,start)
+ while(end>=0&&src[end-1]==='\\')end=src.indexOf(close,end+1)
+ if(end<=start||end+close.length>state.posMax)return false
+ if(open==='$'&&(/\s/.test(src[end-1])||/\d/.test(src[end+1])||src.slice(start,end).includes('\n')))return false
+ if(!silent){
+  const token=state.push('formula','',0)
+  token.markup=open
+  token.content=src.slice(start,end)
+ }
+ state.pos=end+close.length
+ return true
+})
+md.renderer.rules.formula=(tokens,i)=>{
+ const {content,markup}=tokens[i]
+ try{
+  if(content.length<8192)return katex.renderToString(content,{displayMode:markup==='$$'||markup==='\\[',trust:false,maxExpand:500,maxSize:12,strict:'ignore'})
+ }catch{}
+ return safe(markup+content+delimiters.find(d=>d[0]===markup)[1])
+}
+function tableText(table,csv){
+ const cell=v=>{
+  const t=v.innerText.trim()
+  if(!csv)return t.replace(/[\t\r\n]+/g,' ')
+  const literal=/^[=+@-]/.test(t)&&!/^[-+]?\d+(\.\d+)?$/.test(t)?"'"+t:t
+  return '"'+literal.replaceAll('"','""')+'"'
+ }
+ return Array.from(table.rows,r=>Array.from(r.cells,cell).join(csv?',':'\t')).join('\r\n')
+}
+function readingAction(b){
+ const box=b.closest('.snippet,.gridbox')
+ if(!box)return false
+ switch(b.dataset.do){
+ case 'copyCode':copyText(box.querySelector('code').textContent,tr('已复制代码'));break
+ case 'wrap':b.setAttribute('aria-pressed',String(box.classList.toggle('wrap')));break
+ case 'copyGrid':copyText(tableText(box.querySelector('table'),false));break
+ case 'csv':Mori.csv(tableText(box.querySelector('table'),true));break
+ case 'expand':{
+  const clone=box.cloneNode(true)
+  clone.querySelector('[data-do="expand"]').remove()
+  push('reader',box.matches('.snippet')?tr('代码'):tr('表格'),clone)
+  break
+ }
+ default:return false
+ }
+ return true
+}
+function linkMenu(link){
+ let url
+ try{url=new URL(link.getAttribute('href'))}catch{}
+ if(!url||!['http:','https:'].includes(url.protocol)||url.username||url.password)return copyText(link.getAttribute('href'))
+ push('link',url.href)
+}
+function linkOptions(url){
+ return '<p class="url">'+safe(url)+'</p>'+group((url.startsWith('https:')?line('previewPage','eye',tr('预览网页')):'')+line('externalPage','globe',tr('在浏览器打开'))+line('copyPage','copy',tr('复制链接')))
 }
 const expanded=new WeakMap()
 function splitThinking(m){
@@ -32,6 +102,6 @@ function replyBody(m,i){
    (open?'<div class="prose thought">'+md.render(reason)+'</div>':'')+'</div>'
  }
  if(m.error)out+='<p class="failure">'+safe(localError(m.error))+'</p>'
- if(working&&!reason)out+='<span class="typing"><b></b><b></b><b></b></span>'
+ if(working&&!reason)out+='<span class="typing loop" role="status" aria-label="'+tr('正在生成')+'">'+monogram+'<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M11 73C30 64 63 33 64 18C65 4 46 11 35 25C17 48 17 83 49 82C72 81 89 52 83 44C77 35 64 46 58 56C41 86 59 103 93 62"/></svg></span>'
  return out+'<div class="prose answer" tabindex="0">'+md.render(text)+'</div>'
 }

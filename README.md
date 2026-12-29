@@ -19,6 +19,16 @@
 
 ![Loopline 浅色对话、深色思考滑杆与按服务商分组的模型菜单](docs/overview.png)
 
+## 为什么选 Loopline
+
+**常用模型，一点就到。** 用自己的 API Key 连接 18 个官方预设或自定义服务商，无需注册 Loopline 账号。相同模型按服务商分组，切换时能看清用的是哪条线路。平时只展开当前分组，思考档位按模型记住。
+
+**旧答案随时能找回。** 重新生成后，点回答下方的左右箭头比较版本。侧栏能搜全部对话，输入框旁的 **＋ → 对话内搜索** 可以直接跳到高亮的原句。模型还在写时，往上翻就能停在想读的地方。
+
+**在手机上也能读懂长回答。** 公式和代码高亮在本机渲染。代码能换行，表格能复制到电子表格或导出 CSV，两者都支持全屏查看。Android 安装包不到 1 MiB。
+
+**自己决定哪些内容随对话发送。** 长按一条消息选择 **从这里开始上下文**，或在 **＋ → 上下文** 清除、恢复历史范围。本机仍保留原文。加密备份也可以排除服务商密钥。
+
 ## 一段对话，多种走法
 
 写到一半，想看看另一个模型会怎么回答？长按消息，选择 **从这里新建分支**，再点顶部的模型名切换。原来的对话留在原处，新的思路可以单独聊下去。
@@ -52,11 +62,12 @@
 
 - API 密钥、聊天记录和图片加密保存在设备上。Loopline 无需单独注册，当前没有云同步。
 - 发送消息时，选中的服务商会收到本轮请求所需的历史对话和图片。切换模型前请确认你愿意将上下文发给新的服务商。
+- 上下文占用为估算值，未获知窗口大小时按 32K 计算。达到 80% 时提醒，默认在 85% 时本地摘录较早的文字、略去早期图片。可以关闭自动压缩。
 - 目录站点仅收到公共目录下载请求。应用不会向它发送密钥、接口地址、模型名称或对话。手动检查更新时会访问 GitHub。
-- 备份包含 API 密钥。请妥善保管备份文件及密码，卸载前先备份。恢复会覆盖设备上的当前数据。
+- 备份默认包含 API 密钥。勾选 **不包含 API Key** 后，恢复时需重新填写密钥。此选项不会清理你写进消息正文的敏感内容。请妥善保管备份文件及密码，卸载前先备份。恢复会覆盖设备上的当前数据。
 
 ## 开发与致谢
 
 客户端由 Java、Android WebView 和本地 HTML、CSS、JavaScript 构建。详见 [构建与回归测试](client/README.md#开发)。
 
-感谢 [Lucide](assets/lucide-LICENSE)、[Lobe Icons](assets/lobe-LICENSE)、[markdown-it](client/vendor/markdown-it/LICENSE) 和 [modelinfo.dev](https://modelinfo.dev/)。
+感谢 [Lucide](assets/lucide-LICENSE)、[Lobe Icons](assets/lobe-LICENSE)、[markdown-it](client/vendor/markdown-it/LICENSE)、[KaTeX](client/vendor/katex/LICENSE)、[highlight.js](client/vendor/highlight/LICENSE) 和 [modelinfo.dev](https://modelinfo.dev/)。

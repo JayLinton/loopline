@@ -19,6 +19,16 @@
 
 ![A conversation in light mode, the reasoning slider in dark mode and the model picker](docs/overview.png)
 
+## Why Loopline?
+
+**Know which provider you’re using.** Bring your keys to 18 presets or a custom endpoint. No Loopline account is required. The picker groups identical model names by provider, expands the active group and remembers reasoning levels per model.
+
+**Keep the first answer.** Regenerate a reply, then use the arrows below it to compare versions. Search across chats or tap **＋ → Find in chat** to jump to a highlighted passage. Scroll up while a reply streams and keep your place.
+
+**Read on a small screen.** Formulas and syntax highlighting work offline. Wrap code, expand a table to full screen, copy it into a spreadsheet or export CSV. The Android APK is under 1 MiB.
+
+**Choose what travels with the next message.** Long-press a message to start context there. Clear or restore context under **＋ → Context** without deleting the transcript. You can also leave provider keys out of encrypted backups.
+
 ## Take a conversation in a new direction
 
 Curious how another model would answer the same question? Long-press a message, start a branch and tap the model name at the top. Your original chat stays intact.
@@ -53,7 +63,8 @@ Curious how another model would answer the same question? Long-press a message, 
 - API keys, chats and images are encrypted on the device. Loopline requires no separate account and has no cloud sync.
 - Your selected provider receives the conversation history and images needed for each request. Check the context before switching providers.
 - The public catalog download includes no API key, endpoint, model name or conversation. Checking for updates contacts GitHub.
-- Backups include API keys. Protect the file and password. Back up before uninstalling. Restoring replaces current app data.
+- The context meter estimates usage and assumes 32K when the provider omits its limit. It appears at 80%. By default, at 85% Loopline uses local excerpts of older text and omits older images. You can turn this off.
+- Backups include API keys by default. Select **Exclude API keys** to enter them again after restoring. This does not redact secrets in your own messages. Protect the file and password. Back up before uninstalling. Restoring replaces current app data.
 
 ## Build from source
 
@@ -66,4 +77,4 @@ pwsh -NoProfile -File package.ps1
 
 The APK appears in `client`. A local build uses your own signing key and cannot update an official build in place. Use `-TestBuild` for a separate test app. See the [developer notes in Chinese](client/README.md#开发) for emulator tests.
 
-Thanks to [Lucide](assets/lucide-LICENSE), [Lobe Icons](assets/lobe-LICENSE), [markdown-it](client/vendor/markdown-it/LICENSE) and [ModelInfo](https://modelinfo.dev/).
+Thanks to [Lucide](assets/lucide-LICENSE), [Lobe Icons](assets/lobe-LICENSE), [markdown-it](client/vendor/markdown-it/LICENSE), [KaTeX](client/vendor/katex/LICENSE), [highlight.js](client/vendor/highlight/LICENSE) and [ModelInfo](https://modelinfo.dev/).

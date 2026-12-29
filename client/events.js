@@ -38,6 +38,11 @@ function handle(action){
  const c=chats.find(row=>row.id===+id)
  const m=active.messages[id]
  switch(a){
+ case 'boundary':setStart(+id);break
+ case 'version':switchVersion(+id,idx);break
+ case 'hit':visitHit(c,+idx);break
+ case 'copyPage':copyText(stack.at(-1).id);closeAll();break
+ case 'externalPage':case 'previewPage':Mori.link(stack.at(-1).id,a==='previewPage');break
  case 'sidebar':sidebar(!isSideOpen());break
  case 'back':back();break
  case 'dismiss':closeAll();break
@@ -47,6 +52,8 @@ function handle(action){
   if(job?.chat===active&&active.messages.indexOf(job.msg)<=+id)return notify(tr('请等待这条回复生成完毕'))
   const edit=m.role==='me'
   const fork=conversation(++uid,tr('分支 · ')+active.title.replace(/^(?:分支|Branch) · /,'').slice(0,53),tr('今天'),'','',active.model)
+  fork.start=Math.min(active.start||0,+id+(edit?0:1))
+  fork.compress=active.compress
   fork.parent=active.id
   fork.updated=Date.now()
   fork.messages=active.messages.slice(0,+id+(edit?0:1)).map(msg=>({...msg,saved:false}))
@@ -88,7 +95,17 @@ function handle(action){
  case 'look':theme=id;applyLook();drawSheet();break
  case 'font':font=+id;applyLook();drawSheet();break
  case 'toggle':
-  if(id==='tools')showTools=!showTools
+  if(id==='skipKeys'){
+   skipKeys=!skipKeys
+   sheet.querySelector('[data-do="toggle:skipKeys"]').setAttribute('aria-checked',String(skipKeys))
+   break
+  }
+  if(id==='compress'){
+   active.compress=active.compress===false
+   updateUsage();drawSheet();break
+  }
+  if(id==='haptics')haptics=!haptics
+  else if(id==='tools')showTools=!showTools
   else if(id==='background'){
    background=!background
    if(background)Mori.notifications()
@@ -364,7 +381,7 @@ scrollArea.addEventListener('scroll',layoutSelection,true)
 window.addEventListener('resize',layoutSelection)
 let pressTimer,gesture,ignoreClick=0
 function longMenu(target,x,y){
- if(!overlay.hidden)return
+ if(!overlay.hidden||target.closest('.readbar'))return
  const item=target.closest('[data-msg]')
  if(item&&item.querySelector('.typing'))return
  const row=target.closest('.chatitem')
@@ -446,10 +463,11 @@ window.addEventListener('pointerup',release)
 app.addEventListener('click',e=>{
  if(performance.now()<ignoreClick)return
  const b=e.target.closest('[data-do]')
- if(b?.dataset.do==='copyCode')return copyText(b.closest('.snippet').querySelector('code').textContent,tr('已复制代码'))
+ if(b&&readingAction(b))return
+ if(b&&stack[0]?.name==='settings'&&haptics&&/^(toggle|look|language|font|pick|protocol):/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
  if(b&&/^(message|options):/.test(b.dataset.do))return e.detail?longMenu(b,e.clientX,e.clientY):longMenu(b)
  const link=e.target.closest('.prose a')
- if(link){e.preventDefault();return copyText(link.getAttribute('href'),tr('已复制链接'))}
+ if(link){e.preventDefault();return linkMenu(link)}
  if(b&&!b.disabled){handle(b.dataset.do);if(/^(chat|go|new|pick|theme|look|font|toggle|strength|renameOK|pin|deleteOK|save|reuse|quote)(:|$)/.test(b.dataset.do))scheduleSave()}
 })
 input.oninput=()=>{active.draft=input.value;composer();scheduleSave()}
@@ -470,7 +488,7 @@ scrollArea.addEventListener('scroll',()=>{
  scrolling()
  clearTimeout(hideJump)
  $('jump').classList.remove('quiet')
- if(!$('jump').hidden)hideJump=setTimeout(()=>$('jump').classList.add('quiet'),1600)
+ if(!job&&!$('jump').hidden)hideJump=setTimeout(()=>$('jump').classList.add('quiet'),1600)
 },{passive:true})
 const dockObserver=new ResizeObserver(syncDock)
 window.addEventListener('resize',syncDock)

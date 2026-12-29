@@ -108,7 +108,7 @@ function modelRows(q='',target=active.model){
  return sections||'<p class="hint">'+tr('没有匹配的模型')+'</p>'
 }
 function providersList(){
- return group(providers.map((p,i)=>p.removed?'':`<button class="row" data-do="provider:${i}"><span class="name">${safe(p.label)}</span><span class="value">${p.off?tr('未启用'):p.selected.size+tr(' 个模型')}</span>${next()}</button>`).join(''))+group(line('provider:add','plus',tr('添加服务商'),'','','link'))+presetList()
+ return group(providers.map((p,i)=>p.removed?'':`<button class="row" data-do="provider:${i}"><span class="name">${safe(p.label)}</span><span class="value">${p.missingKey?tr('需填写密钥'):p.off?tr('未启用'):p.selected.size+tr(' 个模型')}</span>${next()}</button>`).join(''))+group(line('provider:add','plus',tr('添加服务商'),'','','link'))+presetList()
 }
 const protocols={
  openai:{name:'OpenAI',url:'https://api.openai.com/v1'},
@@ -132,7 +132,7 @@ function chooseProtocol(key){
 function newDraft(id){
  const p=providers[id]
  return {id,protocol:p?.protocol||'openai',label:p?.label||'',endpoint:p?.endpoint||'',token:'',
-  customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
+  limits:{...p?.limits},customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
 }
 function draftSummary(d){
  const preview=ordered(d.selected).map(k=>`<button class="picked row" data-do="detail:${k}">${modelLogo(d.models[k],20)}<span class="name">${safe(displayName(d,k))}</span>${next()}</button>`).join('')
@@ -144,7 +144,7 @@ function providerForm(d){
  return (!p?`<button class="row group presetLink" data-do="presets">${svg('globe',20)}<span class="name">${tr('官方服务商')}</span>${next()}</button>`:'')+'<h3>'+tr('接口协议')+'</h3>'+segment('protocol',Object.entries(protocols).map(([k,v])=>[k,v.name]),d.protocol)+
  group(`<label class="field block"><span>${tr('名称')}</span><input id="pname" value="${safe(d.label)}" maxlength="32" placeholder="${tr('自定义服务商')}"></label>
  <label class="field block"><span>${tr('API 地址')}</span><input id="endpoint" autocomplete="off" value="${safe(d.endpoint)}" placeholder="${protocols[d.protocol].url}" inputmode="url"></label>
- <label class="field block"><span>API Key</span><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="${p&&p.endpoint===baseUrl(d.endpoint)?tr('已保存，留空沿用'):tr('输入密钥')}"></label>`,tr('连接信息'))+
+ <label class="field block"><span>API Key</span><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="${p&&!p.missingKey&&p.endpoint===baseUrl(d.endpoint)?tr('已保存，留空沿用'):tr('输入密钥')}"></label>`,tr('连接信息'))+
  `<div id="draftSummary">${draftSummary(d)}</div>`+
  (p?group((!p.off?line('disable:'+d.id,'x',tr('停用服务商'),'','','red'):'')+line('remove:'+d.id,'trash-2',tr('删除服务商'),'','','red')):'')
 }
@@ -155,6 +155,7 @@ function connectionReady(d,probe){
   const url=new URL(d.endpoint.trim())
   if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)throw Error()
  }catch{return notify(tr('请填写不带密钥或参数的 API 地址'))}
+ if(!d.token&&providers[d.id]?.missingKey)return notify(tr('请输入 API 密钥'))
  if(!d.token&&providers[d.id]?.endpoint!==baseUrl(d.endpoint))return notify(providers[d.id]?tr('地址已变更，请重新输入密钥'):tr('请输入 API 密钥'))
  return true
 }
@@ -183,7 +184,8 @@ function bindDraft(d){
   cancelFetch(d)
   d.endpoint=$('endpoint').value
   d.token=$('token').value.trim()
-  d.loaded=false
+  const stored=providers[d.id]
+  d.loaded=!!(stored?.missingKey&&stored.endpoint===baseUrl(d.endpoint)&&d.token&&stored.protocol===d.protocol)
   d.error=''
   refreshDraft(d)
  }
@@ -216,6 +218,8 @@ async function fetchModels(d,probe=false){
   d.available=ids.map(name=>indices.has(name)?indices.get(name):d.models.push(name)-1)
   for(const k of d.available){
    const entry=catalog.get(d.models[k]),name=entry.name
+   const limit=Number(entry.inputTokenLimit??entry.context_length??entry.context_window??entry.max_input_tokens)
+   if(Number.isSafeInteger(limit)&&limit>=512)d.limits[k]=limit
    const steps=reportedEfforts(entry)
    if(steps)d.efforts[k]=steps
    else delete d.efforts[k]
@@ -302,7 +306,7 @@ function commitProvider(index,p,change,reset=false){
 function saveProvider(d){
  if(!connectionReady(d)||d.busy||!d.loaded||!d.selected.size)return
  const url=baseUrl(d.endpoint),i=d.id==='add'?providers.length:+d.id
- const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
+ const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,limits:d.limits,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
  const change=d.token?{id:String(i),url,token:d.token}:null
  if(commitProvider(i,p,change,providers[i]?.endpoint!==url||(providers[i]?.protocol||'openai')!==d.protocol))notify(tr('已保存 ')+p.selected.size+tr(' 个模型'))
 }

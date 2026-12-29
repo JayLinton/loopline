@@ -1,8 +1,8 @@
-# Loopline Android 0.14.0
+# Loopline Android 0.15.0
 
-安装 [Loopline-0.14.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.14.0/Loopline-0.14.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.15.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.15.0/Loopline-0.15.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
-保留原包名和签名，可直接覆盖安装 Loopline 0.13.0。
+保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
 ## 首次使用
 
@@ -24,7 +24,7 @@
 
 思考区显示服务商返回的 reasoning_content、reasoning、thinking 字符串或开头的 <think> 段落。生成时展开，正文开始后默认折叠。没有返回内容的模型或旧版未保存的思考内容无法补回。
 
-正文使用本地 markdown-it 15.2.2 排版。点击链接复制地址，代码块可单独复制。为保护隐私，远程图片只显示替代文本。
+正文使用本地 markdown-it 15.2.2 排版。代码块可高亮、换行与全屏查看。表格支持全屏、复制及 CSV 导出。公式由 KaTeX 离线渲染。网页链接可以打开或复制，HTTPS 页面还可在禁用脚本的独立窗口预览。为保护隐私，远程图片只显示替代文本。
 
 ## 接口与数据
 
@@ -35,7 +35,7 @@
 - 长按消息新建独立分支。从提问分支可编辑草稿，从回复分支保留截至该回复的对话。
 - 服务商连接测试仅校验模型列表接口并展示耗时，未验证具体模型的生成权限。
 - 在对话偏好开启后台生成后，新请求会使用 Android 前台服务。切换应用时可以继续接收回复，强制停止、系统回收或网络中断可能导致生成中断。
-- 在设置中导出密码加密的 .loopline 文件，包含 API 密钥、图片、聊天和偏好设置。备份明文上限为 24 MiB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码，恢复会覆盖本机数据。
+- 在设置中导出密码加密的 .loopline 文件，默认包含 API 密钥、图片、聊天和偏好设置。可选择「不包含 API Key」，恢复后需重新填写服务商密钥。备份明文上限为 24 MiB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码，恢复会覆盖本机数据。
 - [模拟器截图](../docs/reasoning.png) 展示自动识别、手动配置与聊天滑杆。尚未验证真实服务商、相册选择全流程或实体手机。
 
 ## 开发
@@ -43,6 +43,8 @@
 每次更新都在 android/AndroidManifest.xml 提升 versionName 和 versionCode。版本格式为 MAJOR.MINOR.PATCH，不兼容改动升主版本，兼容新功能升次版本，兼容修复升修订号。构建脚本按清单生成安装包名称和关于页版本号。
 
 运行模拟器接口回归后可单独运行 `python checks/catalog.py` 测试预设、详情、别名、滑杆与语言，或运行 python checks/features.py 测试分支、测试连接、后台和备份。重新运行接口回归后，依次运行 `python checks/motion.py` 与 `python checks/protocols.py` 检查连续手势、键盘和原生协议。动画回调间隔仅用于同一环境下的对比。
+
+运行 `python checks/emulator.py` 后可执行 `python checks/reading.py`，验证阅读、上下文、回答版本、搜索和无密钥恢复。此测试会停用测试包内的服务商。
 
 运行 `python checks/directory.py` 验证目录匹配与自定义档位，添加 `--live` 使用在线数据。
 

@@ -1,8 +1,8 @@
-let transferring=false
+let transferring=false,skipKeys=false
 function backupForm(){
  return group('<label class="field"><span>'+tr('备份密码')+'</span><input class="backupInput" type="password" autocomplete="off" maxlength="128" id="backupPass" placeholder="'+tr('至少 8 位')+'"></label>'+
  '<label class="field"><span>'+tr('确认密码')+'</span><input class="backupInput" type="password" autocomplete="off" maxlength="128" id="confirmPass" placeholder="'+tr('仅导出时填写')+'"></label>',tr('加密密码'),tr('忘记密码将无法恢复。'))+
- group(line('exportBackup','download',tr('导出加密备份'))+line('importBackup','upload',tr('从文件恢复')),tr('本地备份'),tr('包含对话、图片、服务商、API 密钥和设置。备份数据上限为 24 MiB。'))+
+ group(toggle('skipKeys','key-round',tr('不包含 API Key'),skipKeys)+line('exportBackup','download',tr('导出加密备份'))+line('importBackup','upload',tr('从文件恢复')),tr('本地备份'),tr('备份上限为 24 MiB。排除密钥后，恢复时需重新填写。'))+
  '<p class="note" id="backupStatus" role="status"></p>'
 }
 function startBackup(output){
@@ -16,7 +16,7 @@ function startBackup(output){
  $('backupPass').value=$('confirmPass').value=''
  sheet.querySelectorAll('input,button').forEach(b=>b.disabled=true)
  $('backupStatus').textContent=output?tr('正在导出…'):tr('正在校验备份…')
- Mori.backup(output,pass)
+ Mori.backup(output,pass,skipKeys)
 }
 function validateBackup(s){
  const check=value=>{if(!value)throw Error(tr('格式错误'))}
@@ -45,8 +45,11 @@ function validateBackup(s){
  for(const c of s.chats){
   check(Number.isSafeInteger(c.id)&&c.id>0&&c.id<=s.uid&&!seen.has(c.id)&&list(c.messages))
   seen.add(c.id)
+  check(c.start===undefined||Number.isInteger(c.start)&&c.start>=0&&c.start<=c.messages.length)
+  check(c.compress===undefined||typeof c.compress==='boolean')
   check(text(c.title)&&text(c.draft)&&pic(c.pic)&&(c.model===''||model(c.model)))
   for(const m of c.messages){
+   if(m.alternatives!==undefined)check(m.role==='ai'&&list(m.alternatives)&&Number.isInteger(m.version)&&m.version>=0&&m.version<=m.alternatives.length&&m.alternatives.every(v=>v.role==='ai'&&model(v.model)&&text(v.text)&&(!v.reason||text(v.reason))&&!v.alternatives))
    check((m.role==='me'||m.role==='ai'&&model(m.model))&&text(m.text)&&pic(m.pic)&&(!m.reason||text(m.reason)))
   }
  }
@@ -61,7 +64,7 @@ window.archiveResult=(status,detail)=>{
    const s=JSON.parse(detail)
    validateBackup(s)
    $('backupStatus').textContent=''
-   return push('confirmImport',s.chats.length+tr(' 个对话，')+s.providers.filter(p=>!p.removed).length+tr(' 个服务商'))
+   return push('confirmImport',s.chats.length+tr(' 个对话，')+s.providers.filter(p=>!p.removed).length+tr(' 个服务商')+(s.providers.some(p=>p.missingKey)?tr('，恢复后需要重新填写密钥') : ''))
   }catch{
    Mori.finishImport(false)
    status='error'

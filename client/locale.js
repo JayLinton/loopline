@@ -2,6 +2,17 @@ let languageMode='auto'
 const resolveLanguage=()=>languageMode==='auto'?Mori.systemLanguage():languageMode
 let language=resolveLanguage()
 const english={
+ "表格":"Table","复制表格":"Copy table","导出 CSV":"Export CSV","全屏查看":"Full screen","自动换行":"Wrap lines",
+ "预览网页":"Preview page","在浏览器打开":"Open in browser","复制链接":"Copy link","正在生成":"Generating",
+ "上一版":"Previous answer","下一版":"Next answer","早期对话摘录（省略图片）":"Earlier excerpts (images omitted)",
+ "上下文约 ":"Estimated context ","上下文":"Context","自动压缩":"Auto-compress","估算上限":"Estimated limit",
+ "达到 85% 时自动摘录早期文字，省略早期图片。原消息保留。":"At 85%, use excerpts of earlier messages without their images. Originals are preserved.",
+ "清除上下文":"Clear context","恢复全部上下文":"Restore full context","已恢复全部上下文":"Full context restored",
+ "已更新上下文，原消息保留":"Context updated. Messages preserved.","上下文从这里开始":"Context starts here",
+ "请先恢复全部上下文":"Restore full context first","设置触感反馈":"Settings haptics","从这里开始上下文":"Start context here",
+ "对话内搜索":"Find in chat","不包含 API Key":"Exclude API keys","需填写密钥":"Key required","导出失败":"Export failed","已导出 CSV":"CSV exported",
+ "备份上限为 24 MiB。排除密钥后，恢复时需重新填写。":"24 MiB limit. Excluded keys must be entered again after restoring.",
+ "，恢复后需要重新填写密钥":". Re-enter missing API keys after restoring.",
  "支持 ModelInfo 别名匹配，新增 Xiaomi MiMo 和 MiniMax，官方服务商按首字母排序。思考强度改用英文，移除自动档和滑杆下方标签。":"Added ModelInfo alias matching, Xiaomi MiMo and MiniMax. Sorted providers alphabetically. Reasoning levels use English names. Removed Auto and the labels below the slider.",
  "检查更新":"Check for updates",
  "项目仓库":"Project repository",

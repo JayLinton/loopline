@@ -26,7 +26,7 @@ try:
     assert js('reportedEfforts({reasoning_efforts:["none","low","medium","high","xhigh"]})')==['off','low','medium','high','xhigh']
     assert js('reportedEfforts({thinking:false})')==[]
     assert js('reportedEfforts({capabilities:{effort:{high:{supported:true}},thinking:{types:{disabled:{supported:true},adaptive:{supported:true}}}}})')==['off','high']
-    assert js('newerVersion("v0.15.0") && newerVersion("0.14.1") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
+    assert js('newerVersion("v0.16.0") && newerVersion("0.15.1") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
     click('sidebar')
     shot('drawer11')
     page('settings')
@@ -42,7 +42,7 @@ try:
     external('changes','/releases')
     js("push('update')")
     wait('!pageTransition')
-    js('releaseResult(releaseId,"v0.14.1")')
+    js('releaseResult(releaseId,"v0.15.1")')
     assert js('sheet.innerText.includes("发现新版本")')
     js('releaseResult(releaseId,"v"+appVersion)')
     assert js('sheet.innerText.includes("已是最新版本")')

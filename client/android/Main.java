@@ -40,6 +40,43 @@ public final class Main extends Activity {
     private final ConcurrentHashMap<Integer,Api> tasks=new ConcurrentHashMap<>();
     private ValueCallback<Uri[]> picker;
     private char[] password;
+    private String pendingCsv;
+    private boolean omitKeys;
+    private void feedback(String label){
+        runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript("notify(tr("+JSONObject.quote(label)+"))",null);});
+    }
+    private void openLink(String address,boolean preview){
+        Uri url=Uri.parse(address);
+        if(url.getHost()==null||url.getUserInfo()!=null||
+            !("https".equals(url.getScheme())||(!preview&&"http".equals(url.getScheme()))))return;
+        if(!preview){
+            try{startActivity(new Intent(Intent.ACTION_VIEW,url).addCategory(Intent.CATEGORY_BROWSABLE));}
+            catch(Exception e){feedback("无法打开浏览器");}
+            return;
+        }
+        // This separate read-only preview has no bridge, scripts or access to local files.
+        WebView page=new WebView(this);
+        page.getSettings().setAllowFileAccess(false);
+        page.getSettings().setAllowContentAccess(false);
+        page.getSettings().setBuiltInZoomControls(true);
+        page.getSettings().setDisplayZoomControls(false);
+        page.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+                return !"https".equals(r.getUrl().getScheme());
+            }
+        });
+        boolean english=getSharedPreferences("ui",MODE_PRIVATE).getBoolean("english",false);
+        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame.addView(page,new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,(int)(web.getHeight()*.64)));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(url.getHost()).setView(frame)
+            .setPositiveButton(english?"Done":"完成",null)
+            .setNeutralButton(english?"Open":"打开",
+                (d,n)->openLink(address,false)).create();
+        dialog.setOnDismissListener(d->{page.stopLoading();frame.removeView(page);page.destroy();});
+        dialog.show();
+        dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT);
+        page.loadUrl(address);
+    }
     private volatile JSONObject candidate;
     private void archiveResult(String status,String detail){
         runOnUiThread(()->{
@@ -61,7 +98,18 @@ public final class Main extends Activity {
     private void transfer(Uri uri,boolean export,char[] pass){
         try{
             if(export){
-                byte[] data=Archive.pack(vault.snapshot(),pass);
+                JSONObject snapshot=vault.snapshot();
+                if(omitKeys)snapshot.put("credentials",new JSONObject());
+                {
+                    JSONArray providers=new JSONObject(snapshot.getString("state")).getJSONArray("providers");
+                    JSONObject secrets=snapshot.getJSONObject("credentials");
+                    for(int i=0;i<providers.length();i++){
+                        if(!providers.getJSONObject(i).optBoolean("removed")&&!secrets.has(String.valueOf(i))){
+                            snapshot.put("partial",true);break;
+                        }
+                    }
+                }
+                byte[] data=Archive.pack(snapshot,pass);
                 try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(data);}
                 archiveResult("success","备份已保存");
             }else{
@@ -150,6 +198,16 @@ public final class Main extends Activity {
             if(uri!=null&&"content".equals(uri.getScheme()))pool.submit(()->transfer(uri,request==21,pass));
             else{java.util.Arrays.fill(pass,(char)0);archiveResult("cancel","已取消");}
         }
+        if(request==23&&pendingCsv!=null){
+            String text=pendingCsv;pendingCsv=null;
+            Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
+            if(uri!=null&&"content".equals(uri.getScheme()))pool.submit(()->{
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    out.write(("\uFEFF"+text).getBytes(StandardCharsets.UTF_8));
+                }catch(Exception e){feedback("导出失败");return;}
+                feedback("已导出 CSV");
+            });
+        }
         if(request==10&&picker!=null){
             Uri value=result==RESULT_OK&&data!=null?data.getData():null;
             picker.onReceiveValue(value!=null&&"content".equals(value.getScheme())?new Uri[]{value}:null);
@@ -172,8 +230,23 @@ public final class Main extends Activity {
         super.onDestroy();
     }
     private final class Bridge {
-        @JavascriptInterface public void backup(boolean export,String secret){
-            runOnUiThread(()->document(export,secret));
+        @JavascriptInterface public void link(String address,boolean preview){
+            runOnUiThread(()->openLink(address,preview));
+        }
+        @JavascriptInterface public void tick(){
+            runOnUiThread(()->web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK));
+        }
+        @JavascriptInterface public void csv(String text){
+            runOnUiThread(()->{
+                if(pendingCsv!=null)return;
+                pendingCsv=text;
+                try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv").putExtra(Intent.EXTRA_TITLE,"Loopline.csv"),23);}
+                catch(Exception e){pendingCsv=null;feedback("无法打开文件选择器");}
+            });
+        }
+        @JavascriptInterface public void backup(boolean export,String secret,boolean skip){
+            runOnUiThread(()->{omitKeys=skip;document(export,secret);});
         }
         @JavascriptInterface public boolean finishImport(boolean commit){
             JSONObject next=candidate;candidate=null;

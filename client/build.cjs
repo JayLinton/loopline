@@ -13,11 +13,15 @@ for(const file of fs.readdirSync('../assets').filter(f=>f.endsWith('.svg'))){
  if(key==='github')icons.github='<use stroke="none" href="#brand-github"/>'
  else brands[key]='<svg viewBox="0 0 24 24"><use href="#brand-'+key+'"/></svg>'
 }
+// Embed only WOFF2 so math stays offline in the network-blocked WebView.
+const mathCSS=read('vendor/katex/katex.min.css').replace(/url\((fonts\/[\w.-]+\.woff2)\)[^;}]+/g,(_,font)=>
+ 'url(data:font/woff2;base64,'+fs.readFileSync('vendor/katex/'+font).toString('base64')+') format("woff2")')
+const libs=['vendor/highlight/highlight.min.js','vendor/katex/katex.min.js'].map(read).join('\n;\n').replace(/<\/script/gi,'<\\/script')
 const html = read('index.in.html')
  .replace('<body>',()=>'<body><svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>'+symbols.join('')+'</defs></svg>')
  .replace('/*sources*/',()=> 'const appVersion='+JSON.stringify(process.argv[3])+';\n/*sources*/')
- .replace('/*styles*/',()=>read('app.css')+'\n'+read('sheet.css')+'\n'+read('android.css'))
- .replace('/*sources*/',()=>read('vendor/markdown-it/markdown-it.umd.min.js')+'\n;const icons = '+JSON.stringify(icons)+', brands = '+JSON.stringify(brands)+'\n'+read('locale.js')+'\n'+read('app.js')+'\n'+read('reader.js')+'\n'+read('native.js')+'\n'+read('backup.js')+'\n'+read('catalog.js')+'\n'+read('sheets.js')+'\n'+read('events.js'))
- .replace('<!--credits-->',()=>['../assets/lucide-LICENSE','../assets/lobe-LICENSE','vendor/markdown-it/LICENSE'].map((path,i)=>
+ .replace('/*styles*/',()=>mathCSS+'\n'+read('app.css')+'\n'+read('sheet.css')+'\n'+read('android.css')+'\n'+read('reading.css'))
+ .replace('/*sources*/',()=>libs+'\n;'+read('vendor/markdown-it/markdown-it.umd.min.js')+'\n;const icons = '+JSON.stringify(icons)+', brands = '+JSON.stringify(brands)+'\n'+read('locale.js')+'\n'+read('app.js')+'\n'+read('reader.js')+'\n'+read('native.js')+'\n'+read('backup.js')+'\n'+read('catalog.js')+'\n'+read('sheets.js')+'\n'+read('conversation.js')+'\n'+read('events.js'))
+ .replace('<!--credits-->',()=>['../assets/lucide-LICENSE','../assets/lobe-LICENSE','vendor/markdown-it/LICENSE','vendor/highlight/LICENSE','vendor/katex/LICENSE'].map((path,i)=>
   '<template id="license-'+i+'">'+read(path).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</template>').join(''))
 fs.writeFileSync(require('path').join(process.argv[2],'assets','index.html'),html)
