@@ -346,15 +346,17 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 .modelInfo .name small{white-space:nowrap;line-height:18px}
 .pickToggle{width:48px;align-self:stretch}
 #levelPanel{margin:20px 0}
-.levelEditor{padding:14px 15px}
-.levelEditor .segment{background:var(--wash);border-radius:12px}
-.levelEditor .segment button{height:34px;border-radius:10px}
-.levelEditor .segment button[aria-pressed=true]{background:rgb(var(--cloud));font-weight:550}
-.levelChoices{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0;color:var(--quiet);font-size:14px}
-.levelChoices>*{background:var(--wash);color:var(--ink);border-radius:20px;min-width:38px;padding:0 11px;line-height:32px;text-align:center}
-.levelChoices button{width:calc((100% - 14px)/3);height:38px;color:var(--quiet);padding:0}
-.levelChoices button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:600}
-.levelSource{display:flex;justify-content:space-between;color:var(--quiet);font-size:13px}
+.fieldHeading{display:flex;align-items:center;justify-content:space-between;margin:13px 4px 1px 15px}
+.fieldHeading button{min-height:42px;padding:0 10px;gap:4px;font-size:14px}
+.modelField span:first-child{flex:none}
+.modelField .summary{margin-left:auto;line-height:1.55;color:var(--quiet);font-size:14px;text-align:right;text-wrap:pretty}
+.modelField .icon{color:var(--quiet);transition:transform .18s var(--ease)}
+.modelField[aria-expanded=true] .icon{transform:rotate(180deg)}
+.modelField[aria-expanded=true] .summary{color:var(--accent)}
+#sheet.detail .group+.group{margin-top:20px}
+.provider .segment{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.provider .segment button{font-size:clamp(12px,3.55vw,14px)}
+
 .modelIdentity{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 26px}
 .modelIdentity h2{font-size:20px;overflow-wrap:anywhere;max-width:100%;text-align:center}
 #sheet.detail .name small{white-space:normal;overflow-wrap:anywhere;margin-top:5px}

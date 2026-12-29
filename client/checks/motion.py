@@ -114,7 +114,7 @@ def main():
     adb('shell','input','keyevent','BACK')
     wait('sheet.matches(".settings.page")')
     wait('!pageTransition')
-    click('models')
+    click('models:default')
     shot('settings-models')
     assert js("""[...sheet.querySelectorAll('.choice')].every(b=>{
       const mid=n=>{const r=n.getBoundingClientRect();return r.y+r.height/2}

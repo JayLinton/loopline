@@ -5,8 +5,9 @@ from features import page
 def test():
     launch()
     click('new')
-    assert js('document.querySelector(".welcome").innerText')=='Loopline'
-    js("push('providers')")
+    assert js('document.querySelector(".wordmark").textContent==="Loopline"')
+    click('models')
+    click('providers')
     assert js("""!sheet.querySelector('[data-do^="provider:"] .logo') && sheet.querySelectorAll('[data-do^="preset:"] .logo use').length===presets.length""")
     shot('providers')
     assert js('presets.length===18 && presets.every((p,i)=>!i||presetKey(presets[i-1]).localeCompare(presetKey(p),"en",{sensitivity:"base"})<=0)')
@@ -34,7 +35,7 @@ def test():
     click('fetchModels')
     wait('!!$("findModels")')
     fill('findModels','qwen')
-    click('checkModel:6')
+    if not js('stack.at(-1).checked.has(6)'):click('checkModel:6')
     click('detail:6')
     wait('!pageTransition && stack.at(-1).name==="detail"')
     assert js('$("alias").value==="Qwen3-32B"')
@@ -57,7 +58,7 @@ def test():
     click('effort')
     time.sleep(.4)
     x,y,end=js("""(()=>{const b=sheet.querySelector('.rail').getBoundingClientRect()
-        return [b.x+2,b.y+6,b.x+b.width*2/3].map(n=>Math.round(n*devicePixelRatio))})()""")
+        return [b.x+2,b.y+b.height/2,b.x+b.width*modelSteps().indexOf("medium")/(modelSteps().length-1)].map(n=>Math.round(n*devicePixelRatio))})()""")
     adb('shell','input','swipe',str(x),str(y),str(end),str(y),'380')
     wait('currentLevel()==="medium"')
     shot('effort')
@@ -65,7 +66,7 @@ def test():
     shot('effort-dark')
     js("theme='light';applyLook()")
     click('dismiss')
-    if js('active.web'):click('searchOff')
+    if js('active.web'):disable_search()
     send('json')
     wait('!job')
     assert seen[-1][1]['model']=='Qwen3-32B' and seen[-1][1]['reasoning_effort']=='medium'

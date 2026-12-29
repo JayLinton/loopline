@@ -1,12 +1,12 @@
-# Loopline Android 0.21.0
+# Loopline Android 0.22.1
 
-安装 [Loopline-0.21.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.21.0/Loopline-0.21.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.22.1.apk](https://github.com/JayLinton/loopline/releases/download/v0.22.1/Loopline-0.22.1.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
 ## 首次使用
 
-1. 点击「添加服务商」，从 18 个官方预设中选择，自动填入名称、地址和协议。服务商图标仅在官方预设列表显示。也可手动选择 OpenAI 兼容、Anthropic 或 Gemini，检查名称、HTTPS 基础地址并输入 API Key。Anthropic 和 Gemini 预填官方地址，也可改成支持相同协议的自定义地址。保留版本路径，省略具体操作路径。
+1. 点击「添加服务商」，从 18 个官方预设中选择，自动填入名称、地址和协议。服务商图标仅在官方预设列表显示。也可手动选择 OpenAI Chat Completions、OpenAI Responses、Anthropic 或 Gemini。填写 HTTPS 地址和 API Key。
 2. 点击「获取模型」，点模型名称进入详情，可复制原始 ID 或修改自动生成的显示名称。点右侧圆圈勾选需要的模型，再点「确认选择」和「保存」。模型别名跟随服务商保存，搜索同时匹配别名与原始 ID，发送请求始终使用原始 ID。重复添加服务商时请使用不同名称。
 3. 顶部显示模型名。点击可按服务商切换模型。默认只展开当前服务商，点击其他分组标题可展开，搜索时自动展开所有匹配分组。底部可管理服务商。输入框下方点开思考强度，滑杆按可用强度显示，右上角显示当前英文档位，每家服务商的每个模型独立记忆。
 4. 在「设置 → 默认模型」中选择新对话使用的模型。聊天顶部切换模型只影响当前对话。删除默认模型所属的服务商后，应用会返回服务商列表，并选用其余可用模型中的第一个。若无可用模型，默认模型显示「未选择」。
@@ -14,11 +14,11 @@
 
 在「设置 → 语言」中切换跟随系统、简体中文和 English。新安装默认跟随系统，中文系统使用简体中文，其他语言使用英文。语言偏好和模型别名随加密备份保存，旧版备份缺少这些字段时沿用默认值。
 
-重新获取模型并保存后，优先采用服务商返回的强度档位。缺失时下载 modelinfo.dev 公共目录并在本机匹配主 ID 和目录别名，缓存 24 小时，离线时沿用旧缓存。未匹配时按协议与型号推断，未知兼容模型沿用四档。模型详情支持自定义档位，保存后覆盖自动识别，切回自动识别即可恢复。只有一档或明确不支持时隐藏调节入口。
+服务商提供的档位与输入输出能力会优先采用，缺失时由公共目录补充。详情页以应用内下拉菜单编辑每项，点 **重置** 会清除覆盖并恢复自动识别。
 
 在「关于」页点击「GitHub」直接打开 [Loopline 仓库](https://github.com/JayLinton/loopline)，点击「更新日志」打开底部抽屉，查看发布日期和最新说明或跳转到 [历次发布](https://github.com/JayLinton/loopline/releases)。「检查更新」直接在右侧显示结果。GitHub API 不可用时会查询发布页跳转，离线结果会标注来源。
 
-在「设置 → 用量统计」中查看每月用量和每日回复热力图，点顶部筛选按钮打开应用内菜单。用量从 0.16.0 开始按成功回复汇总，服务商缺少用量时使用估算。0.17.0 起可按服务商和模型筛选，回复右侧的输出 Token 数可在「设置 → 对话偏好」中关闭。模型详情支持编辑输入与输出类型，自动模式优先采用服务商数据，缺失时查询 ModelInfo。
+在「设置 → 用量统计」中查看每月用量和每日回复热力图，点顶部筛选按钮打开应用内菜单。用量从 0.16.0 开始按成功回复汇总，服务商缺少用量时使用估算。0.17.0 起可按服务商和模型筛选，回复右侧的输出 Token 数可在「设置 → 对话偏好」中关闭。模型详情可用多选菜单编辑输入与输出能力，优先使用服务商返回资料。
 
 「数据管理」包含我的收藏、回收站、备份与恢复和存储空间。回收站默认保留 30 天，点「保留天数」即可在底部抽屉选取常用天数或填写 1 至 365 天。到期后在运行中或下次打开时清理。缩短期限导致数据过期时需确认。清理缓存保留密钥、聊天、设置和回收站。
 
@@ -32,15 +32,15 @@
 
 ## 接口与数据
 
-- 支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文件，上限 4 MiB，每次请求中文档合计上限 8 MiB。新对话默认联网，Chat Completions 专用接口请先关闭联网。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
-- OpenAI 兼容接口使用 reasoning_effort。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误可在模型详情清空自定义档位并用纯文字重试。
+- 支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文件，上限 4 MiB，每次请求中文档合计上限 8 MiB。新对话默认联网，Chat Completions 专用接口请在「＋」菜单关闭联网。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
+- Chat Completions 使用 reasoning_effort，Responses 使用 reasoning 配置和流式事件。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误可在模型详情点「重置」并用纯文字重试。
 - Android Keystore 管理本地加密密钥，SQLite 按记录加密保存凭据、附件和对话。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
 - 预览版按整份对话库保存，含大量照片时可能变慢。暂无云同步。
 - 长按消息新建独立分支。从提问分支可编辑草稿，从回复分支保留截至该回复的对话。
 - 服务商连接测试仅校验模型列表接口并展示耗时，未验证具体模型的生成权限。
 - 在对话偏好开启后台生成后，新请求会使用 Android 前台服务。切换应用时可以继续接收回复，强制停止、系统回收或网络中断可能导致生成中断。
 - 在设置中导出密码加密的 .loopline 文件，默认包含 API 密钥、图片、聊天和偏好设置。可选择「不包含 API Key」，恢复后需重新填写服务商密钥。备份明文上限为 24 MiB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码，恢复会覆盖本机数据。
-- [模拟器截图](../docs/reasoning.png) 展示自动识别、手动配置与聊天滑杆。尚未验证真实服务商、相册选择全流程或实体手机。
+- 本轮回归使用 Android 模拟器和本地 HTTP 服务商，覆盖冷启动、聊天、模型发现、多选覆盖与重置及 Responses 请求。未验证真实服务商或实体手机。
 
 ## 开发
 
@@ -56,7 +56,7 @@
 
 运行 `python checks/emulator.py` 后可执行 `python checks/reading.py`，验证阅读、上下文、回答版本、搜索和无密钥恢复。此测试会停用测试包内的服务商。
 
-运行 `python checks/directory.py` 验证目录匹配与自定义档位，添加 `--live` 使用在线数据。
+运行 `python checks/directory.py` 验证目录数据与多选菜单，添加 `--live` 使用在线数据。运行 `python checks/responses.py` 验证 Responses 原生路由与流式事件。
 
 在 `catalog.py` 之后运行 `python checks/release.py`，通过 Android 36 模拟器的窗口跳转日志核对关于页外链。最后运行 `python checks/remove_last.py`，删除测试包内最后一个服务商并检查历史记录。
 

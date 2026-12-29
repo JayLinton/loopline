@@ -182,7 +182,7 @@ function responsesBody(model,history,effort,web){
  })
  const body={model,input,stream:true,store:false}
  if(web)body.tools=[{type:'web_search'}]
- if(effort!=='auto')body.reasoning={effort:effort==='off'?'none':effort}
+ if(effort!=='auto')body.reasoning=effort==='off'?{effort:'none'}:{effort,summary:'auto'}
  return body
 }
 function chatBody(protocol,model,history,effort,reported){
@@ -219,7 +219,7 @@ async function stream(index=-1,prompt=null,decision=''){
  if(files.length&&manual&&!manual.includes('document'))return notify(tr('模型详情中已关闭文档输入'))
  if(files.reduce((total,m)=>total+m.file.size,0)>8*1024**2)return notify(tr('上下文文件超过 8 MiB，请缩短上下文'))
  const official=/^https:\/\/api\.openai\.com(?:\/|$)/i.test(p.endpoint)
- const responses=protocol==='openai'&&(web||official&&files.length>0)
+ const responses=protocol==='responses'||protocol==='openai'&&(web||official&&files.length>0)
  const body=responses?responsesBody(model,history,effort,web):chatBody(protocol,model,history,effort,explicit)
  if(web&&protocol==='gemini')body.tools=[{google_search:{}}]
  if(web&&protocol==='anthropic')body.tools=[{type:'web_search_20250305',name:'web_search',max_uses:5}]

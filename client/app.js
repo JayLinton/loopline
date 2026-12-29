@@ -98,7 +98,7 @@ window.receiveDirectory=raw=>{
  }
  renderEffort()
  const frame=stack.at(-1)
- if(frame?.name==='detail'){refreshLevels(frame);refreshMedia(frame)}
+ if(frame?.name==='detail')refreshFields(frame)
  if(frame?.name==='effort'){
   if(modelSteps().length<2)closeAll()
   else drawSheet()
@@ -109,7 +109,7 @@ function effortInfo(p,k,custom=p.customEfforts?.[k]){
  if(p.efforts?.[k])return {steps:p.efforts[k],source:tr('服务商')}
  const id=p.models[k].trim().toLowerCase(), short=id.split('/').pop()
  const match=directory.get(id)??directory.get(short)
- if(match)return {steps:match,source:'modelinfo.dev'}
+ if(match)return {steps:match,source:tr('在线目录')}
  return {steps:inferSteps(p,short),source:tr(directoryPending?'查询中…':'本地推断')}
 }
 function modelSteps(id=active.model){
@@ -236,9 +236,6 @@ function composer(){
  updateUsage()
  const generating=job?.chat===active, filled=!!(input.value.trim()||active.pic||active.file)
  $('submit').innerHTML=generating?'<button class="ib send" data-do="stop" aria-label="'+tr('停止生成')+'"><span class="stop"></span></button>':button('send','arrow-up',tr('发送'),21,'send',filled?'':'disabled')
- $('searchOn').hidden=!active.web
- $('searchOn').innerHTML=svg('globe',19)
- $('searchOn').setAttribute('aria-label',tr('关闭联网搜索'))
  $('attachment').hidden=!active.pic&&!active.file
  $('attachment').innerHTML=(active.pic?`<img src="${active.pic}" alt="${tr('待发送照片')}">${button('clearPic','x',tr('移除图片'),15)}`:'')+(active.file?fileTag(active.file,true):'')
  input.style.height='24px'
@@ -247,7 +244,7 @@ function composer(){
 }
 function applyLook(){
  const mode=theme==='auto'?(Mori.systemDark()?'dark':'light'):theme
- Mori.theme(mode==='dark')
+ Mori.theme(mode==='dark',theme)
  document.documentElement.dataset.theme=mode
  document.documentElement.style.setProperty('--body',font+'px')
  document.querySelector('meta[name="theme-color"]').content=mode==='dark'?'#111214':'#fdfdfd'

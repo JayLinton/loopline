@@ -95,22 +95,17 @@
 #filterMenu button>span:not(.logo){flex:1;overflow-wrap:anywhere}
 #filterMenu small{display:block;color:var(--quiet);margin-top:1px}
 #filterMenu .hint{margin:10px 12px}
-#sheet.stats:has(#filterMenu) .sheetBody{overflow:hidden}
+#filterMenu[aria-multiselectable]{width:min(226px,calc(100% - 28px))}
+#filterMenu[aria-multiselectable] button[aria-selected=false] .i-check{visibility:hidden}
+#filterMenu[aria-multiselectable] button[aria-selected=true]{background:transparent;color:var(--accent);font-weight:500}
+#filterMenu[aria-multiselectable] button:active{background:var(--chosen)}
+#sheet:is(.stats,.detail):has(#filterMenu) .sheetBody{overflow:hidden}
 #sheet.page:is(.settings,.preferences) .row{min-height:51px;gap:12px}
 #sheet.page.preferences .group{border-radius:18px;background:rgb(var(--cloud))}
 #sheet.page.settings .group+.group{margin-top:19px}
 #sheet.page.settings .row .value{font-size:14px}
 #sheet.page.settings .row .name{flex-shrink:0}
 #sheet.page.settings .i-chevron-right{opacity:.58}
-#mediaPanel{margin:20px 0}
-.modeHead{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
-.modeHead strong{font-size:14px;font-weight:500}
-.modeHead small{font-size:12px;color:var(--quiet)}
-#mediaPanel .levelChoices{margin:9px 0 0}
-#mediaPanel .levelChoices:empty{display:none}
-#mediaPanel .levelChoices button{width:auto;min-width:42px;padding-inline:10px}
-#mediaPanel .levelChoices:has(button){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-#mediaPanel .levelChoices button:lang(en){padding-inline:1px;font-size:13px}
 .confirmBox{margin:auto;width:min(320px,86%);border:0;color:var(--ink);border-radius:22px;background:rgb(var(--cloud)/.94);padding:21px 0 0;backdrop-filter:blur(24px);text-align:center}
 .confirmBox::backdrop{background:#05061155}
 .confirmBox h2{font-size:17px}
@@ -120,7 +115,6 @@
 .confirmBox button+button{font-weight:550;border-left:1px solid var(--line)}
 .confirmBox button.danger{color:var(--danger)}
 #shareConfirm button[value=yes]{font-weight:600}
-#searchOn{width:39px;height:39px;display:grid;place-items:center;border-radius:50%;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 #attachment{max-width:calc(100% - 18px);display:flex;gap:12px;align-items:center}
 #attachment>img{flex:none}
 #attachment>img+.ib{left:59px}

@@ -1,20 +1,16 @@
 {
-  "version": "0.21.0",
+  "version": "0.22.1",
   "date": "2026-12-29",
   "zh": [
-    "新增 · 可直接拍照添加图片，相机、相册和文件在附件面板横向排列。",
-    "优化 · 模型菜单保留当前模型分组，展开其他分组时自动收起上一个临时展开的分组。更新管理服务商图标。",
-    "优化 · 思考档位 XHigh 显示为 Extra，上下文面板显示用量比例、Token 数和接近上限时的颜色提示。",
-    "优化 · 新对话默认开启联网搜索，保留手动关闭的选择。接口可能不支持 Responses 联网时提示关闭后重试。",
-    "修复 · 联网搜索和自动压缩开关切换时不再重绘面板，滑动动画与设置页一致。",
-    "移除 · 从附件面板移除收藏和对话内搜索入口。收藏仍在侧栏，对话内搜索移至回答下方的更多菜单。"
+    "新增 · 服务商可直接选择 OpenAI Responses，关闭联网后仍使用 Responses 进行多轮对话。",
+    "优化 · 模型输入、输出和思考档位可在下拉菜单中多选，点重置即可恢复自动识别。",
+    "优化 · 联网搜索开关只保留在输入框的「＋」菜单中。",
+    "修复 · 冷启动时并行读取本地数据和初始化 WebView，并在首屏完成绘制后淡出双环标志，避免白屏或遮罩残留。"
   ],
   "en": [
-    "Added · Take a photo directly from the attachment panel. Camera, Photos and Files now sit side by side.",
-    "Changed · The model picker keeps the selected provider open while you browse one other group at a time. Updated the Manage providers icon.",
-    "Changed · XHigh is now labeled Extra. The context meter shows the percentage, token counts and a color warning near the limit.",
-    "Changed · Web search starts on for new chats and remembers when you turn it off. A tip explains how to retry if an endpoint may lack Responses web search.",
-    "Fixed · Web search and automatic compression switches now slide smoothly without redrawing the panel.",
-    "Removed · Saved replies and Find in chat no longer appear in the attachment panel. Use the sidebar for saved replies and the reply’s More menu to search the chat."
+    "Added · Select OpenAI Responses for a provider to use it for multi-turn chats even with web search off.",
+    "Changed · Choose input types, output types and reasoning levels in multi-select menus. Tap Reset to restore detected values.",
+    "Changed · The web search switch now lives only in the + menu.",
+    "Fixed · Cold starts load local data alongside WebView initialization and fade out the Loopline mark after the first screen is painted, preventing a blank screen or lingering overlay."
   ]
 }

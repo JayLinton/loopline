@@ -193,7 +193,7 @@ function bindEffort(){
  track.onpointerup=track.onpointercancel=e=>{
   if(!track.hasPointerCapture(e.pointerId))return
   track.classList.remove('dragging')
-  if(e.type==='pointerup')commit()
+  if(e.type==='pointerup'){move(e);commit()}
   reset()
  }
  range.oninput=()=>{paint(+range.value);commit()}
@@ -262,7 +262,7 @@ function drawSheet(){
   title=tr('数据与隐私')
   contents=details([[tr('本机存储'),tr('API 密钥、聊天记录和图片加密保存在本机，密钥由 Android Keystore 保护。卸载应用或清除应用数据后无法恢复。')],
    [tr('发送与接收'),tr('默认携带历史消息和附件，可在对话偏好中更改跨服务商策略。启用联网后，服务商可能向搜索引擎发送查询。')],
-   [tr('在线模型目录'),tr('缺少思考档位或输入输出能力时，应用下载 modelinfo.dev 公共目录，在本机匹配模型。不会向目录发送 API 密钥、服务商地址、模型名称或聊天内容。')],
+   [tr('在线模型目录'),tr('缺少思考档位或输入输出能力时，应用下载公共模型目录，在本机匹配模型。不会向目录发送 API 密钥、服务商地址、模型名称或聊天内容。')],
    [tr('删除数据'),tr('删除服务商会移除其 API 密钥，保留历史对话。删除对话后，图片和收藏随对话保留在回收站，直到过期或永久删除。服务商对已接收数据的处理取决于其隐私政策。')]])
   break
  case 'licenses':
@@ -330,6 +330,7 @@ function drawSheet(){
  }
  if(name==='storage')measureStorage()
  if(name==='stats'&&state.filter)openFilter(state.filter)
+ if(name==='detail'&&state.filter)openField(state.filter.slice(6))
  if(name==='effort')bindEffort()
  if(name==='provider')bindDraft(state.draft)
  if(name==='selection'){

@@ -45,20 +45,16 @@ Curious how another model would answer the same question? Long-press a message, 
 ## Get started
 
 1. Download the APK from [Releases](https://github.com/JayLinton/loopline/releases/latest). You need Android 9 or later. Keep Android System WebView up to date.
-2. Add a provider. Choose from 18 alphabetically sorted presets, including Xiaomi MiMo and MiniMax, or enter a custom endpoint. Loopline supports OpenAI-compatible Chat Completions, Anthropic Messages and the native Gemini API.
+2. Add a provider. Choose from 18 alphabetically sorted presets, including Xiaomi MiMo and MiniMax, or enter a custom endpoint. Loopline supports OpenAI-compatible Chat Completions, OpenAI Responses, Anthropic Messages and the native Gemini API.
 3. Enter your API key, fetch models, select the ones you want and save the provider. Your provider bills usage to your account.
 
 ## Reasoning levels
 
-![Automatic detection, a custom level selection and the in-chat slider](docs/reasoning.png)
-
-**Automatic detection** starts with the levels reported by your provider. If those are missing, Loopline downloads the public [ModelInfo](https://modelinfo.dev/) catalog and matches model IDs and aliases on your device. For example, `deepseek-v4-flash` matches `deepseek-flash` and offers Low, High and Max. Loopline caches the directory for 24 hours and keeps the previous copy if a refresh fails. When neither source provides an answer, it estimates levels from the protocol and model ID.
-
-**Custom levels** let you tailor the slider to a provider that only accepts a subset of the available options. Open a provider, tap a model name, choose **Custom** and select the levels. Save both the model and the provider. Your choices survive catalog refreshes. Switch back to **Automatic** to remove the override, or clear all levels to omit reasoning parameters.
+Providers supply reasoning levels and input/output capabilities when available. Each field has an in-app multi-select menu. Tap **Reset** to clear overrides and restore detected values. Reasoning levels are saved per model.
 
 > Providers determine which levels work. Screenshots show sample conversations and settings on an Android emulator.
 
-**Model capabilities** list input and output types separately. Provider data comes first, with missing fields filled from ModelInfo. You can override these labels in model details. Editing them does not enable additional attachment types.
+**Model capabilities** list input and output types separately. Provider data comes first, with missing fields filled from the public model catalog. You can adjust the selected values in model details. Editing them does not enable additional attachment types.
 
 ## Usage and storage
 
@@ -70,7 +66,7 @@ Curious how another model would answer the same question? Long-press a message, 
 
 - API keys, chats and images are encrypted on the device. Loopline requires no separate account and has no cloud sync.
 - **Settings → Chat preferences → Cross-provider context** defaults to Always include. Ask every time prompts before each request containing another provider’s history. Automatic isolation keeps the transcript on your device and sends only the current provider’s history and new input.
-- **＋ → Files** accepts one PDF, UTF-8 TXT or Markdown file per message, up to 4 MiB. Web search is on by default for new chats. If your gateway only supports Chat Completions, tap the globe in the composer to turn search off before sending. Sources stay with the reply. Search requires Responses, Anthropic or Gemini tool support and may cost extra.
+- **＋ → Files** accepts one PDF, UTF-8 TXT or Markdown file per message, up to 4 MiB. Web search is on by default for new chats. Its switch lives in the **＋** menu. Turn search off before sending through a Chat Completions-only gateway. Sources stay with the reply. Search requires Responses, Anthropic or Gemini tool support and may cost extra.
 - Upgrades migrate local data to SQLite and verify the result before removing the old file. Messages, attachments, providers and keys are individually encrypted.
 - The public catalog download includes no API key, endpoint, model name or conversation. Checking for updates or opening release notes contacts GitHub.
 - The context meter estimates usage and assumes 32K when the provider omits its limit. It appears at 80%. By default, at 85% Loopline uses local excerpts of older text and omits older images. You can turn this off.
@@ -87,4 +83,4 @@ pwsh -NoProfile -File package.ps1
 
 The APK appears in `client`. A local build uses your own signing key and cannot update an official build in place. Use `-TestBuild` for a separate test app. See the [developer notes in Chinese](client/README.md#开发) for emulator tests.
 
-Thanks to [Lucide](assets/lucide-LICENSE), [Lobe Icons](assets/lobe-LICENSE), [markdown-it](client/vendor/markdown-it/LICENSE), [KaTeX](client/vendor/katex/LICENSE), [highlight.js](client/vendor/highlight/LICENSE) and [ModelInfo](https://modelinfo.dev/).
+Thanks to [Lucide](assets/lucide-LICENSE), [Lobe Icons](assets/lobe-LICENSE), [markdown-it](client/vendor/markdown-it/LICENSE), [KaTeX](client/vendor/katex/LICENSE) and [highlight.js](client/vendor/highlight/LICENSE).

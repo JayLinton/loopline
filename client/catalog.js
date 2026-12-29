@@ -83,40 +83,69 @@ function mediaInfo(frame,kind){
  if(d.media[k]?.[kind])return [d.media[k][kind],tr('服务商')]
  const id=d.models[k].trim().toLowerCase()
  const match=mediaDirectory.get(id)?.[kind]??mediaDirectory.get(id.split('/').pop())?.[kind]
- return match?[match,'modelinfo.dev']:[[],tr(directoryPending?'查询中…':'未知')]
+ return match?[match,tr('在线目录')]:[[],tr(directoryPending?'查询中…':'未知')]
 }
-function mediaEditor(frame){
- const content=['input','output'].map(kind=>{
-  const [values,source]=mediaInfo(frame,kind)
-  const choices=frame.media?Object.keys(mediaNames).filter(k=>kind==='output'||!['score','embedding'].includes(k)):values
-  return '<div class="modeHead"><strong>'+tr(kind==='input'?'输入':'输出')+'</strong><small>'+source+'</small></div><div class="levelChoices">'+
-   choices.map(k=>frame.media?'<button data-do="medium:'+kind+':'+k+'" aria-pressed="'+values.includes(k)+'">'+tr(mediaNames[k])+'</button>':'<span>'+tr(mediaNames[k])+'</span>').join('')+'</div>'
- }).join('')
- return group('<div class="levelEditor">'+segment('mediaMode',[['detected',tr('自动识别')],['manual',tr('自定义')]],frame.media?'manual':'detected')+content+'</div>',tr('模型能力'))
+const modelFields={input:'输入',output:'输出',reasoning:'思考强度'}
+function fieldValues(frame,key){
+ return key==='reasoning'?effortInfo(frame.draft,frame.id,frame.custom).steps:mediaInfo(frame,key)[0]
 }
-function refreshMedia(frame){$('mediaPanel').innerHTML=mediaEditor(frame)}
-function levelEditor(frame){
- const {draft:d,id:k,custom}=frame
- const {steps,source}=effortInfo(d,k,custom)
- const mode=custom?'manual':'detected'
- const choices=custom?effortOrder:steps
- const items=choices.map(key=>custom?
-  `<button data-do="levelChoice:${key}" aria-pressed="${steps.includes(key)}">${levels[key].name}</button>`:
-  `<span>${levels[key].name}</span>`).join('')
- return group(`<div class="levelEditor">${segment('levelMode',[['detected',tr('自动识别')],['manual',tr('自定义')]],mode)}
- <div class="levelChoices">${items||tr('不发送思考参数')}</div>
- <div class="levelSource" role="status"><span>${custom?tr('已选档位'):tr('档位来源')}</span><span>${custom?(steps.length||tr('不发送思考参数')):source}</span></div></div>`,tr('思考强度'))
+function fieldOptions(key){
+ return key==='reasoning'?effortOrder:Object.keys(mediaNames).filter(k=>key==='output'||!['score','embedding'].includes(k))
 }
-function refreshLevels(frame){
- $('levelPanel').innerHTML=levelEditor(frame)
+function optionLabel(key,value){
+ return key==='reasoning'?levels[value].name:tr(mediaNames[value])
+}
+function fieldSummary(frame,key){
+ const selected=fieldValues(frame,key)
+ return selected.map(v=>optionLabel(key,v)).join(' · ')||
+  tr(key==='reasoning'?'不发送思考参数':frame.media?.[key]?'未选择':directoryPending?'查询中…':'未知')
+}
+function modelFieldsEditor(frame){
+ const rows=Object.entries(modelFields).map(([key,label])=>
+  `<button class="row modelField" id="field-${key}" data-do="field:${key}" aria-haspopup="listbox" aria-expanded="false">
+   <span>${tr(label)}</span><span class="summary">${fieldSummary(frame,key)}</span>${svg('chevron-down',16)}</button>`).join('')
+ return `<div class="fieldHeading"><h3>${tr('模型能力')}</h3><button class="link" data-do="resetFields">${svg('undo-2',15)}${tr('重置')}</button></div>`+group(rows)
+}
+function refreshFields(frame){
+ for(const key in modelFields)$('field-'+key).querySelector('.summary').textContent=fieldSummary(frame,key)
+ if(!frame.filter)return
+ const key=frame.filter.slice(6),selected=fieldValues(frame,key)
+ for(const button of $('filterMenu').querySelectorAll('button')){
+  button.setAttribute('aria-selected',String(selected.includes(button.dataset.value)))
+ }
+}
+function openField(key){
+ const frame=stack.at(-1),trigger='field-'+key
+ if($('filterMenu')){
+  const same=frame.filter===trigger
+  closeFilter()
+  if(same)return
+ }
+ frame.filter=trigger
+ const selected=fieldValues(frame,key)
+ const menu=document.createElement('div')
+ menu.id='filterMenu'
+ menu.setAttribute('role','listbox')
+ menu.setAttribute('aria-multiselectable','true')
+ menu.setAttribute('aria-label',tr(modelFields[key]))
+ menu.innerHTML=fieldOptions(key).map(value=>
+  `<button role="option" aria-selected="${selected.includes(value)}" data-value="${value}" data-do="fieldPick:${key}:${value}"><span>${optionLabel(key,value)}</span>${check()}</button>`).join('')
+ $(trigger).setAttribute('aria-expanded','true')
+ showOptions(menu,$(trigger),false)
+}
+function toggleField(key,value){
+ const frame=stack.at(-1),current=fieldValues(frame,key)
+ const selection=fieldOptions(key).filter(k=>current.includes(k)!==(k===value))
+ if(key==='reasoning')frame.custom=selection
+ else frame.media={...frame.media,[key]:selection}
+ refreshFields(frame)
 }
 function modelDetails(frame){
  const {draft:d,id:k}=frame
  return `<div class="modelIdentity">${modelLogo(d.models[k],38)}<h2>${safe(displayName(d,k))}</h2></div>`+
  group(`<label class="field block"><span>${tr('显示名称')}</span><input id="alias" maxlength="128" value="${safe(displayName(d,k))}" placeholder="${safe(automaticName(d,k))}"></label>`+
  line('resetName','undo-2',tr('恢复自动名称'),'','','link'))+
- '<div id="mediaPanel">'+mediaEditor(frame)+'</div>'+
- '<div id="levelPanel">'+levelEditor(frame)+'</div>'+
+ modelFieldsEditor(frame)+
  group(`<button class="row" data-do="copyId"><span class="name">${tr('模型 ID')}<small>${safe(d.models[k])}</small></span>${svg('copy',17)}</button>`+
  `<div class="row"><span>${tr('服务商')}</span><span class="value">${safe(d.label)}</span></div><div class="row"><span>${tr('接口协议')}</span><span class="value">${protocols[d.protocol].name}</span></div>`)
 }
@@ -143,7 +172,8 @@ function providersList(){
  return group(providers.map((p,i)=>p.removed?'':`<button class="row" data-do="provider:${i}"><span class="name">${safe(p.label)}</span><span class="value">${p.missingKey?tr('需填写密钥'):p.off?tr('未启用'):p.selected.size+tr(' 个模型')}</span>${next()}</button>`).join(''))+group(line('provider:add','plus',tr('添加服务商'),'','','link'))+presetList()
 }
 const protocols={
- openai:{name:'OpenAI',url:'https://api.openai.com/v1'},
+ openai:{name:'OpenAI Chat',url:'https://api.openai.com/v1'},
+ responses:{name:'OpenAI Responses',url:'https://api.openai.com/v1'},
  anthropic:{name:'Anthropic',url:'https://api.anthropic.com/v1'},
  gemini:{name:'Gemini',url:'https://generativelanguage.googleapis.com/v1beta'}
 }
@@ -155,10 +185,12 @@ function chooseProtocol(key){
  if(!d.label.trim()||d.label===old.name)d.label=next.name
  if(!d.endpoint.trim()||baseUrl(d.endpoint)===old.url)d.endpoint=next.url
  d.protocol=key
- d.token=''
- d.loaded=false
+ if(old.url!==next.url){
+  d.token=''
+  d.loaded=false
+  d.selected.clear()
+ }
  d.error=''
- d.selected.clear()
  drawSheet()
 }
 function newDraft(id){

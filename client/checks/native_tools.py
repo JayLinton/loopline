@@ -94,7 +94,7 @@ def test():
     js('sharing="always";active.model=(providers.length-3)+".0";renderBar()')
     send('continue')
     assert len(reply()['input'])==9
-    click('searchOff')
+    disable_search()
     send('plain')
     assert reply()['messages'][0]['content'][0]['type']=='file'
     js('validateBackup(JSON.parse(Mori.load()))')

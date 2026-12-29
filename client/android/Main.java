@@ -11,6 +11,7 @@ import android.view.*;
 import android.webkit.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+
 import java.util.concurrent.*;
 import org.json.*;
 
@@ -34,7 +35,27 @@ public final class Main extends Activity {
             window.getDecorView().setSystemUiVisibility(layout|(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
         }
     }
-    private Vault vault;
+    private volatile Vault vault;
+    private View cover;
+    private boolean launchFailed;
+    private void failLaunch(){
+        if(isDestroyed()||isFinishing()||launchFailed)return;
+        launchFailed=true;
+        boolean en=getSharedPreferences("ui",MODE_PRIVATE).getBoolean("english",false);
+        new AlertDialog.Builder(this).setMessage(en?"Cannot load local data. Your files have been preserved.":"无法读取本地数据，原有文件已保留。").setCancelable(false)
+            .setPositiveButton(en?"Close":"关闭",(d,i)->finish()).show();
+    }
+    private void openVault(){
+        try{
+            Vault opened=new Vault(getNoBackupFilesDir());
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing()||launchFailed){opened.close();return;}
+                vault=opened;
+                web.addJavascriptInterface(new Bridge(),"Mori");
+                web.loadUrl(ORIGIN);
+            });
+        }catch(Exception e){runOnUiThread(this::failLaunch);}
+    }
     private volatile int foreground=-1;
     private final ExecutorService pool=Executors.newFixedThreadPool(4);
     private final ConcurrentHashMap<Integer,Api> tasks=new ConcurrentHashMap<>();
@@ -156,14 +177,27 @@ public final class Main extends Activity {
         File[] orphaned=getCacheDir().listFiles((dir,name)->name.startsWith("photo-")&&name.endsWith(".jpg"));
         if(orphaned!=null)for(File f:orphaned)f.delete();
         try{
-            vault=new Vault(getNoBackupFilesDir());
+            pool.submit(this::openVault);
+            boolean night=(getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+            String appearance=getSharedPreferences("ui",MODE_PRIVATE).getString("theme","auto");
+            boolean dark="auto".equals(appearance)?night:"dark".equals(appearance);
+            int background=Color.parseColor(dark?"#111214":"#FDFDFD");
             if(Build.TEST)WebView.setWebContentsDebuggingEnabled(true);
             web=new WebView(this);
             android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+            web.setBackgroundColor(background);
+            root.setBackgroundColor(background);
             root.addView(web);
+            android.content.res.TypedArray style=obtainStyledAttributes(new int[]{android.R.attr.windowBackground});
+            android.graphics.drawable.LayerDrawable splash=(android.graphics.drawable.LayerDrawable)style.getDrawable(0).mutate();
+            style.recycle();
+            ((android.graphics.drawable.ColorDrawable)splash.getDrawable(0)).setColor(background);
+            cover=new View(this);
+            cover.setBackground(splash);
+            root.addView(cover);
             web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
             setContentView(root);
-            setBars(false);
+            setBars(dark);
             root.setOnApplyWindowInsetsListener((v,insets)->{
                 // Keep the WebView surface stable. The page animates to the final IME inset.
                 int left,top,right,bottom,keyboard;
@@ -194,6 +228,11 @@ public final class Main extends Activity {
             web.setWebViewClient(new WebViewClient(){
                 @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+                    // Stream the single bundled page from the APK on WebView's I/O thread.
+                    if(ORIGIN.equals(r.getUrl().toString())&&r.isForMainFrame()&&"GET".equals(r.getMethod())){
+                        try{return new WebResourceResponse("text/html","utf-8",getAssets().open("index.html"));}
+                        catch(IOException e){runOnUiThread(Main.this::failLaunch);}
+                    }
                     return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
                 }
             });
@@ -211,18 +250,8 @@ public final class Main extends Activity {
                     return true;
                 }
             });
-            web.addJavascriptInterface(new Bridge(),"Mori");
-            try(InputStream stream=getAssets().open("index.html")){
-                ByteArrayOutputStream out=new ByteArrayOutputStream();
-                byte[] buf=new byte[16384];
-                for(int n;(n=stream.read(buf))!=-1;)out.write(buf,0,n);
-                web.loadDataWithBaseURL(ORIGIN,out.toString("UTF-8"),"text/html","UTF-8",null);
-            }
-        }catch(Exception e){
-            boolean en=getSharedPreferences("ui",MODE_PRIVATE).getBoolean("english",false);
-            new AlertDialog.Builder(this).setMessage(en?"Cannot load local data. Your files have been preserved.":"无法读取本地数据，原有文件已保留。").setCancelable(false)
-                .setPositiveButton(en?"Close":"关闭",(d,i)->finish()).show();
-        }
+            web.postDelayed(()->{if(cover!=null)failLaunch();},30000);
+        }catch(Exception e){failLaunch();}
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -277,6 +306,22 @@ public final class Main extends Activity {
         super.onDestroy();
     }
     private final class Bridge {
+        @JavascriptInterface public void ready(){
+            runOnUiThread(()->{
+                if(isDestroyed()||cover==null)return;
+                web.postVisualStateCallback(1,new WebView.VisualStateCallback(){
+                    @Override public void onComplete(long id){
+                        if(isDestroyed()||cover==null)return;
+                        View logo=cover;
+                        cover=null;
+                        logo.animate().alpha(0).setDuration(125).withEndAction(()->{
+                            if(logo.getParent()!=null)((ViewGroup)logo.getParent()).removeView(logo);
+                            if(!isDestroyed())reportFullyDrawn();
+                        });
+                    }
+                });
+            });
+        }
         @JavascriptInterface public void photoRead(){runOnUiThread(Main.this::clearCapture);}
         @JavascriptInterface public void link(String address,boolean preview){
             runOnUiThread(()->openLink(address,preview));
@@ -385,7 +430,8 @@ public final class Main extends Activity {
         @JavascriptInterface public boolean systemDark(){
             return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         }
-        @JavascriptInterface public void theme(boolean dark){
+        @JavascriptInterface public void theme(boolean dark,String preference){
+            getSharedPreferences("ui",MODE_PRIVATE).edit().putString("theme",preference).apply();
             runOnUiThread(()->{
                 int color=Color.parseColor(dark?"#111214":"#FDFDFD");
                 if(isDestroyed()||web.getParent()==null)return;

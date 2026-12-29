@@ -11,7 +11,11 @@ def page(name):
 def pick(pattern):
     for _ in range(10):
         time.sleep(.45)
-        root=ElementTree.fromstring(adb('exec-out','uiautomator','dump','/dev/tty').split(b'</hierarchy>')[0]+b'</hierarchy>')
+        raw=adb('exec-out','uiautomator','dump','/dev/tty')
+        try:
+            root=ElementTree.fromstring(raw.split(b'</hierarchy>')[0]+b'</hierarchy>')
+        except ElementTree.ParseError:
+            continue
         for item in root.iter('node'):
             a=item.attrib
             if re.match(pattern,a['text'],re.I) and a['enabled']=='true':
@@ -26,8 +30,8 @@ def test():
     click('providers')
     click('provider:1')
     click('detail:5')
-    click('levelMode:manual')
-    click('levelChoice:max')
+    click('field:reasoning')
+    click('fieldPick:reasoning:max')
     click('saveName:5')
     click('saveProvider:1')
     assert js('modelSteps().includes("max")')

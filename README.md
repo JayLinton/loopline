@@ -45,20 +45,16 @@
 ## 开始聊天
 
 1. 在 [Releases](https://github.com/JayLinton/loopline/releases/latest) 下载并安装 `.apk`。需要 Android 9 或更高版本，建议更新系统 WebView。
-2. 点 **添加服务商**，从按首字母排序的 18 个预设中选择（包括 Xiaomi MiMo 和 MiniMax），或手动填写接口地址。支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini 原生协议。
+2. 点 **添加服务商**，从按首字母排序的 18 个预设中选择（包括 Xiaomi MiMo 和 MiniMax），或手动填写接口地址。支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini 原生协议。
 3. 输入自己的 API Key，点 **获取模型**。勾选要使用的模型，确认选择并保存。服务商按你的账户和用量计费。
 
 ## 思考档位，按模型来
 
-![左侧显示自动识别来源，中间手动编辑可选档位，右侧在聊天中调节强度](docs/reasoning.png)
-
-**自动识别** 优先使用服务商明确返回的档位。缺失时，Loopline 下载 [modelinfo.dev](https://modelinfo.dev/) 公共目录并在本机匹配。目录缓存 24 小时，更新失败时沿用旧缓存。应用同时匹配主 ID 和目录别名。比如，`deepseek-v4-flash` 会匹配到 `deepseek-flash`，滑杆显示 `Low`、`High`、`Max` 三档。只有在服务商与目录都无法提供可用信息时，才按协议和型号推断。
-
-**自定义** 适合中转服务只开放部分档位的情况。打开 **模型服务商 → 选择服务商 → 点模型名称 → 思考强度**，勾选需要的档位，保存模型详情和服务商。重新获取列表会保留自定义，切回「自动识别」即可撤销。清空全部档位会省略思考参数。
+服务商优先提供真实档位和输入输出能力。模型详情用应用内下拉多选设置各项。点 **重置** 会清除覆盖并恢复自动识别，思考档位按模型保存。
 
 > 目录记录只供参考，实际支持范围以服务商为准。截图来自 Android 模拟器，使用演示对话和示例配置。
 
-**模型能力** 在模型详情中分别显示输入和输出类型。服务商未提供的字段由 ModelInfo 补全，也可以手动编辑。能力标签只记录模型信息，实际能发送的附件类型仍取决于客户端和接口。
+**模型能力** 分开设置输入和输出类型。服务商未提供的资料由公共模型目录补全，菜单中的勾选项也可以手动调整。能力标签只记录模型信息，实际能发送的附件类型仍取决于客户端和接口。
 
 ## 用量与存储
 
@@ -70,7 +66,7 @@
 
 - API 密钥、聊天记录和图片加密保存在设备上。Loopline 无需单独注册，当前没有云同步。
 - **设置 → 对话偏好 → 跨服务商上下文** 默认始终携带历史和附件。选择「每次询问」后，每次请求涉及其他服务商记录时都可单独决定。「自动隔离」仅使用当前服务商的历史和新输入，原对话保留。
-- **＋ → 文件** 支持 PDF、UTF-8 TXT 和 Markdown，每条消息一个文件，单文件上限 4 MiB。**联网搜索** 新对话默认开启，可按对话关闭。开启时使用服务商原生工具，可能额外计费。引用来源随回答保存。兼容接口需要支持对应能力，联网需要 Responses、Anthropic 或 Gemini 原生工具。如果网关仅支持 Chat Completions，点输入框里的地球图标关闭联网后再发送。
+- **＋ → 文件** 支持 PDF、UTF-8 TXT 和 Markdown，每条消息一个文件，单文件上限 4 MiB。**联网搜索** 新对话默认开启，可在 **＋** 菜单关闭。开启时使用服务商原生工具，可能额外计费。引用来源随回答保存。兼容接口需要支持对应能力，联网需要 Responses、Anthropic 或 Gemini 原生工具。Chat Completions 仅用于关闭联网搜索后的请求。
 - 从旧版升级后，本机数据自动迁移到 SQLite。消息、附件、服务商和密钥按记录加密，迁移通过回读校验后才移除旧文件。
 - 上下文占用为估算值，未获知窗口大小时按 32K 计算。达到 80% 时提醒，默认在 85% 时本地摘录较早的文字、略去早期图片。可以关闭自动压缩。
 - 目录站点仅收到公共目录下载请求。应用不会向它发送密钥、接口地址、模型名称或对话。检查更新或打开更新日志时会访问 GitHub。
@@ -80,4 +76,4 @@
 
 客户端由 Java、Android WebView 和本地 HTML、CSS、JavaScript 构建。详见 [构建与回归测试](client/README.md#开发)。
 
-感谢 [Lucide](assets/lucide-LICENSE)、[Lobe Icons](assets/lobe-LICENSE)、[markdown-it](client/vendor/markdown-it/LICENSE)、[KaTeX](client/vendor/katex/LICENSE)、[highlight.js](client/vendor/highlight/LICENSE) 和 [modelinfo.dev](https://modelinfo.dev/)。
+感谢 [Lucide](assets/lucide-LICENSE)、[Lobe Icons](assets/lobe-LICENSE)、[markdown-it](client/vendor/markdown-it/LICENSE)、[KaTeX](client/vendor/katex/LICENSE) 和 [highlight.js](client/vendor/highlight/LICENSE)。

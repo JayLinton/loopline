@@ -29,7 +29,7 @@ function validateBackup(s){
  check(s.language===undefined||['auto','zh-CN','en'].includes(s.language))
  for(const p of s.providers){
   check(p.iconChoice===undefined||p.iconChoice==='auto'||p.iconChoice==='none'||text(p.iconChoice)&&Object.hasOwn(brands,p.iconChoice))
-  check(text(p.label)&&text(p.endpoint)&&['openai','anthropic','gemini'].includes(p.protocol||'openai'))
+  check(text(p.label)&&text(p.endpoint)&&['openai','responses','anthropic','gemini'].includes(p.protocol||'openai'))
   check(list(p.models)&&p.models.every(text)&&list(p.available)&&list(p.selected))
   check([...p.available,...p.selected].every(k=>Number.isInteger(k)&&text(p.models[k])))
   for(const map of [p.media,p.customMedia])if(map!==undefined)check(map&&typeof map==='object'&&!list(map)&&Object.entries(map).every(([k,v])=>

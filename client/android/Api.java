@@ -42,14 +42,17 @@ final class Api {
     private static final class RateLimited extends JSONException {
         RateLimited(){super("rate_limit_exceeded");}
     }
-    private boolean textReceived;
+    private boolean textReceived,summaryReceived;
     private boolean response(JSONObject event,boolean sse) throws JSONException {
         String type=event.optString("type");
         if(type.equals("response.output_text.delta")||type.equals("response.refusal.delta")){
             textReceived=true;
             sink.send("delta",event.optString("delta"));
         }
-        if(type.equals("response.reasoning_summary_text.delta"))sink.send("reason",event.optString("delta"));
+        if(type.equals("response.reasoning_summary_text.delta")){
+            summaryReceived=true;
+            sink.send("reason",event.optString("delta"));
+        }
         if(type.equals("response.output_text.annotation.added"))source(event.optJSONObject("annotation"));
         if(type.equals("response.failed")||type.equals("response.incomplete")||type.equals("error")){
             JSONObject result=event.optJSONObject("response");
@@ -70,6 +73,12 @@ final class Api {
         for(int i=0;output!=null&&i<output.length();i++){
             JSONObject item=output.getJSONObject(i);
             if("web_search_call".equals(item.optString("type"))&&"failed".equals(item.optString("status")))counts.put("searchError",true);
+            if("reasoning".equals(item.optString("type"))){
+                JSONArray summary=item.optJSONArray("summary");
+                if(!summaryReceived)for(int j=0;summary!=null&&j<summary.length();j++)
+                    sink.send("reason",summary.getJSONObject(j).optString("text"));
+                continue;
+            }
             JSONArray parts=item.optJSONArray("content");
             for(int j=0;parts!=null&&j<parts.length();j++){
                 JSONObject part=parts.getJSONObject(j);
@@ -179,10 +188,10 @@ final class Api {
             JSONObject req=new JSONObject(raw);
             boolean chat=req.has("body");
             String protocol=req.optString("protocol","openai");
-            responses="openai".equals(protocol)&&req.optBoolean("responses");
+            responses="responses".equals(protocol)||("openai".equals(protocol)&&req.optBoolean("responses"));
             anthropic="anthropic".equals(protocol);
             gemini="gemini".equals(protocol);
-            if(!anthropic&&!gemini&&!"openai".equals(protocol)){fail("不支持此接口协议");return;}
+            if(!anthropic&&!gemini&&!responses&&!"openai".equals(protocol)){fail("不支持此接口协议");return;}
             String endpoint=req.getString("url");
             URI uri=new URI(endpoint);
             boolean local=Build.TEST && "http".equals(uri.getScheme()) && "127.0.0.1".equals(uri.getHost());
@@ -229,11 +238,13 @@ final class Api {
                     if(status==404)hint="请检查 API 地址和版本路径";
                     if(status==429)hint="请求受限，请稍后重试或检查额度";
                     if(status==400||status==422)hint=chat?"请检查思考档位或尝试纯文字":"请检查接口地址";
-                    if(chat&&(status==400||status==404||status==422)&&(responses||req.getJSONObject("body").has("tools")||req.optBoolean("files")))
+                    if(chat&&(status==400||status==404||status==422)&&(req.getJSONObject("body").has("tools")||req.optBoolean("files")))
                         hint="请确认当前接口与模型支持所选文件或联网工具";
-                    if(responses&&req.getJSONObject("body").has("tools")&&(status==404||status==405||status==501||
+                    if(chat&&responses&&req.getJSONObject("body").has("tools")&&(status==404||status==405||status==501||
                         (!req.optBoolean("files")&&(status==400||status==422))))
                         hint="当前接口可能不支持 Responses 联网，请关闭联网搜索后重试";
+                    if(chat&&"responses".equals(protocol)&&(status==404||status==405||status==501))
+                        hint="请检查 API 地址，并确认服务商支持 /responses";
                     fail(hint+" ("+status+")");
                     return;
                 }
@@ -253,6 +264,7 @@ final class Api {
                             JSONObject obj=new JSONObject(chunk);
                             if(!obj.isNull("error")){fail("服务商中断了回复");return;}
                             finished|=receive(obj,true);
+                            if(responses&&finished)break;
                         }else if(!sse&&!line.startsWith(":")&&!line.startsWith("event:"))json.append(line).append('\n');
                     }
                     if(stopped)return;

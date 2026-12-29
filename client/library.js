@@ -246,17 +246,21 @@ function openFilter(key){
    (key==='modelFilter'&&id?modelLogo(modelId(id),18):'')+
    '<span>'+safe(label)+(sub?'<small>'+safe(sub)+'</small>':'')+'</span>'+(on?check():'')+'</button>'
  }).join('')+(items.length===1?'<p class="hint">'+tr('还没有用量记录')+'</p>':'')
+ showOptions(menu,trigger,key==='provider')
+}
+// Both the settings page and the bottom sheet host anchored option lists.
+function showOptions(menu,trigger,alignLeft){
  sheet.append(menu)
- const rect=trigger.getBoundingClientRect()
- const left=key==='provider'?rect.left:rect.right-menu.offsetWidth
- const below=visibleHeight()-safeBottom-rect.bottom-22
- const above=rect.top-safeTop-20
- const flip=below<180&&above>below
- menu.style.left=Math.max(10,Math.min(innerWidth-menu.offsetWidth-10,left))+'px'
+ const bounds=sheet.getBoundingClientRect(),rect=trigger.getBoundingClientRect()
+ const left=(alignLeft?rect.left:rect.right-menu.offsetWidth)-bounds.left
+ const below=Math.min(bounds.bottom,visibleHeight()-safeBottom)-rect.bottom-16
+ const above=rect.top-Math.max(bounds.top,safeTop)-16
+ const flip=below<Math.min(menu.offsetHeight,300)&&above>below
+ menu.style.left=Math.max(10,Math.min(bounds.width-menu.offsetWidth-10,left))+'px'
  menu.style.maxHeight=Math.min(394,flip?above:below)+'px'
- menu.style.top=(flip?rect.top-menu.offsetHeight-7:rect.bottom+7)+'px'
- menu.style.transformOrigin=(key==='provider'?'left':'right')+(flip?' bottom':' top')
- const selected=menu.querySelector('[aria-selected=true]')
+ menu.style.top=((flip?rect.top-menu.offsetHeight-7:rect.bottom+7)-bounds.top)+'px'
+ menu.style.transformOrigin=(alignLeft?'left':'right')+(flip?' bottom':' top')
+ const selected=menu.querySelector('[aria-selected=true]')||menu.querySelector('button')
  menu.scrollTop=selected.offsetTop-(menu.clientHeight-selected.offsetHeight)/2
  selected.focus({preventScroll:true})
  menu.onkeydown=e=>{

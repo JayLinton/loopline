@@ -62,7 +62,7 @@ def launch():
     for _ in range(50):
         try:
             data=json.load(urllib.request.urlopen('http://127.0.0.1:19897/json/list',timeout=1))
-            ws=websocket.create_connection(data[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=5)
+            ws=websocket.create_connection(data[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=30)
             break
         except Exception:time.sleep(.2)
     else: raise RuntimeError('Test WebView unavailable')
@@ -83,6 +83,11 @@ def wait(expr):
     raise AssertionError((expr,js('document.body.innerText.slice(-350)')))
 def click(act):
     js(f"""document.querySelector('[data-do="{act}"]:not(:disabled)').click()""")
+def disable_search():
+    click('attach')
+    click('toggle:web')
+    click('dismiss')
+    assert js('!active.web && !$("searchOn")')
 def strength(mode):
     assert js('!sheet.querySelector(".effortLabels") && !modelSteps().includes("auto")')
     assert js(f'modelSteps().includes("{mode}")')
@@ -137,8 +142,8 @@ def run():
     assert js("languageMode==='auto' && language===Mori.systemLanguage()")
     js("languageMode='zh-CN';language=resolveLanguage();applyLanguage();renderSide();renderBar();renderThread();persist()")
     add('云端一号','alpha')
-    assert js('active.web && !$("searchOn").hidden')
-    click('searchOff')
+    assert js('active.web && !$("searchOn")')
+    disable_search()
     click('effort')
     strength('high')
     send('把「今天风很大」写得更有画面感。')
@@ -229,12 +234,12 @@ def run():
     click('family:1')
     click('pick:1.0')
     click('new')
-    click('searchOff')
+    disable_search()
     click('new')
-    assert js('active.web && !$("searchOn").hidden')
+    assert js('active.web && !$("searchOn")')
     click('models')
     click('pick:1.1')
-    if js('active.web'):click('searchOff')
+    if js('active.web'):disable_search()
     for mode,expected in [('off','none'),('medium','medium')]:
         click('effort')
         strength(mode)
@@ -252,7 +257,7 @@ def run():
     click('theme')
     click('sidebar')
     click('new')
-    click('searchOff')
+    disable_search()
     click('models')
     click('pick:1.5')
     click('effort')

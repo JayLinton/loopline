@@ -5,7 +5,7 @@ from features import page, pick
 def test():
     launch()
     click('new')
-    click('searchOff')
+    disable_search()
     send('json')
     wait('!job')
     js('active.messages[1].text="先前的答案";renderThread()')

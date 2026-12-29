@@ -193,29 +193,12 @@ function handle(action){
  }
  case 'resetName':$('alias').value=automaticName(stack.at(-1).draft,stack.at(-1).id);break
  case 'copyId':copyText(stack.at(-1).draft.models[stack.at(-1).id]);break
- case 'mediaMode':{
+ case 'field':openField(id);break
+ case 'fieldPick':toggleField(id,idx);break
+ case 'resetFields':{
   const frame=stack.at(-1)
-  frame.media=id==='manual'?{input:mediaInfo(frame,'input')[0],output:mediaInfo(frame,'output')[0]}:null
-  refreshMedia(frame)
-  break
- }
- case 'medium':{
-  const frame=stack.at(-1),values=frame.media[id]
-  frame.media={...frame.media,[id]:values.includes(idx)?values.filter(k=>k!==idx):[...values,idx]}
-  refreshMedia(frame)
-  break
- }
- case 'levelMode':{
-  const frame=stack.at(-1)
-  if(id==='detected')frame.custom=null
-  else frame.custom??=effortInfo(frame.draft,frame.id,null).steps
-  refreshLevels(frame)
-  break
- }
- case 'levelChoice':{
-  const frame=stack.at(-1)
-  frame.custom=effortOrder.filter(key=>frame.custom.includes(key)!==(key===id))
-  refreshLevels(frame)
+  frame.media=frame.custom=null
+  refreshFields(frame)
   break
  }
  case 'saveName':{
@@ -306,7 +289,6 @@ function handle(action){
  case 'reuse':closeAll();replaceFile(active,m.file);setDraft(m.text,m.pic||'');break
  case 'document':closeAll();$('documentInput').click();break
  case 'clearFile':replaceFile(active);break
- case 'searchOff':toggleSearch();break
  case 'quote':closeAll();setDraft('「'+(plain(m).slice(0,90)||tr('图片'))+'」\n'+input.value);break
  case 'clearPic':discardImage(active);composer();break
  case 'camera':case 'upload':closeAll();$(a).click();break
@@ -544,7 +526,10 @@ window.addEventListener('pointerup',release)
 app.addEventListener('click',e=>{
  if(performance.now()<ignoreClick)return
  const b=e.target.closest('[data-do]')
- if($('filterMenu')&&!e.target.closest('#filterMenu,.statFilters')){closeFilter();return}
+ if($('filterMenu')&&!e.target.closest('#filterMenu,.statFilters,.modelField')){
+  closeFilter()
+  if(!b?.matches('[data-do^="saveName:"],[data-do="resetFields"]'))return
+ }
  if(b&&readingAction(b))return
  if(b&&stack[0]?.name==='settings'&&haptics&&/^(sharing|toggle|look|language|font|pick|protocol):/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
  if(b&&/^(message|options):/.test(b.dataset.do))return e.detail?longMenu(b,e.clientX,e.clientY):longMenu(b)
@@ -610,3 +595,4 @@ function applyLanguage(){
 }
 dockObserver.observe(document.querySelector('footer'))
 restore();applyLanguage();applyLook();renderSide();sidebar(!mobile.matches);choose(active)
+requestAnimationFrame(()=>Mori.ready())
