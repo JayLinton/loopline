@@ -77,9 +77,9 @@ function reportedEfforts(m){
     Array.isArray(values)&&!values.length)return []
  if(Array.isArray(m.supported_parameters)&&!m.supported_parameters.some(x=>['reasoning_effort','reasoning','thinking'].includes(x)))return []
 }
-let directory=new Map(),directoryPending=false,directoryNext=0
+let mediaDirectory=new Map(),directory=new Map(),directoryPending=false,directoryNext=0
 function ensureDirectory(p){
- if(!p||directoryPending||Date.now()<directoryNext||!p.available.some(k=>!p.efforts?.[k]))return
+ if(!p||directoryPending||Date.now()<directoryNext||!p.available.some(k=>!p.efforts?.[k]||!p.media?.[k]?.input||!p.media?.[k]?.output))return
  directoryPending=true
  Mori.loadDirectory()
 }
@@ -89,14 +89,16 @@ window.receiveDirectory=raw=>{
  directoryNext=Date.now()+(entries.length?3600000:300000)
  if(entries.length){
   directory=new Map()
-  for(const [id,values] of entries){
-   const steps=reportedEfforts({reasoning_efforts:values})
+  mediaDirectory=new Map()
+  for(const [id,entry] of entries){
+   if(entry.modalities)mediaDirectory.set(id,reportedMedia(entry))
+   const steps=reportedEfforts({reasoning_efforts:Array.isArray(entry)?entry:entry.steps})
    if(steps)directory.set(id,steps)
   }
  }
  renderEffort()
  const frame=stack.at(-1)
- if(frame?.name==='detail')refreshLevels(frame)
+ if(frame?.name==='detail'){refreshLevels(frame);refreshMedia(frame)}
  if(frame?.name==='effort'){
   if(modelSteps().length<2)closeAll()
   else drawSheet()
@@ -163,8 +165,14 @@ function scrolling(){
  $('bar').classList.toggle('scrolled',scrollArea.scrollTop>8)
 }
 function plain(m){return m.text}
+let showTokens=true,folded=new Set()
+function answerCount(m){
+ if(!m.text||m.error)return ''
+ const count=m.outputTokens??estimate({text:m.text+(m.reason||'')})
+ return '<span class="answerCount">'+(m.outputTokens==null||m.estimated?'≈ ':'')+count.toLocaleString(language)+' Tokens</span>'
+}
 function actionBar(m,i){
- return `<div class="actions">${button('copy:'+i,'copy',tr('复制回复'),17)}${button('retry:'+i,'rotate-cw',tr('重新生成'),17)}${button('save:'+i,'bookmark',m.saved?tr('取消收藏'):tr('收藏回复'),17,m.saved?'marked':'')}${button('message:'+i,'ellipsis',tr('更多操作'),19)}</div>`
+ return `<div class="actions">${button('copy:'+i,'copy',tr('复制回复'),17)}${button('retry:'+i,'rotate-cw',tr('重新生成'),17)}${button('save:'+i,'bookmark',m.saved?tr('取消收藏'):tr('收藏回复'),17,m.saved?'marked':'')}${button('message:'+i,'ellipsis',tr('更多操作'),19)}${answerCount(m)}</div>`
 }
 function message(m,i){
  const waiting=job?.msg===m
@@ -203,10 +211,12 @@ function renderList(){
  const q=$('find').value.trim().toLowerCase()
  if(q){$('chats').innerHTML=searchResults(chats,q);return}
  let list=''
- for(const group of [tr('置顶'),tr('今天'),tr('昨天'),tr('过去 7 天'),tr('更早')]){
+ for(const [key,label] of Object.entries({pinned:'置顶',today:'今天',yesterday:'昨天',week:'过去 7 天',older:'更早'})){
+  const group=tr(label)
   const rows=chats.filter(c=>(c.messages.length||c.parent)&&(c.pinned?tr('置顶'):dayGroup(c.updated))===group)
   if(!rows.length)continue
-  list+=`<h3>${group}</h3>`+rows.map(c=>`<div class="chatitem ${c===active?'selected':''}"><button data-do="chat:${c.id}" class="title" title="${safe(c.title)}">${safe(c.title)}</button>${button('options:'+c.id,'ellipsis',tr('管理对话'),18)}</div>`).join('')
+  const open=!folded.has(key)
+  list+=`<h3><button data-do="fold:${key}" aria-expanded="${open}" aria-controls="bucket-${key}">${group}${svg('chevron-down',14)}</button></h3><div id="bucket-${key}" ${open?'':'hidden'}>`+rows.map(c=>`<div class="chatitem ${c===active?'selected':''}"><button data-do="chat:${c.id}" class="title" title="${safe(c.title)}">${safe(c.title)}</button>${button('options:'+c.id,'ellipsis',tr('管理对话'),18)}</div>`).join('')+'</div>'
  }
  $('chats').innerHTML=list||'<p class="hint">'+(q?tr('没有匹配的对话'):tr('还没有对话'))+'</p>'
 }
@@ -239,6 +249,7 @@ function applyLook(){
  document.documentElement.style.setProperty('--body',font+'px')
  document.querySelector('meta[name="theme-color"]').content=mode==='dark'?'#111214':'#fdfdfd'
  app.classList.toggle('hideActions',!showTools)
+ app.classList.toggle('hideTokens',!showTokens)
  sideFooter()
 }
 function sidebar(on){

@@ -105,15 +105,51 @@ function recordUsage(protocol,raw,history,msg){
  const valid=n=>Number.isSafeInteger(n)&&n>=0
  if(!valid(output)&&total>=input)output=total-input
  if(!valid(input)&&total>=output)input=total-output
- const estimated=!valid(input)||!valid(output)||input+output===0
- if(estimated){
-  input=history.reduce((n,m)=>n+estimate(m),0)
-  output=estimate({text:msg.text+(msg.reason||'')})
+ const missing=!valid(output)||input+output===0
+ const estimated=!valid(input)||missing
+ if(!valid(input)||input+output===0)input=history.reduce((n,m)=>n+estimate(m),0)
+ if(missing)output=estimate({text:msg.text+(msg.reason||'')})
+ msg.outputTokens=output
+ msg.estimated=missing
+ const day=dateKey(new Date())
+ const bucket=perModel[msg.model]??={}
+ for(const stats of [activity,bucket]){
+  const row=stats[day]??=[0,0,0,0]
+  row[0]++;row[1]+=input;row[2]+=output
+  if(estimated)row[3]++
  }
- // Store daily totals only. Branches and chat deletion never replay requests.
- const row=activity[dateKey(new Date())]??=[0,0,0,0]
- row[0]++;row[1]+=input;row[2]+=output
- if(estimated)row[3]++
+}
+let perModel={}
+function usageFilters(state){
+ const ids=Object.keys(perModel)
+ const subset=ids.filter(id=>!state.provider||id.split('.')[0]===state.provider)
+ const providerIds=[...new Set(ids.map(id=>id.split('.')[0]))]
+ const picker=(key,label,options)=>'<label><select id="'+key+'" aria-label="'+label+'"><option value="">'+label+'</option>'+
+  options.map(([id,name])=>'<option value="'+id+'" '+(state[key]===id?'selected':'')+'>'+safe(name)+'</option>').join('')+
+  '</select>'+svg('chevron-down',15)+'</label>'
+ return '<div class="statFilters">'+picker('provider',tr('全部服务商'),providerIds.map(id=>[id,providers[id].label]))+
+  picker('modelFilter',tr('全部模型'),subset.map(id=>[id,state.provider?modelName(id):modelName(id)+' · '+modelProvider(id).label]))+'</div>'
+}
+function bindFilters(state){
+ $('provider').onchange=e=>{
+  state.provider=e.target.value
+  state.modelFilter=''
+  drawSheet()
+ }
+ $('modelFilter').onchange=e=>{state.modelFilter=e.target.value;drawSheet()}
+}
+function filteredActivity(state){
+ if(state.modelFilter)return perModel[state.modelFilter]
+ if(!state.provider)return activity
+ const result={}
+ for(const [id,days] of Object.entries(perModel)){
+  if(id.split('.')[0]!==state.provider)continue
+  for(const [date,counts] of Object.entries(days)){
+   const row=result[date]??=[0,0,0,0]
+   counts.forEach((n,i)=>row[i]+=n)
+  }
+ }
+ return result
 }
 function changeMonth(step){
  const state=stack.at(-1),m=state.month
@@ -122,11 +158,12 @@ function changeMonth(step){
  drawSheet()
 }
 function usagePage(state){
+ const daily=filteredActivity(state)
  const today=dateKey(new Date())
  const month=state.month??=new Date()
  const key=dateKey(month).slice(0,7),current=key===today.slice(0,7)
  const year=month.getFullYear(),m=month.getMonth(),length=new Date(year,m+1,0).getDate()
- const entries=Object.entries(activity).filter(([k])=>k.startsWith(key+'-'))
+ const entries=Object.entries(daily).filter(([k])=>k.startsWith(key+'-'))
  const [count,incoming,outgoing,estimated]=entries.reduce((r,[,v])=>r.map((n,i)=>n+v[i]),[0,0,0,0])
  const max=Math.max(1,...entries.map(([,v])=>v[0]))
  const fmt=n=>n.toLocaleString(language)
@@ -139,19 +176,22 @@ function usagePage(state){
  let grid=labels.map(s=>'<span>'+s+'</span>').join('')
  const offset=(new Date(year,m,1).getDay()+6)%7
  for(let i=1;i<=length;i++){
-  const k=key+'-'+two(i),n=activity[k]?.[0]||0
+  const k=key+'-'+two(i),n=daily[k]?.[0]||0
   grid+='<button data-do="day:'+k+'" style="grid-column:'+((offset+i-1)%7+1)+'" aria-pressed="'+(k===selected)+'" data-heat="'+Math.ceil(4*n/max)+'" '+(k>today?'disabled':'')+' aria-label="'+k+' · '+n+' '+tr('回复次数')+'">'+i+'</button>'
  }
- const [n,a,b]=activity[selected]||[0,0,0]
+ const [n,a,b]=daily[selected]||[0,0,0]
  const legend='<div class="legend">'+tr('少')+[0,1,2,3,4].map(i=>'<i data-heat="'+i+'"></i>').join('')+tr('多')+'</div>'
- const note=language==='en'?'Successful replies since 0.16.0. Estimated usage for '+estimated+' replies this month.':'从 0.16.0 起统计成功回复，本月有 '+estimated+' 次用量为估算值。'
- return head+totals+'<div class="calendar"><div class="calendarTitle">'+tr('每日回复')+legend+'</div><div class="dates">'+grid+'</div><div class="dayInfo"><span>'+selected.slice(5).replace('-',' / ')+'</span>'+n+' '+tr('次回复')+' · '+fmt(a+b)+' Tokens</div></div><p class="note">'+note+'</p>'
+ const note=language==='en'?'Filters cover usage since 0.17.0. Estimated usage for '+estimated+' replies this month.':'筛选统计从 0.17.0 开始。本月有 '+estimated+' 次用量为估算值。'
+ return usageFilters(state)+head+totals+'<div class="calendar"><div class="calendarTitle">'+tr('每日回复')+legend+'</div><div class="dates">'+grid+'</div><div class="dayInfo"><span>'+selected.slice(5).replace('-',' / ')+'</span>'+n+' '+tr('次回复')+' · '+fmt(a+b)+' Tokens</div></div><p class="note">'+note+'</p>'
 }
 let storageId=0,clearing=false
 function measureStorage(clear=false){
  const id=++storageId
  clearing=clear
- $('disk').innerHTML='<p class="hint">'+tr(clear?'正在清理…':'正在计算…')+'</p>'
+ if(clear){
+  $('disk').querySelector('.row .disk2').parentElement.querySelector('.value').innerHTML='<span class="cacheSpinner" role="status" aria-label="'+tr('正在清理…')+'"></span>'
+  $('disk').querySelectorAll('button').forEach(b=>b.disabled=true)
+ }else $('disk').innerHTML='<p class="hint">'+tr('正在计算…')+'</p>'
  Mori.storage(id,clear)
 }
 function sizeLabel(bytes){
@@ -169,4 +209,12 @@ window.storageResult=(id,sizes)=>{
  group(rows,'',tr('用量由 Android 统计。用户数据包含回收站。'))+
  group(line('clearCache','trash-2',tr('清理缓存'),'','','clean')+line('rescan','rotate-cw',tr('重新计算'),'',''),'',tr('清理网页、模型目录和版本缓存。系统缓存可能保留，对话和密钥不受影响。'))
  if(clearing)notify(tr('已完成缓存清理'))
+}
+function confirmCache(){
+ const dialog=document.createElement('dialog')
+ dialog.id='cacheConfirm'
+ dialog.innerHTML='<h2>'+tr('清理缓存？')+'</h2><p>'+tr('将清理网页、模型目录和版本缓存。对话、图片和密钥会保留。')+'</p><div><button data-do="cancelCache">'+tr('取消')+'</button><button data-do="confirmClear">'+tr('清理缓存')+'</button></div>'
+ dialog.onclose=()=>dialog.remove()
+ $('disk').append(dialog)
+ dialog.showModal()
 }

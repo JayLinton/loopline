@@ -31,7 +31,7 @@ let timer,background=false
 function persist(change=null){
  clearTimeout(timer)
  const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,trash,retention,activity,
-  haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
+  showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
  if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
  notify(tr('本地保存失败，请检查存储空间'))
  return false
@@ -45,6 +45,9 @@ function restore(){
  byModel.clear()
  languageMode=['en','zh-CN'].includes(s.language)?s.language:'auto'
  language=resolveLanguage()
+ showTokens=s.showTokens!==false
+ folded=new Set(s.folded||[])
+ perModel=s.perModel||{}
  haptics=s.haptics!==false
  background=s.background===true
  for(const p of s.providers){

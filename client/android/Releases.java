@@ -36,7 +36,7 @@ final class Releases {
         try{
             c.setRequestProperty("Accept","application/vnd.github+json");
             JSONObject data=read(c);
-            return new JSONObject().put("version",version(data.getString("tag_name"))).put("body",data.optString("body",""));
+            return new JSONObject().put("version",version(data.getString("tag_name"))).put("date",data.optString("published_at","")).put("body",data.optString("body",""));
         }finally{c.disconnect();}
     }
     private static JSONObject fallback(String repo) throws Exception {

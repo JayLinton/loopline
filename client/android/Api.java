@@ -98,7 +98,7 @@ final class Api {
                 String name=m.optString(gemini?"displayName":"display_name","").trim();
                 if(name.isEmpty()&&!gemini)name=m.optString("name","").trim();
                 JSONObject entry=new JSONObject().put("id",model).put("name",name);
-                for(String key:new String[]{"inputTokenLimit","context_length","context_window","max_input_tokens","capabilities","reasoning_effort","supported_reasoning_efforts",
+                for(String key:new String[]{"modalities","input_modalities","output_modalities","architecture","inputTokenLimit","context_length","context_window","max_input_tokens","capabilities","reasoning_effort","supported_reasoning_efforts",
                         "reasoning_efforts","reasoning_effort_levels","supported_reasoning_levels",
                         "supportedThinkingLevels","thinkingLevels","thinking","supported_parameters","supportedReasoningEfforts"}){
                     if(!m.isNull(key))entry.put(key,m.get(key));

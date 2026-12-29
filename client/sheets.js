@@ -32,6 +32,7 @@ function push(name,id,anchor){
   frame.draft=prev.draft
   ensureDirectory(frame.draft)
   frame.custom=frame.draft.customEfforts[id]??null
+  frame.media=frame.draft.customMedia[id]??null
   if(prev.name==='selection'){
    prev.query=$('findModels').value
    prev.listTop=$('available').scrollTop
@@ -46,6 +47,7 @@ function push(name,id,anchor){
  else show()
 }
 function back(){
+ if($('cacheConfirm')?.open)return $('cacheConfirm').close()
  if($('notesDrawer'))return hideNotes()
  if(stack.at(-1)?.name==='backup'&&transferring)return notify(tr('正在处理备份'))
  if(stack.at(-1)?.name==='confirmImport')Mori.finishImport(false)
@@ -86,7 +88,7 @@ function settings(){
   line('models:default','orbit',tr('默认模型'),fullModelName(preferred)),tr('模型服务'))+
  group(line('appearance','contrast',tr('外观与字号'),looks().find(a=>a[0]===theme)[1]+' · '+font+' px')+
   line('languages','globe',tr('语言'),languageMode==='auto'?tr('跟随系统'):language==='en'?'English':'简体中文')+
-  toggle('haptics','smartphone',tr('设置触感反馈'),haptics)+toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+toggle('background','radio',tr('后台生成'),background),tr('对话偏好'))+
+  toggle('haptics','smartphone',tr('设置触感反馈'),haptics)+toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+toggle('tokens','chart-column',tr('显示回复 Token 数'),showTokens)+toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+toggle('background','radio',tr('后台生成'),background),tr('对话偏好'))+
  group(line('saved','bookmark',tr('我的收藏'),saved+tr(' 条'))+line('stats','chart-column',tr('用量统计'))+
   line('trash','trash-2',tr('回收站'),trash.length?trash.length+tr(' 条'):'')+
   line('storage','hard-drive',tr('存储空间'))+line('backup','archive',tr('备份与恢复')),tr('数据管理'))+
@@ -248,7 +250,7 @@ function drawSheet(){
   title=tr('数据与隐私')
   contents=details([[tr('本机存储'),tr('API 密钥、聊天记录和图片加密保存在本机，密钥由 Android Keystore 保护。卸载应用或清除应用数据后无法恢复。')],
    [tr('发送与接收'),tr('获取模型和发送消息时，应用会用你的 API 密钥连接所选服务商。继续已有对话时，历史上下文和图片也会发给当前服务商，包括切换前的内容。')],
-   [tr('在线模型目录'),tr('缺少思考档位时，应用下载 modelinfo.dev 公共目录，在本机匹配模型。不会向目录发送 API 密钥、服务商地址、模型名称或聊天内容。')],
+   [tr('在线模型目录'),tr('缺少思考档位或输入输出能力时，应用下载 modelinfo.dev 公共目录，在本机匹配模型。不会向目录发送 API 密钥、服务商地址、模型名称或聊天内容。')],
    [tr('删除数据'),tr('删除服务商会移除其 API 密钥，保留历史对话。删除对话后，图片和收藏随对话保留在回收站，直到过期或永久删除。服务商对已接收数据的处理取决于其隐私政策。')]])
   break
  case 'licenses':
@@ -275,10 +277,12 @@ function drawSheet(){
  case 'delete':
   title=tr('删除这段对话？')
   contents=group(line('deleteOK:'+id,'trash-2',tr('确认删除'),'','','red')+line('dismiss','x',tr('取消'),'',''),'','“'+c.title+tr('”及其图片和收藏将移入回收站。'));break
- case 'message':
+ case 'message':{
+  const more=msg.role==='ai'&&state.anchor?.more
   title=msg.role==='me'?tr('我的消息'):fullModelName(msg.model)
-  contents=group(((msg.text||state.anchor?.thought)?line('copy:'+id,'copy',tr('复制文本'),'','')+line('selectText:'+id,'type',tr('选取文字'),'',''):'')+(msg.role==='me'?line('reuse:'+id,'pencil',tr('重新编辑并发送'),'',''):line('save:'+id,'bookmark',msg.saved?tr('取消收藏'):tr('收藏回复'),'','')+line('retry:'+id,'rotate-cw',tr('重新生成'),'',''))+line('quote:'+id,'text-quote',tr('引用消息'),'','')+line('boundary:'+id,'scan-line',tr('从这里开始上下文'),'','')+line('branch:'+id,'git-branch',tr('从这里新建分支'),'',''))
+  contents=group(((msg.text||state.anchor?.thought)?(more?'':line('copy:'+id,'copy',tr('复制文本'),'',''))+line('selectText:'+id,'type',tr('选取文字'),'',''):'')+(msg.role==='me'?line('reuse:'+id,'pencil',tr('重新编辑并发送'),'',''):more?'':line('save:'+id,'bookmark',msg.saved?tr('取消收藏'):tr('收藏回复'),'','')+line('retry:'+id,'rotate-cw',tr('重新生成'),'',''))+line('quote:'+id,'text-quote',tr('引用消息'),'','')+line('boundary:'+id,'scan-line',tr('从这里开始上下文'),'','')+line('branch:'+id,'git-branch',tr('从这里新建分支'),'',''))
   break
+ }
  case 'attach':
   title=tr('添加到对话')
   contents=group(line('upload','images',tr('从相册选择'),'','')+line('inside','search',tr('对话内搜索'))+line('context','layers-2',tr('上下文'))+line('saved','bookmark',tr('查看收藏')))
@@ -314,6 +318,7 @@ function drawSheet(){
   $('inside').focus()
  }
  if(name==='storage')measureStorage()
+ if(name==='stats')bindFilters(state)
  if(name==='effort')bindEffort()
  if(name==='provider')bindDraft(state.draft)
  if(name==='selection'){

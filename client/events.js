@@ -43,6 +43,15 @@ function handle(action){
  case 'hit':visitHit(c,+idx);break
  case 'copyPage':copyText(stack.at(-1).id);closeAll();break
  case 'externalPage':case 'previewPage':Mori.link(stack.at(-1).id,a==='previewPage');break
+ case 'fold':{
+  const group=$('bucket-'+id)
+  group.hidden=!group.hidden
+  group.previousElementSibling.firstElementChild.setAttribute('aria-expanded',String(!group.hidden))
+  if(group.hidden)folded.add(id)
+  else folded.delete(id)
+  scheduleSave()
+  break
+ }
  case 'sidebar':sidebar(!isSideOpen());break
  case 'back':back();break
  case 'dismiss':closeAll();break
@@ -80,7 +89,9 @@ function handle(action){
  case 'hideNotes':hideNotes();break
  case 'allNotes':Mori.openRepository('changes');break
  case 'github':case 'openRelease':Mori.openRepository(a);break
- case 'clearCache':measureStorage(true);break
+ case 'clearCache':confirmCache();break
+ case 'cancelCache':$('cacheConfirm').close();break
+ case 'confirmClear':$('cacheConfirm').close();measureStorage(true);break
  case 'rescan':measureStorage();break
  case 'month':changeMonth(+id);break
  case 'day':stack.at(-1).day=id;drawSheet();break
@@ -116,6 +127,7 @@ function handle(action){
   }
   if(id==='haptics')haptics=!haptics
   else if(id==='tools')showTools=!showTools
+  else if(id==='tokens')showTokens=!showTokens
   else if(id==='background'){
    background=!background
    if(background)Mori.notifications()
@@ -140,6 +152,18 @@ function handle(action){
  }
  case 'resetName':$('alias').value=automaticName(stack.at(-1).draft,stack.at(-1).id);break
  case 'copyId':copyText(stack.at(-1).draft.models[stack.at(-1).id]);break
+ case 'mediaMode':{
+  const frame=stack.at(-1)
+  frame.media=id==='manual'?{input:mediaInfo(frame,'input')[0],output:mediaInfo(frame,'output')[0]}:null
+  refreshMedia(frame)
+  break
+ }
+ case 'medium':{
+  const frame=stack.at(-1),values=frame.media[id]
+  frame.media={...frame.media,[id]:values.includes(idx)?values.filter(k=>k!==idx):[...values,idx]}
+  refreshMedia(frame)
+  break
+ }
  case 'levelMode':{
   const frame=stack.at(-1)
   if(id==='detected')frame.custom=null
@@ -154,7 +178,9 @@ function handle(action){
   break
  }
  case 'saveName':{
-  const {draft,custom}=stack.at(-1)
+  const {draft,custom,media}=stack.at(-1)
+  if(media)draft.customMedia[id]=media
+  else delete draft.customMedia[id]
   if(custom)draft.customEfforts[id]=custom
   else delete draft.customEfforts[id]
   const name=$('alias').value.trim()
@@ -395,7 +421,7 @@ function longMenu(target,x,y){
  getSelection()?.removeAllRanges()
  if(item){
   const r=target.getBoundingClientRect()
-  push('message',item.dataset.msg,{x:x??r.left+r.width/2,y:y??r.top+r.height/2,thought:!!target.closest('.thought')})
+  push('message',item.dataset.msg,{x:x??r.left+r.width/2,y:y??r.top+r.height/2,more:!!target.closest('.actions'),thought:!!target.closest('.thought')})
  }
  else{
   const trigger=row.querySelector('.ib')

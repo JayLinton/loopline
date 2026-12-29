@@ -34,7 +34,10 @@ function releaseNotes(){
  const data=latest?.version&&newerVersion(latest.version)?latest:bundledNotes
  const lines=data[language==='en'?'en':'zh']||data.body?.split(/\r?\n/).map(s=>s.replace(/^[-*]\s+/,'').trim()).filter(Boolean)
  const status=checking?tr('正在检查…'):latest?.offline?(data===bundledNotes?tr('离线 · 当前版本'):tr('上次结果')):''
+ const date=data.date?.slice?.(0,10)
+ const published=/^\d{4}-\d\d-\d\d$/.test(date)?new Date(date+'T12:00:00').toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric'}):''
  return '<div class="notesVersion">Loopline '+safe(data.version)+'<small>'+status+'</small></div>'+
+ (published?'<time datetime="'+date+'">'+tr('发布日期')+' · '+published+'</time>':'')+
  (Array.isArray(lines)&&lines.length?'<ul>'+lines.map(s=>'<li>'+safe(s)+'</li>').join('')+'</ul>':'<p>'+tr('暂无版本说明')+'</p>')
 }
 function showNotes(){

@@ -58,9 +58,11 @@ Curious how another model would answer the same question? Long-press a message, 
 
 > Providers determine which levels work. Screenshots show sample conversations and settings on an Android emulator.
 
+**Model capabilities** list input and output types separately. Provider data comes first, with missing fields filled from ModelInfo. You can override these labels in model details. Editing them does not enable additional attachment types.
+
 ## Usage and storage
 
-- **Usage** shows monthly replies, active days, and input and output tokens. Tap a date for daily totals. Counts start in 0.16.0 and include successful regenerations. Branch copies do not count. The estimate count covers replies with incomplete usage data. Refer to your provider for billing.
+- **Usage** shows monthly replies, active days, and input and output tokens. Tap a date for daily totals. Totals start in 0.16.0 and include successful regenerations. Provider and model filters cover replies since 0.17.0. You can hide reply token counts in Settings. An ≈ indicates an estimate. Branch copies do not count. The estimate count covers replies with incomplete usage data. Refer to your provider for billing.
 - **Trash** keeps deleted chats for 30 days by default, adjustable from 1 to 365 days. Restoring a chat brings back images, bookmarks and answer versions. Removed draft images open in a new draft. Items that expire while the app is closed are removed on the next launch. Existing backup files are unaffected.
 - **Storage** shows app, data and cache sizes reported by Android. Clear web, model catalog and release caches without touching chats, Trash, keys or settings.
 

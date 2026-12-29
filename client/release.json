@@ -1,17 +1,18 @@
 {
-  "version": "0.16.0",
+  "version": "0.17.0",
+  "date": "2026-12-29",
   "zh": [
-    "检查更新直接在关于页显示结果，增加备用查询和缓存。更新日志改为底部抽屉，可跳转 GitHub 查看全部版本。",
-    "新增用量统计和月度热力图，区分服务商返回的 Token 用量和本地估算。",
-    "新增回收站，对话、图片与收藏默认保留 30 天，支持自定义期限、恢复与永久删除。",
-    "新增存储空间统计和缓存清理。",
-    "扩大侧栏设置按钮的点击范围，思考过程改用灰色双环标志。"
+    "用量统计支持按服务商和模型筛选，热力图与每日明细同步更新。",
+    "回复右侧显示输出 Token 数，可在设置中关闭。精简更多菜单，保留长按操作。",
+    "模型详情新增输入和输出能力，支持服务商识别、ModelInfo 补全和手动修改。",
+    "对话列表支持按时间折叠分组，清理缓存前增加确认和行内进度提示。",
+    "更新日志显示发布日期。"
   ],
   "en": [
-    "Check for updates inline, with fallback checks and cached results. Read the latest notes in a bottom sheet or visit GitHub for all releases.",
-    "Track usage in a monthly heatmap with reported and estimated token counts.",
-    "Recover chats, images and bookmarks from Trash. Set a custom retention period or keep the 30-day default.",
-    "View storage usage and clear cached data.",
-    "Larger Settings touch target and a gray Loopline mark for reasoning."
+    "Filter usage by provider and model, including the heatmap and daily totals.",
+    "See output tokens beside each reply or hide them in Settings. The More menu is shorter and long-press actions remain available.",
+    "Inspect and edit input and output modalities with provider data and ModelInfo fallback.",
+    "Collapse chat groups, confirm cache cleanup and track progress inline.",
+    "Release notes now include the publication date."
   ]
 }

@@ -8,7 +8,7 @@ class Catalog(Mock):
         self.reply()
         self.wfile.write(json.dumps(dict(data=[
             dict(id='gpt-5.4'),
-            dict(id='openai/gpt-5.4',reasoning_efforts=['low','high']),
+            dict(id='openai/gpt-5.4',architecture=dict(input_modalities=['text']),reasoning_efforts=['low','high']),
             dict(id='gpt-5.4-mini',thinking=False),
             dict(id='deepseek-v4-pro')
         ])).encode())
@@ -21,9 +21,10 @@ def test():
         for name in ['deepseek-flash','deepseek-v4-flash','DeepSeek/DeepSeek-V4-Flash']:
             info=js(f'effortInfo({{models:["{name}"]}},0)')
             assert info==dict(source='modelinfo.dev',steps=['low','high','max']),info
+        assert js('mediaDirectory.get("gpt-5.4").input.includes("image")')
         print('Live directory entries',js('directory.size'))
     else:
-        js('receiveDirectory(JSON.stringify({"gpt-5.4":["none","low","medium","high","xhigh"],"gpt-5.4-mini":["high","low"]}))')
+        js('receiveDirectory(JSON.stringify({"gpt-5.4":{"steps":["none","low","medium","high","xhigh"],"modalities":{"input":["text","image"],"output":["text"]}},"gpt-5.4-mini":["high","low"]}))')
     assert js('effortInfo({models:["openai/gpt-5.4"]},0).source==="modelinfo.dev"')
     assert js('effortInfo({models:["local-test"]},0).source==="本地推断"')
     idx=js('providers.length')
@@ -38,6 +39,7 @@ def test():
     wait('!!$("findModels")')
     click('toggleAll')
     click('detail:1')
+    assert js('mediaInfo(stack.at(-1),"input")[0].join()==="text" && mediaInfo(stack.at(-1),"output")[1]==="modelinfo.dev"')
     assert js('effortInfo(stack.at(-1).draft,1).steps')==['low','high']
     click('back')
     click('detail:2')
@@ -45,7 +47,12 @@ def test():
     click('back')
     click('detail:0')
     assert js('document.querySelector(".levelSource").innerText.includes("modelinfo.dev")')
-    shot('levels-auto')
+    assert js('mediaInfo(stack.at(-1),"input")[0].includes("image")')
+    shot('media17')
+    click('mediaMode:manual')
+    click('medium:input:image')
+    click('medium:input:audio')
+    shot('custom17')
     click('levelMode:manual')
     click('levelChoice:xhigh')
     shot('levels-manual')
@@ -68,6 +75,8 @@ def test():
     wait('!!$("findModels")')
     click('detail:0')
     assert js('stack.at(-1).custom.length===4')
+    assert js('stack.at(-1).media.input.join()==="text,audio"')
+    click('mediaMode:detected')
     click('levelMode:detected')
     click('back')
     click('detail:0')

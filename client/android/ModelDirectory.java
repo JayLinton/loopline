@@ -43,13 +43,17 @@ final class ModelDirectory {
                 if (model == null) continue;
                 String id = model.optString("id", "").trim().toLowerCase(Locale.ROOT);
                 JSONObject reason = model.optJSONObject("reasoning");
-                if (reason == null || id.isEmpty() || id.length() > 256) continue;
-                JSONArray values = reason.optJSONArray("efforts");
+                if (id.isEmpty() || id.length() > 256) continue;
+                JSONObject entry = new JSONObject();
+                JSONObject modes = model.optJSONObject("modalities");
+                if (modes != null) entry.put("modalities", modes);
+                JSONArray values = reason == null ? null : reason.optJSONArray("efforts");
                 if (values != null && values.length() > 0 && values.length() <= 32) {
-                    index.put(id, values);
-                } else if (Boolean.FALSE.equals(reason.opt("supported"))) {
-                    index.put(id, new JSONArray());
+                    entry.put("steps", values);
+                } else if (reason != null && Boolean.FALSE.equals(reason.opt("supported"))) {
+                    entry.put("steps", new JSONArray());
                 }
+                if (entry.length() > 0) index.put(id, entry);
             }
             if (index.length() == 0) throw new IOException();
             // Resolve aliases only after all canonical IDs have been indexed.
@@ -57,7 +61,7 @@ final class ModelDirectory {
                 JSONObject model = models.optJSONObject(i);
                 if (model == null) continue;
                 String id = model.optString("id", "").trim().toLowerCase(Locale.ROOT);
-                JSONArray levels = index.optJSONArray(id);
+                JSONObject levels = index.optJSONObject(id);
                 JSONArray aliases = model.optJSONArray("aliases");
                 if (levels == null || aliases == null) continue;
                 for (int j = 0; j < aliases.length(); j++) {
@@ -83,7 +87,7 @@ final class ModelDirectory {
         try {
             result = new JSONObject(new String(cache.readFully(), StandardCharsets.UTF_8));
             long age = now - cache.getBaseFile().lastModified();
-            if (age >= 0 && age < DAY) return result.toString();
+            if (age >= 0 && age < DAY && result.optJSONObject(result.keys().next()) != null) return result.toString();
         } catch (Exception ignored) {}
         if (now >= retryAt) {
             try {

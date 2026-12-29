@@ -57,4 +57,34 @@
 .disk1{background:#5488ce}
 .disk2{background:#80b7a0}
 #disk .row i{height:10px;width:10px;border-radius:50%}
+#notesList time{display:block;margin-top:5px;color:var(--quiet);font-size:13px}
+#app #chats h3{margin:9px 0 0}
+#chats h3 button{height:42px;width:100%;padding:0 13px;justify-content:flex-start;gap:6px;font-size:inherit;color:inherit}
+#chats h3 .icon{transition:transform .18s var(--ease)}
+#chats h3 [aria-expanded=false] .icon{transform:rotate(-90deg)}
+.answerCount{align-self:center;margin-left:auto;padding-left:6px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--quiet)}
+.hideTokens .answerCount,.hideActions .actions .ib{display:none}
+#app.hideActions:not(.hideTokens) .actions:has(.answerCount){display:flex;min-height:32px}
+.statFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.statFilters label{position:relative;display:flex;align-items:center}
+.statFilters select{appearance:none;font:inherit;font-size:14px;color:var(--ink);width:100%;background:rgb(var(--cloud));height:44px;padding:0 34px 0 14px;border:0;border-radius:14px;text-overflow:ellipsis}
+.statFilters .icon{position:absolute;right:12px;pointer-events:none;color:var(--quiet)}
+#mediaPanel{margin:20px 0}
+.modeHead{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.modeHead strong{font-size:14px;font-weight:500}
+.modeHead small{font-size:12px;color:var(--quiet)}
+#mediaPanel .levelChoices{margin:9px 0 0}
+#mediaPanel .levelChoices:empty{display:none}
+#mediaPanel .levelChoices button{width:auto;min-width:42px;padding-inline:10px}
+#mediaPanel .levelChoices:has(button){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#mediaPanel .levelChoices button:lang(en){padding-inline:1px;font-size:13px}
+#cacheConfirm{margin:auto;width:min(320px,86%);border:0;color:var(--ink);border-radius:22px;background:rgb(var(--cloud)/.94);padding:21px 0 0;backdrop-filter:blur(24px);text-align:center}
+#cacheConfirm::backdrop{background:#05061155}
+#cacheConfirm h2{font-size:17px}
+#cacheConfirm p{font-size:14px;line-height:1.55;margin:8px 20px 19px;color:var(--quiet)}
+#cacheConfirm div{display:flex;border-top:1px solid var(--line)}
+#cacheConfirm button{flex:1;min-height:50px;color:var(--blue);font-size:16px}
+#cacheConfirm button+button{font-weight:550;border-left:1px solid var(--line)}
+.cacheSpinner{width:17px;height:17px;display:block;border:2px solid var(--line);border-top-color:var(--quiet);border-radius:50%;animation:clearSpin .7s linear infinite}
+@keyframes clearSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#notesPanel,.notesShade{animation:none}}

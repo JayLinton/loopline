@@ -32,6 +32,9 @@ function validateBackup(s){
   check(text(p.label)&&text(p.endpoint)&&['openai','anthropic','gemini'].includes(p.protocol||'openai'))
   check(list(p.models)&&p.models.every(text)&&list(p.available)&&list(p.selected))
   check([...p.available,...p.selected].every(k=>Number.isInteger(k)&&text(p.models[k])))
+  for(const map of [p.media,p.customMedia])if(map!==undefined)check(map&&typeof map==='object'&&!list(map)&&Object.entries(map).every(([k,v])=>
+   /^\d+$/.test(k)&&text(p.models[k])&&v&&typeof v==='object'&&!list(v)&&Object.entries(v).every(([kind,values])=>
+    ['input','output'].includes(kind)&&list(values)&&values.every(x=>text(x)&&Object.hasOwn(mediaNames,x)))))
   for(const map of [p.efforts,p.customEfforts])if(map!==undefined)check(map&&typeof map==='object'&&!list(map)&&Object.entries(map).every(([k,v])=>
    /^\d+$/.test(k)&&text(p.models[k])&&list(v)&&new Set(v).size===v.length&&v.every(x=>text(x)&&Object.hasOwn(levels,x))))
   for(const names of [p.aliases,p.names])if(names!==undefined)
@@ -43,8 +46,12 @@ function validateBackup(s){
  check(list(s.levels)&&s.levels.every(pair=>list(pair)&&model(pair[0])&&Object.keys(levels).includes(pair[1])))
  const seen=new Set()
  check(s.retention===undefined||Number.isInteger(s.retention)&&s.retention>=1&&s.retention<=365)
- check(s.activity===undefined||s.activity&&typeof s.activity==='object'&&!list(s.activity)&&Object.entries(s.activity).every(([k,v])=>
-  /^\d{4}-\d\d-\d\d$/.test(k)&&list(v)&&v.length===4&&v.every(n=>Number.isSafeInteger(n)&&n>=0)))
+ const validStats=stats=>stats&&typeof stats==='object'&&!list(stats)&&Object.entries(stats).every(([k,v])=>
+  /^\d{4}-\d\d-\d\d$/.test(k)&&list(v)&&v.length===4&&v.every(n=>Number.isSafeInteger(n)&&n>=0))
+ check(s.activity===undefined||validStats(s.activity))
+ check(s.perModel===undefined||s.perModel&&typeof s.perModel==='object'&&!list(s.perModel)&&Object.entries(s.perModel).every(([id,stats])=>model(id)&&validStats(stats)))
+ check(s.folded===undefined||list(s.folded)&&s.folded.every(k=>['pinned','today','yesterday','week','older'].includes(k)))
+ check(s.showTokens===undefined||typeof s.showTokens==='boolean')
  check(s.trash===undefined||list(s.trash)&&s.trash.every(c=>Number.isSafeInteger(c.deletedAt)&&c.deletedAt>0))
  for(const c of [...s.chats,...(s.trash||[])]){
   check(Number.isSafeInteger(c.id)&&c.id>0&&c.id<=s.uid&&!seen.has(c.id)&&list(c.messages))
@@ -55,6 +62,7 @@ function validateBackup(s){
   check(text(c.title)&&text(c.draft)&&pic(c.pic)&&(c.model===''||model(c.model)))
   for(const m of c.messages){
    if(m.alternatives!==undefined)check(m.role==='ai'&&list(m.alternatives)&&Number.isInteger(m.version)&&m.version>=0&&m.version<=m.alternatives.length&&m.alternatives.every(v=>v.role==='ai'&&model(v.model)&&text(v.text)&&(!v.reason||text(v.reason))&&!v.alternatives))
+   for(const v of [m,...(m.alternatives||[])])check(v.outputTokens===undefined||Number.isSafeInteger(v.outputTokens)&&v.outputTokens>=0)
    check((m.role==='me'||m.role==='ai'&&model(m.model))&&text(m.text)&&pic(m.pic)&&(!m.reason||text(m.reason)))
   }
  }

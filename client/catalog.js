@@ -64,6 +64,37 @@ function automaticName(p,k){
 }
 const displayName=(p,k)=>p.aliases?.[k]||automaticName(p,k)
 const searchable=(p,k)=>[p.models[k],displayName(p,k),automaticName(p,k)].join(' ')
+const mediaNames={text:'文本',image:'图像',audio:'音频',video:'视频',document:'文档','3d':'3D',embedding:'向量',score:'评分'}
+function reportedMedia(m){
+ const result={}
+ for(const kind of ['input','output']){
+  const key=kind+'_modalities'
+  const values=m.modalities?.[kind]??m[key]??m.architecture?.[key]??m.capabilities?.[key]??m.capabilities?.modalities?.[kind]
+  if(!Array.isArray(values))continue
+  const modes=values.map(x=>String(x).toLowerCase()).map(x=>x==='pdf'?'document':x)
+  const supported=Object.keys(mediaNames).filter(k=>modes.includes(k))
+  if(supported.length)result[kind]=supported
+ }
+ return result
+}
+function mediaInfo(frame,kind){
+ const {draft:d,id:k,media}=frame
+ if(media?.[kind])return [media[kind],tr('自定义')]
+ if(d.media[k]?.[kind])return [d.media[k][kind],tr('服务商')]
+ const id=d.models[k].trim().toLowerCase()
+ const match=mediaDirectory.get(id)?.[kind]??mediaDirectory.get(id.split('/').pop())?.[kind]
+ return match?[match,'modelinfo.dev']:[[],tr(directoryPending?'查询中…':'未知')]
+}
+function mediaEditor(frame){
+ const content=['input','output'].map(kind=>{
+  const [values,source]=mediaInfo(frame,kind)
+  const choices=frame.media?Object.keys(mediaNames).filter(k=>kind==='output'||!['score','embedding'].includes(k)):values
+  return '<div class="modeHead"><strong>'+tr(kind==='input'?'输入':'输出')+'</strong><small>'+source+'</small></div><div class="levelChoices">'+
+   choices.map(k=>frame.media?'<button data-do="medium:'+kind+':'+k+'" aria-pressed="'+values.includes(k)+'">'+tr(mediaNames[k])+'</button>':'<span>'+tr(mediaNames[k])+'</span>').join('')+'</div>'
+ }).join('')
+ return group('<div class="levelEditor">'+segment('mediaMode',[['detected',tr('自动识别')],['manual',tr('自定义')]],frame.media?'manual':'detected')+content+'</div>',tr('模型能力'))
+}
+function refreshMedia(frame){$('mediaPanel').innerHTML=mediaEditor(frame)}
 function levelEditor(frame){
  const {draft:d,id:k,custom}=frame
  const {steps,source}=effortInfo(d,k,custom)
@@ -84,6 +115,7 @@ function modelDetails(frame){
  return `<div class="modelIdentity">${modelLogo(d.models[k],38)}<h2>${safe(displayName(d,k))}</h2></div>`+
  group(`<label class="field block"><span>${tr('显示名称')}</span><input id="alias" maxlength="128" value="${safe(displayName(d,k))}" placeholder="${safe(automaticName(d,k))}"></label>`+
  line('resetName','undo-2',tr('恢复自动名称'),'','','link'))+
+ '<div id="mediaPanel">'+mediaEditor(frame)+'</div>'+
  '<div id="levelPanel">'+levelEditor(frame)+'</div>'+
  group(`<button class="row" data-do="copyId"><span class="name">${tr('模型 ID')}<small>${safe(d.models[k])}</small></span>${svg('copy',17)}</button>`+
  `<div class="row"><span>${tr('服务商')}</span><span class="value">${safe(d.label)}</span></div><div class="row"><span>${tr('接口协议')}</span><span class="value">${protocols[d.protocol].name}</span></div>`)
@@ -132,7 +164,7 @@ function chooseProtocol(key){
 function newDraft(id){
  const p=providers[id]
  return {id,protocol:p?.protocol||'openai',label:p?.label||'',endpoint:p?.endpoint||'',token:'',
-  limits:{...p?.limits},customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
+  media:{...p?.media},customMedia:{...p?.customMedia},limits:{...p?.limits},customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
 }
 function draftSummary(d){
  const preview=ordered(d.selected).map(k=>`<button class="picked row" data-do="detail:${k}">${modelLogo(d.models[k],20)}<span class="name">${safe(displayName(d,k))}</span>${next()}</button>`).join('')
@@ -220,6 +252,7 @@ async function fetchModels(d,probe=false){
    const entry=catalog.get(d.models[k]),name=entry.name
    const limit=Number(entry.inputTokenLimit??entry.context_length??entry.context_window??entry.max_input_tokens)
    if(Number.isSafeInteger(limit)&&limit>=512)d.limits[k]=limit
+   d.media[k]=reportedMedia(entry)
    const steps=reportedEfforts(entry)
    if(steps)d.efforts[k]=steps
    else delete d.efforts[k]
@@ -307,7 +340,7 @@ function commitProvider(index,p,change,reset=false){
 function saveProvider(d){
  if(!connectionReady(d)||d.busy||!d.loaded||!d.selected.size)return
  const url=baseUrl(d.endpoint),i=d.id==='add'?providers.length:+d.id
- const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,limits:d.limits,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
+ const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,media:d.media,customMedia:d.customMedia,limits:d.limits,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
  const change=d.token?{id:String(i),url,token:d.token}:null
  if(commitProvider(i,p,change,providers[i]?.endpoint!==url||(providers[i]?.protocol||'openai')!==d.protocol))notify(tr('已保存 ')+p.selected.size+tr(' 个模型'))
 }

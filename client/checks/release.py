@@ -26,7 +26,7 @@ try:
     assert js('reportedEfforts({reasoning_efforts:["none","low","medium","high","xhigh"]})')==['off','low','medium','high','xhigh']
     assert js('reportedEfforts({thinking:false})')==[]
     assert js('reportedEfforts({capabilities:{effort:{high:{supported:true}},thinking:{types:{disabled:{supported:true},adaptive:{supported:true}}}}})')==['off','high']
-    assert js('newerVersion("v0.17.0") && newerVersion("0.16.1") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
+    assert js('newerVersion("v0.18.0") && newerVersion("0.17.1") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
     click('sidebar')
     shot('drawer11')
     page('settings')
@@ -43,8 +43,8 @@ try:
     assert js('stack.at(-1).name==="about"')
     wait('!checking')
     print('Live release check',js('latest.version || "offline"'))
-    js('releaseResult(releaseId,JSON.stringify({version:"0.17.0",body:"- Sample note"}))')
-    assert js('sheet.innerText.includes("发现新版本") && sheet.innerText.includes("0.17.0")')
+    js('releaseResult(releaseId,JSON.stringify({version:"0.18.0",date:"2027-01-03T00:00:00Z",body:"- Sample note"}))')
+    assert js('sheet.innerText.includes("发现新版本") && sheet.innerText.includes("0.18.0")')
     shot('available16')
     click('changes')
     assert js('$("notesList").innerText.includes("Sample note")')
@@ -57,7 +57,8 @@ try:
     js('releaseResult(releaseId,JSON.stringify({version:appVersion}))')
     assert js('sheet.innerText.includes("已是最新版本")')
     click('changes')
-    shot('notes16')
+    assert js('$("notesList").querySelector("time").dateTime===bundledNotes.date')
+    shot('notes17')
     external('allNotes','/releases')
     click('hideNotes')
     print("PASS capability parsing, about, release UI and version comparison")
