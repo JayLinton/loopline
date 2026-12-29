@@ -19,6 +19,8 @@
 /* Feather the moving conversation under the two control areas. */
 #bar::before,footer::before,#bar::after,footer::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
 #bar::before,footer::before{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#main.flatBackdrop :is(#bar,footer)::before,#main.flatBackdrop :is(#bar button,#composer,#jump){backdrop-filter:none;-webkit-backdrop-filter:none}
+#main.flatBackdrop :is(#bar,footer)::before,#main.flatBackdrop :is(#bar,footer)::after{display:none}
 #bar::before{bottom:-13px;mask-image:linear-gradient(#000 47%,#000d 60%,transparent 94%)}
 #bar::after{background:linear-gradient(rgb(var(--veil)/.97),rgb(var(--veil)/.57) 61%,transparent)}
 footer::before{top:-13px;mask-image:linear-gradient(transparent,#0006 28%,#000)}
@@ -168,7 +170,9 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
  #app{--travel:min(83vw,344px);background:var(--fog)}
  #app #side{width:var(--travel);background:var(--fog);transform:translate3d(-22%,0,0);z-index:0;backdrop-filter:none}
  #app.drawer #side{transform:translate3d(0,0,0)}
- #app #main{z-index:1;overflow:hidden;isolation:isolate;transform:translate3d(0,0,0);box-shadow:-5px 0 22px #10162712}
+ #app:not(.drawer,.dragging,.closing) #side{visibility:hidden}
+ #app #main{z-index:1;overflow:hidden;isolation:isolate;transform:translate3d(0,0,0)}
+ #app:is(.drawer,.dragging,.closing) #main{box-shadow:-5px 0 22px #10162712}
  #app #veil{left:0;opacity:0;transform:translate3d(0,0,0);border-radius:26px 0 0 26px;backdrop-filter:none;background:rgb(var(--veil)/.58)}
  #app.drawer #main,#app.drawer #veil{transform:translate3d(var(--travel),0,0)}
  #app.drawer #veil{opacity:1}
@@ -354,8 +358,8 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 .modelField[aria-expanded=true] .icon{transform:rotate(180deg)}
 .modelField[aria-expanded=true] .summary{color:var(--accent)}
 #sheet.detail .group+.group{margin-top:20px}
-.provider .segment{display:grid;grid-template-columns:1fr 1fr;gap:2px}
-.provider .segment button{font-size:clamp(12px,3.55vw,14px)}
+.provider .segment{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:2px}
+.provider .segment button{font-size:13px}
 
 .modelIdentity{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 26px}
 .modelIdentity h2{font-size:20px;overflow-wrap:anywhere;max-width:100%;text-align:center}

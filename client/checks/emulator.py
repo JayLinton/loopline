@@ -179,6 +179,10 @@ def run():
     assert js('$("model").querySelector("[data-brand]").dataset.brand')=='deepseek'
     click('models')
     assert js('$("choices-0").hidden && !$("choices-1").hidden')
+    click('family:1')
+    assert js('$("choices-1").hidden && $("provider-1").ariaExpanded==="false"')
+    click('family:1')
+    assert js('!$("choices-1").hidden && $("provider-1").ariaExpanded==="true"')
     click('family:0')
     assert js('!$("choices-0").hidden && !$("choices-1").hidden')
     click('family:0')

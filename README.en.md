@@ -45,8 +45,10 @@ Curious how another model would answer the same question? Long-press a message, 
 ## Get started
 
 1. Download the APK from [Releases](https://github.com/JayLinton/loopline/releases/latest). You need Android 9 or later. Keep Android System WebView up to date.
-2. Add a provider. Choose from 18 alphabetically sorted presets, including Xiaomi MiMo and MiniMax, or enter a custom endpoint. Loopline supports OpenAI-compatible Chat Completions, OpenAI Responses, Anthropic Messages and the native Gemini API.
+2. Add a provider. Pick one of 18 presets or enter a custom endpoint. Choose OpenAI, Anthropic or Gemini. Under OpenAI, enable **Responses API** to use `/responses` for regular chats too.
 3. Enter your API key, fetch models, select the ones you want and save the provider. Your provider bills usage to your account.
+
+Under **Settings → Chat preferences → Open on launch**, choose the welcome screen or your last chat (default). Tap any provider name in the model picker to collapse its group, including the selected model’s group.
 
 ## Reasoning levels
 

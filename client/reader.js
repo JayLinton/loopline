@@ -1,16 +1,42 @@
 const md=window.markdownit({html:false,breaks:true})
+const loadingReaders=new Set()
+function loadReader(name){
+ if(loadingReaders.has(name))return
+ loadingReaders.add(name)
+ const script=document.createElement('script')
+ script.src=name+'.js'
+ script.onerror=()=>loadingReaders.delete(name)
+ script.onload=()=>{
+  const pinned=followingLatest&&bottomGap()<4
+  for(const el of document.querySelectorAll('[data-reader="'+name+'"]')){
+   const source=el.textContent
+   el.removeAttribute('data-reader')
+   if(name==='highlight')el.innerHTML=highlightCode(source,el.dataset.lang)
+   else el.outerHTML=formulaHtml(source.slice(el.dataset.markup.length,-el.dataset.markup.length),el.dataset.markup)
+  }
+  if(pinned)toBottom()
+ }
+ document.head.append(script)
+}
+function highlightCode(source,lang){
+ if(window.hljs?.getLanguage(lang)){
+  try{return hljs.highlight(source,{language:lang,ignoreIllegals:true}).value}catch{}
+ }
+ return safe(source)
+}
 md.renderer.rules.table_open=()=>'<div class="gridbox"><div class="readbar"><span>'+tr('表格')+'</span>'+button('copyGrid','copy',tr('复制表格'),16)+button('csv','download',tr('导出 CSV'),17)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><div class="table-scroll"><table>'
 md.renderer.rules.table_close=()=>'</table></div></div>'
 md.renderer.rules.image=(tokens,k)=>safe(tokens[k].content||tr('图片'))
 md.renderer.rules.fence=(tokens,k)=>{
  const token=tokens[k]
  const lang=token.info.trim().split(/\s/)[0].toLowerCase()
- let code=safe(token.content)
- if(lang&&token.content.length<80000&&hljs.getLanguage(lang)){
-  try{code=hljs.highlight(token.content,{language:lang,ignoreIllegals:true}).value}catch{}
- }
+ const color=lang&&token.content.length<80000
+ const pending=color&&!window.hljs
+ if(pending)loadReader('highlight')
+ const code=color?highlightCode(token.content,lang):safe(token.content)
+ const attrs=pending?' data-reader="highlight" data-lang="'+safe(lang)+'"':''
  return '<div class="snippet wrap"><div class="readbar"><span>'+safe(lang||tr('代码'))+'</span>'+
-  button('wrap','corner-down-left',tr('自动换行'),16,'','aria-pressed="true"')+button('copyCode','copy',tr('复制代码'),16)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><pre><code>'+code+'</code></pre></div>'
+  button('wrap','corner-down-left',tr('自动换行'),16,'','aria-pressed="true"')+button('copyCode','copy',tr('复制代码'),16)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><pre><code'+attrs+'>'+code+'</code></pre></div>'
 }
 // Parse math before Markdown consumes escapes or emphasis, leaving code spans alone.
 const delimiters=[['$$','$$'],['\\[','\\]'],['\\(','\\)'],['$','$']]
@@ -33,12 +59,17 @@ md.inline.ruler.before('escape','math',(state,silent)=>{
  state.pos=end+close.length
  return true
 })
-md.renderer.rules.formula=(tokens,i)=>{
- const {content,markup}=tokens[i]
+md.renderer.rules.formula=(tokens,i)=>formulaHtml(tokens[i].content,tokens[i].markup)
+function formulaHtml(content,markup){
+ const raw=safe(markup+content+delimiters.find(d=>d[0]===markup)[1])
+ if(content.length<8192&&!window.katex){
+  loadReader('math')
+  return '<span data-reader="math" data-markup="'+safe(markup)+'">'+raw+'</span>'
+ }
  try{
   if(content.length<8192)return katex.renderToString(content,{displayMode:markup==='$$'||markup==='\\[',trust:false,maxExpand:500,maxSize:12,strict:'ignore'})
  }catch{}
- return safe(markup+content+delimiters.find(d=>d[0]===markup)[1])
+ return raw
 }
 function tableText(table,csv){
  const cell=v=>{

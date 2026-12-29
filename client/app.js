@@ -160,6 +160,7 @@ const toBottom=(smooth=false)=>scrollArea.scrollTo({top:scrollArea.scrollHeight,
 function scrolling(){
  if(app.classList.contains('keyboardMoving'))return
  const gap=bottomGap()
+ $('main').classList.toggle('flatBackdrop',scrollArea.scrollHeight<=scrollArea.clientHeight+1)
  if(scrollArea.clientHeight===readingHeight)followingLatest=gap<4
  $('jump').hidden=gap<4
  $('bar').classList.toggle('scrolled',scrollArea.scrollTop>8)
@@ -220,12 +221,12 @@ function renderList(){
  }
  $('chats').innerHTML=list||'<p class="hint">'+(q?tr('没有匹配的对话'):tr('还没有对话'))+'</p>'
 }
-function renderSide(){
+function renderSide(withList=true){
  $('brand').innerHTML=monogram
  $('fold').innerHTML=button('sidebar','panel-left',tr('收起侧栏'),20)
  $('sideTools').innerHTML=`<label class="search">${svg('search',17)}<input type="search" id="find" placeholder="${tr('搜索对话')}" aria-label="${tr('搜索对话')}"></label><button class="sideaction" data-do="new">${svg('square-pen',19)}${tr('新建对话')}</button><button class="sideaction" data-do="saved">${svg('bookmark',19)}${tr('收藏')}</button>`
  $('find').oninput=renderList
- renderList()
+ if(withList)renderList()
  sideFooter()
 }
 function sideFooter(){

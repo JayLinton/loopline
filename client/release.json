@@ -1,16 +1,16 @@
 {
-  "version": "0.22.1",
+  "version": "0.22.2",
   "date": "2026-12-29",
   "zh": [
-    "新增 · 服务商可直接选择 OpenAI Responses，关闭联网后仍使用 Responses 进行多轮对话。",
-    "优化 · 模型输入、输出和思考档位可在下拉菜单中多选，点重置即可恢复自动识别。",
-    "优化 · 联网搜索开关只保留在输入框的「＋」菜单中。",
-    "修复 · 冷启动时并行读取本地数据和初始化 WebView，并在首屏完成绘制后淡出双环标志，避免白屏或遮罩残留。"
+    "新增 · 在对话偏好中选择启动时打开欢迎页或上次对话。",
+    "优化 · 启动时并行加载页面和本地数据，按需加载代码高亮和公式渲染资源。",
+    "优化 · 模型菜单允许手动收起当前模型所在的分组。",
+    "优化 · Responses API 改为 OpenAI 下的开关，已有配置自动保留。"
   ],
   "en": [
-    "Added · Select OpenAI Responses for a provider to use it for multi-turn chats even with web search off.",
-    "Changed · Choose input types, output types and reasoning levels in multi-select menus. Tap Reset to restore detected values.",
-    "Changed · The web search switch now lives only in the + menu.",
-    "Fixed · Cold starts load local data alongside WebView initialization and fade out the Loopline mark after the first screen is painted, preventing a blank screen or lingering overlay."
+    "Added · Choose the welcome screen or your last chat on launch in Chat preferences.",
+    "Changed · Load the interface and local data in parallel. Syntax highlighting and math rendering now load on demand.",
+    "Changed · You can collapse the group containing the selected model.",
+    "Changed · Responses API is now a switch under OpenAI. Existing settings carry over automatically."
   ]
 }

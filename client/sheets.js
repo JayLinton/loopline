@@ -101,7 +101,8 @@ function settings(){
  group(line('about','info',tr('关于 Loopline'),appVersion))
 }
 function preferences(){
- return group(toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+
+ return group('<div class="inset">'+segment('startup',[['welcome',tr('欢迎页')],['last',tr('上次对话')]],startup)+'</div>',tr('启动时打开'))+
+ group(toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+
   toggle('background','radio',tr('后台生成'),background),tr('发送与生成'))+
  group(toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+
   toggle('tokens','chart-column',tr('显示回复 Token 数'),showTokens),tr('回复显示'))+

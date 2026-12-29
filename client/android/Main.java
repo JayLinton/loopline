@@ -51,8 +51,7 @@ public final class Main extends Activity {
             runOnUiThread(()->{
                 if(isDestroyed()||isFinishing()||launchFailed){opened.close();return;}
                 vault=opened;
-                web.addJavascriptInterface(new Bridge(),"Mori");
-                web.loadUrl(ORIGIN);
+                web.evaluateJavascript("window.startLoopline && window.startLoopline()",null);
             });
         }catch(Exception e){runOnUiThread(this::failLaunch);}
     }
@@ -228,10 +227,14 @@ public final class Main extends Activity {
             web.setWebViewClient(new WebViewClient(){
                 @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
-                    // Stream the single bundled page from the APK on WebView's I/O thread.
-                    if(ORIGIN.equals(r.getUrl().toString())&&r.isForMainFrame()&&"GET".equals(r.getMethod())){
-                        try{return new WebResourceResponse("text/html","utf-8",getAssets().open("index.html"));}
-                        catch(IOException e){runOnUiThread(Main.this::failLaunch);}
+                    String url=r.getUrl().toString();
+                    if("GET".equals(r.getMethod()))try{
+                        if(r.isForMainFrame()&&ORIGIN.equals(url))
+                            return new WebResourceResponse("text/html","utf-8",getAssets().open("index.html"));
+                        if(!r.isForMainFrame()&&(url.equals(ORIGIN+"math.js")||url.equals(ORIGIN+"highlight.js")))
+                            return new WebResourceResponse("application/javascript","utf-8",getAssets().open(url.substring(ORIGIN.length())));
+                    }catch(IOException e){
+                        if(r.isForMainFrame())runOnUiThread(Main.this::failLaunch);
                     }
                     return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
                 }
@@ -250,6 +253,8 @@ public final class Main extends Activity {
                     return true;
                 }
             });
+            web.addJavascriptInterface(new Bridge(),"Mori");
+            web.loadUrl(ORIGIN);
             web.postDelayed(()->{if(cover!=null)failLaunch();},30000);
         }catch(Exception e){failLaunch();}
     }
@@ -314,10 +319,12 @@ public final class Main extends Activity {
                         if(isDestroyed()||cover==null)return;
                         View logo=cover;
                         cover=null;
-                        logo.animate().alpha(0).setDuration(125).withEndAction(()->{
-                            if(logo.getParent()!=null)((ViewGroup)logo.getParent()).removeView(logo);
-                            if(!isDestroyed())reportFullyDrawn();
-                        });
+                        if(logo.getParent()!=null)((ViewGroup)logo.getParent()).removeView(logo);
+                        Runnable drawn=()->{if(!isDestroyed())reportFullyDrawn();};
+                        if(android.os.Build.VERSION.SDK_INT>=29&&web.isHardwareAccelerated()){
+                            web.getViewTreeObserver().registerFrameCommitCallback(drawn);
+                            web.invalidate();
+                        }else web.postOnAnimation(()->web.postOnAnimation(drawn));
                     }
                 });
             });
@@ -423,6 +430,7 @@ public final class Main extends Activity {
         @JavascriptInterface public boolean saveDraft(long chat,String text){
             try{return vault.draft(chat,text);}catch(Exception e){return false;}
         }
+        @JavascriptInterface public boolean hasVault(){return vault!=null;}
         @JavascriptInterface public String load(){return vault.load();}
         @JavascriptInterface public boolean save(String state,String change){
             try{vault.write(state,change);return true;}catch(Exception e){return false;}

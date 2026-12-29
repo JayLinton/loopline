@@ -1,12 +1,12 @@
-# Loopline Android 0.22.1
+# Loopline Android 0.22.2
 
-安装 [Loopline-0.22.1.apk](https://github.com/JayLinton/loopline/releases/download/v0.22.1/Loopline-0.22.1.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.22.2.apk](https://github.com/JayLinton/loopline/releases/download/v0.22.2/Loopline-0.22.2.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
 ## 首次使用
 
-1. 点击「添加服务商」，从 18 个官方预设中选择，自动填入名称、地址和协议。服务商图标仅在官方预设列表显示。也可手动选择 OpenAI Chat Completions、OpenAI Responses、Anthropic 或 Gemini。填写 HTTPS 地址和 API Key。
+1. 点击「添加服务商」，从 18 个官方预设中选择，或手动选择 OpenAI、Anthropic 或 Gemini。填写 HTTPS 地址和 API Key。选择 OpenAI 时，打开「Responses API」可让普通对话也走 /responses。
 2. 点击「获取模型」，点模型名称进入详情，可复制原始 ID 或修改自动生成的显示名称。点右侧圆圈勾选需要的模型，再点「确认选择」和「保存」。模型别名跟随服务商保存，搜索同时匹配别名与原始 ID，发送请求始终使用原始 ID。重复添加服务商时请使用不同名称。
 3. 顶部显示模型名。点击可按服务商切换模型。默认只展开当前服务商，点击其他分组标题可展开，搜索时自动展开所有匹配分组。底部可管理服务商。输入框下方点开思考强度，滑杆按可用强度显示，右上角显示当前英文档位，每家服务商的每个模型独立记忆。
 4. 在「设置 → 默认模型」中选择新对话使用的模型。聊天顶部切换模型只影响当前对话。删除默认模型所属的服务商后，应用会返回服务商列表，并选用其余可用模型中的第一个。若无可用模型，默认模型显示「未选择」。
@@ -44,7 +44,7 @@
 
 ## 开发
 
-每次更新都在 android/AndroidManifest.xml 提升 versionName 和 versionCode。版本格式为 MAJOR.MINOR.PATCH，不兼容改动升主版本，兼容新功能升次版本，兼容修复升修订号。构建脚本按清单生成安装包名称和关于页版本号。
+每次更新都在 android/AndroidManifest.xml 提升 versionName 和 versionCode。版本格式为 MAJOR.MINOR.PATCH，不兼容大改升主版本，较大功能迭代升次版本，小特性、增强、UI 微调及修复升修订号。构建脚本按清单生成安装包名称和关于页版本号。
 
 运行模拟器接口回归后可单独运行 `python checks/catalog.py` 测试预设、详情、别名、滑杆与语言，或运行 python checks/features.py 测试分支、测试连接、后台和备份。重新运行接口回归后，依次运行 `python checks/motion.py` 与 `python checks/protocols.py` 检查连续手势、键盘和原生协议。动画回调间隔仅用于同一环境下的对比。
 
@@ -56,7 +56,7 @@
 
 运行 `python checks/emulator.py` 后可执行 `python checks/reading.py`，验证阅读、上下文、回答版本、搜索和无密钥恢复。此测试会停用测试包内的服务商。
 
-运行 `python checks/directory.py` 验证目录数据与多选菜单，添加 `--live` 使用在线数据。运行 `python checks/responses.py` 验证 Responses 原生路由与流式事件。
+运行 `python checks/directory.py` 验证目录数据与多选菜单，添加 `--live` 使用在线数据。依次运行 `python checks/responses.py` 和 `python checks/startup.py` 验证 Responses、启动偏好、旧配置迁移和按需渲染。
 
 在 `catalog.py` 之后运行 `python checks/release.py`，通过 Android 36 模拟器的窗口跳转日志核对关于页外链。最后运行 `python checks/remove_last.py`，删除测试包内最后一个服务商并检查历史记录。
 

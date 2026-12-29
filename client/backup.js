@@ -27,7 +27,9 @@ function validateBackup(s){
  check(['auto','dark','light'].includes(s.theme)&&[15,16,18,20].includes(s.font))
  check(typeof s.showTools==='boolean'&&typeof s.enterSend==='boolean')
  check(s.language===undefined||['auto','zh-CN','en'].includes(s.language))
+ check(s.startup===undefined||['welcome','last'].includes(s.startup))
  for(const p of s.providers){
+  check(p.responses===undefined||typeof p.responses==='boolean')
   check(p.iconChoice===undefined||p.iconChoice==='auto'||p.iconChoice==='none'||text(p.iconChoice)&&Object.hasOwn(brands,p.iconChoice))
   check(text(p.label)&&text(p.endpoint)&&['openai','responses','anthropic','gemini'].includes(p.protocol||'openai'))
   check(list(p.models)&&p.models.every(text)&&list(p.available)&&list(p.selected))

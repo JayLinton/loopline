@@ -64,7 +64,7 @@ def future(p, r, n):
 
 [查看资料](https://example.org/)"""
     js('active.messages=active.messages.slice(0,2);active.messages[0].text="怎么计算复利？";active.messages[1].text='+json.dumps(content)+';renderThread();scrollArea.scrollTop=0')
-    assert js('document.querySelectorAll(".katex").length===3 && !!document.querySelector(".hljs-keyword")')
+    wait('document.querySelectorAll(".katex").length===3 && !!document.querySelector(".hljs-keyword")')
     shot('reader15')
     click('wrap')
     assert js('!document.querySelector(".snippet.wrap")')

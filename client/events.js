@@ -91,9 +91,7 @@ function handle(action){
  case 'new':createChat();break
  case 'family':{
   const choices=$('choices-'+id)
-  const selected=choices.querySelector('[aria-pressed="true"]')
   const opening=choices.hidden
-  if(!opening&&selected)break
   if(opening&&!$('filter').value.trim()){
    for(const header of sheet.querySelectorAll('.family [aria-expanded="true"]')){
     const panel=$(header.getAttribute('aria-controls'))
@@ -211,6 +209,19 @@ function handle(action){
   if(!name||name===automaticName(draft,id))delete draft.aliases[id]
   else draft.aliases[id]=name
   back();break
+ }
+ case 'startup':{
+  const previous=startup
+  startup=id
+  if(!persist())startup=previous
+  for(const option of sheet.querySelectorAll('[data-do^="startup:"]'))option.setAttribute('aria-pressed',String(option.dataset.do==='startup:'+startup))
+  break
+ }
+ case 'responses':{
+  const d=stack.at(-1).draft
+  d.responses=!d.responses
+  sheet.querySelector('[data-do="responses"]').setAttribute('aria-checked',String(d.responses))
+  break
  }
  case 'protocol':chooseProtocol(id);break
  case 'probe':fetchModels(stack.at(-1).draft,true);break
@@ -531,7 +542,7 @@ app.addEventListener('click',e=>{
   if(!b?.matches('[data-do^="saveName:"],[data-do="resetFields"]'))return
  }
  if(b&&readingAction(b))return
- if(b&&stack[0]?.name==='settings'&&haptics&&/^(sharing|toggle|look|language|font|pick|protocol):/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
+ if(b&&stack[0]?.name==='settings'&&haptics&&/^(responses$|(startup|sharing|toggle|look|language|font|pick|protocol):)/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
  if(b&&/^(message|options):/.test(b.dataset.do))return e.detail?longMenu(b,e.clientX,e.clientY):longMenu(b)
  const link=e.target.closest('.prose a')
  if(link){e.preventDefault();return linkMenu(link)}
@@ -593,6 +604,19 @@ function applyLanguage(){
  $('jump').innerHTML=button('bottom','arrow-down',tr('回到最新消息'),19)
  $('plus').innerHTML=button('attach','plus',tr('添加附件'),23)
 }
-dockObserver.observe(document.querySelector('footer'))
-restore();applyLanguage();applyLook();renderSide();sidebar(!mobile.matches);choose(active)
-requestAnimationFrame(()=>Mori.ready())
+// Either the page or the encrypted store can finish first.
+window.startLoopline=()=>{
+ if(!Mori.hasVault())return
+ delete window.startLoopline
+ restore()
+ applyLanguage()
+ applyLook()
+ renderSide(false)
+ sidebar(!mobile.matches)
+ if(startup==='welcome')createChat()
+ else choose(active)
+ dockObserver.observe(document.querySelector('footer'))
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
+ requestAnimationFrame(()=>Mori.ready())
+}
+window.startLoopline()

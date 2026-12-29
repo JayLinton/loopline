@@ -188,7 +188,7 @@ final class Api {
             JSONObject req=new JSONObject(raw);
             boolean chat=req.has("body");
             String protocol=req.optString("protocol","openai");
-            responses="responses".equals(protocol)||("openai".equals(protocol)&&req.optBoolean("responses"));
+            responses="openai".equals(protocol)&&req.optBoolean("responses");
             anthropic="anthropic".equals(protocol);
             gemini="gemini".equals(protocol);
             if(!anthropic&&!gemini&&!responses&&!"openai".equals(protocol)){fail("不支持此接口协议");return;}
@@ -243,7 +243,7 @@ final class Api {
                     if(chat&&responses&&req.getJSONObject("body").has("tools")&&(status==404||status==405||status==501||
                         (!req.optBoolean("files")&&(status==400||status==422))))
                         hint="当前接口可能不支持 Responses 联网，请关闭联网搜索后重试";
-                    if(chat&&"responses".equals(protocol)&&(status==404||status==405||status==501))
+                    if(chat&&responses&&!req.getJSONObject("body").has("tools")&&(status==404||status==405||status==501))
                         hint="请检查 API 地址，并确认服务商支持 /responses";
                     fail(hint+" ("+status+")");
                     return;

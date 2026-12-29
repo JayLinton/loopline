@@ -172,8 +172,7 @@ function providersList(){
  return group(providers.map((p,i)=>p.removed?'':`<button class="row" data-do="provider:${i}"><span class="name">${safe(p.label)}</span><span class="value">${p.missingKey?tr('需填写密钥'):p.off?tr('未启用'):p.selected.size+tr(' 个模型')}</span>${next()}</button>`).join(''))+group(line('provider:add','plus',tr('添加服务商'),'','','link'))+presetList()
 }
 const protocols={
- openai:{name:'OpenAI Chat',url:'https://api.openai.com/v1'},
- responses:{name:'OpenAI Responses',url:'https://api.openai.com/v1'},
+ openai:{name:'OpenAI',url:'https://api.openai.com/v1'},
  anthropic:{name:'Anthropic',url:'https://api.anthropic.com/v1'},
  gemini:{name:'Gemini',url:'https://generativelanguage.googleapis.com/v1beta'}
 }
@@ -195,7 +194,7 @@ function chooseProtocol(key){
 }
 function newDraft(id){
  const p=providers[id]
- return {id,protocol:p?.protocol||'openai',label:p?.label||'',endpoint:p?.endpoint||'',token:'',
+ return {id,protocol:p?.protocol||'openai',responses:p?.responses===true,label:p?.label||'',endpoint:p?.endpoint||'',token:'',
   media:{...p?.media},customMedia:{...p?.customMedia},limits:{...p?.limits},customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
 }
 function draftSummary(d){
@@ -205,7 +204,9 @@ function draftSummary(d){
 }
 function providerForm(d){
  const p=providers[d.id]
- return (!p?`<button class="row group presetLink" data-do="presets">${svg('globe',20)}<span class="name">${tr('官方服务商')}</span>${next()}</button>`:'')+'<h3>'+tr('接口协议')+'</h3>'+segment('protocol',Object.entries(protocols).map(([k,v])=>[k,v.name]),d.protocol)+
+ const protocolRow='<div class="row protocolRow"><span>'+tr('接口协议')+'</span>'+segment('protocol',Object.entries(protocols).map(([k,v])=>[k,v.name]),d.protocol)+'</div>'
+ const responses=d.protocol==='openai'?`<button class="row responseOption" role="switch" aria-checked="${d.responses}" data-do="responses"><span class="name">Responses API<small>${tr('普通对话也使用 /responses')}</small></span><span class="switch"></span></button>`:''
+ return (!p?`<button class="row group presetLink" data-do="presets">${svg('globe',20)}<span class="name">${tr('官方服务商')}</span>${next()}</button>`:'')+group(protocolRow+responses)+
  group(`<label class="field block"><span>${tr('名称')}</span><input id="pname" value="${safe(d.label)}" maxlength="32" placeholder="${tr('自定义服务商')}"></label>
  <label class="field block"><span>${tr('API 地址')}</span><input id="endpoint" autocomplete="off" value="${safe(d.endpoint)}" placeholder="${protocols[d.protocol].url}" inputmode="url"></label>
  <label class="field block"><span>API Key</span><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="${p&&!p.missingKey&&p.endpoint===baseUrl(d.endpoint)?tr('已保存，留空沿用'):tr('输入密钥')}"></label>`,tr('连接信息'))+
@@ -372,7 +373,7 @@ function commitProvider(index,p,change,reset=false){
 function saveProvider(d){
  if(!connectionReady(d)||d.busy||!d.loaded||!d.selected.size)return
  const url=baseUrl(d.endpoint),i=d.id==='add'?providers.length:+d.id
- const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,media:d.media,customMedia:d.customMedia,limits:d.limits,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
+ const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,responses:d.protocol==='openai'&&d.responses,media:d.media,customMedia:d.customMedia,limits:d.limits,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
  const change=d.token?{id:String(i),url,token:d.token}:null
  if(commitProvider(i,p,change,providers[i]?.endpoint!==url||(providers[i]?.protocol||'openai')!==d.protocol))notify(tr('已保存 ')+p.selected.size+tr(' 个模型'))
 }

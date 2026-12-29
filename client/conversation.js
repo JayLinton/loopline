@@ -6,10 +6,21 @@ function originFor(id){
  return p?.endpoint?JSON.stringify([id.split('.')[0],p.endpoint,p.protocol||'openai']):''
 }
 function markOrigins(c){
+ function normalize(m){
+  if(typeof m.origin!=='string'||!m.origin.endsWith(',"responses"]'))return
+  try{
+   const [id,endpoint,protocol]=JSON.parse(m.origin)
+   if(protocol==='responses')m.origin=JSON.stringify([id,endpoint,'openai'])
+  }catch{}
+ }
  c.messages.forEach((m,i)=>{
+  normalize(m)
   const next=c.messages[i+1]
   if(m.origin===undefined)m.origin=originFor(m.role==='ai'?m.model:next?.role==='ai'&&!next.alternatives?.length?next.model:'')
-  for(const alt of m.alternatives||[])if(alt.origin===undefined)alt.origin=originFor(alt.model)
+  for(const alt of m.alternatives||[]){
+   normalize(alt)
+   if(alt.origin===undefined)alt.origin=originFor(alt.model)
+  }
  })
 }
 function sharingOptions(){

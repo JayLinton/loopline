@@ -2,6 +2,10 @@ let languageMode='auto'
 const resolveLanguage=()=>languageMode==='auto'?Mori.systemLanguage():languageMode
 let language=resolveLanguage()
 const english={
+ "启动时打开":"Open on launch",
+ "欢迎页":"Welcome screen",
+ "上次对话":"Last chat",
+ "普通对话也使用 /responses":"Use /responses for regular chats too",
  "始终携带":"Always include",
  "每次询问":"Ask every time",
  "自动隔离":"Automatically isolate",

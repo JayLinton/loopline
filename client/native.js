@@ -27,13 +27,13 @@ function dayGroup(when){
  const days=Math.ceil((now-when)/86400000)
  return days<=0?tr('今天'):days===1?tr('昨天'):days<7?tr('过去 7 天'):tr('更早')
 }
-let timer,draftTimer,background=false
+let timer,draftTimer,background=false,startup='last'
 function persist(change=null){
  clearTimeout(timer)
  clearTimeout(draftTimer)
  timer=draftTimer=null
  const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,trash,retention,activity,
-  sharing,showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
+  startup,sharing,showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
  if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
  notify(tr('本地保存失败，请检查存储空间'))
  return false
@@ -65,7 +65,9 @@ function restore(){
  perModel=s.perModel||{}
  haptics=s.haptics!==false
  background=s.background===true
+ startup=s.startup==='welcome'?'welcome':'last'
  for(const p of s.providers){
+  if(p.protocol==='responses'){p.protocol='openai';p.responses=true}
   for(const map of [p.efforts,p.customEfforts]){
    for(const [k,steps] of Object.entries(map||{})){
     if(!steps.includes('auto'))continue
@@ -86,12 +88,13 @@ function restore(){
  retention=s.retention??30
  activity=s.activity||{}
  pruneTrash()
- for(const p of providers)if(!p.off)ensureDirectory(p)
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  for(const p of providers)if(!p.off)ensureDirectory(p)
+ }))
  for(const c of chats)for(const m of c.messages){
   if(m.role==='ai'&&!m.text&&!m.error)m.error=tr('上次生成中断')
  }
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
 window.moriBack=()=>{
  if($('discardConfirm')?.open){$('discardConfirm').close();return true}
  if($('shareConfirm')){$('shareConfirm').close();return true}
@@ -219,7 +222,7 @@ async function stream(index=-1,prompt=null,decision=''){
  if(files.length&&manual&&!manual.includes('document'))return notify(tr('模型详情中已关闭文档输入'))
  if(files.reduce((total,m)=>total+m.file.size,0)>8*1024**2)return notify(tr('上下文文件超过 8 MiB，请缩短上下文'))
  const official=/^https:\/\/api\.openai\.com(?:\/|$)/i.test(p.endpoint)
- const responses=protocol==='responses'||protocol==='openai'&&(web||official&&files.length>0)
+ const responses=protocol==='openai'&&(p.responses===true||web||official&&files.length>0)
  const body=responses?responsesBody(model,history,effort,web):chatBody(protocol,model,history,effort,explicit)
  if(web&&protocol==='gemini')body.tools=[{google_search:{}}]
  if(web&&protocol==='anthropic')body.tools=[{type:'web_search_20250305',name:'web_search',max_uses:5}]

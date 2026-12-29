@@ -45,8 +45,10 @@
 ## 开始聊天
 
 1. 在 [Releases](https://github.com/JayLinton/loopline/releases/latest) 下载并安装 `.apk`。需要 Android 9 或更高版本，建议更新系统 WebView。
-2. 点 **添加服务商**，从按首字母排序的 18 个预设中选择（包括 Xiaomi MiMo 和 MiniMax），或手动填写接口地址。支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini 原生协议。
+2. 点 **添加服务商**，从 18 个官方预设中选择，或手动填写接口地址。支持 OpenAI、Anthropic 和 Gemini。选择 OpenAI 后，开启 **Responses API** 可让普通对话也使用 `/responses`。
 3. 输入自己的 API Key，点 **获取模型**。勾选要使用的模型，确认选择并保存。服务商按你的账户和用量计费。
+
+在 **设置 → 对话偏好 → 启动时打开** 选择欢迎页或上次对话。默认恢复上次对话。点模型菜单中的服务商名称，可以手动收起当前模型所在的分组。
 
 ## 思考档位，按模型来
 
