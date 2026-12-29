@@ -132,13 +132,23 @@ function confirmPurge(id){
  const title=all?tr('清空回收站？'):tr('永久删除？')
  const message=all?(language==='en'?'Permanently delete '+count+(count===1?' item':' items')+' from Trash?':'将永久删除 '+count+' 项。'):
   (language==='en'?'Permanently delete “'+item.title+'”?':'将永久删除「'+item.title+'」。')
+ showDeleteDialog('purge',id,title,message+(language==='en'?' ':'')+tr('此操作无法撤销。'),'cancelPurge','purgeOK',tr('永久删除'),sheet)
+}
+function confirmDiscard(c){
+ if(!c||$('discardConfirm'))return
+ closeAll()
+ const message=language==='en'?'“'+c.title+'” and its attachments and bookmarks will stay in Trash for '+dayText(retention)+'.':
+  '「'+c.title+'」及其附件和收藏将在回收站保留 '+retention+' 天。'
+ showDeleteDialog('discard',c.id,tr('删除这段对话？'),message,'cancelDiscard','deleteOK:'+c.id,tr('删除对话'),app)
+}
+function showDeleteDialog(key,id,title,message,cancel,confirm,label,parent){
  const dialog=document.createElement('dialog')
- dialog.id='purgeConfirm'
+ dialog.id=key+'Confirm'
  dialog.className='confirmBox'
- dialog.setAttribute('aria-labelledby','purgeTitle')
- dialog.setAttribute('aria-describedby','purgeMessage')
- dialog.innerHTML='<h2 id="purgeTitle">'+title+'</h2><p id="purgeMessage">'+safe(message)+(language==='en'?' ':'')+tr('此操作无法撤销。')+'</p>'+
-  '<div><button data-do="cancelPurge" autofocus>'+tr('取消')+'</button><button data-do="purgeOK" class="danger">'+tr('永久删除')+'</button></div>'
+ dialog.setAttribute('aria-labelledby',key+'Title')
+ dialog.setAttribute('aria-describedby',key+'Message')
+ dialog.innerHTML='<h2 id="'+key+'Title">'+safe(title)+'</h2><p id="'+key+'Message">'+safe(message)+'</p>'+
+  '<div><button data-do="'+cancel+'" autofocus>'+tr('取消')+'</button><button data-do="'+confirm+'" class="danger">'+safe(label)+'</button></div>'
  dialog.onclose=()=>dialog.remove()
  dialog.onclick=e=>{
   if(e.target!==dialog)return
@@ -146,7 +156,7 @@ function confirmPurge(id){
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
  }
  dialog.dataset.target=id
- sheet.append(dialog)
+ parent.append(dialog)
  dialog.showModal()
 }
 function purge(){

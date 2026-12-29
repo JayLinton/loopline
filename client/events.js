@@ -240,7 +240,11 @@ function handle(action){
   if(!$('rename').value.trim())return notify(tr('请输入标题'))
   c.title=$('rename').value.trim()
   renderList();closeAll();break
+ case 'delete':confirmDiscard(c);break
+ case 'cancelDiscard':$('discardConfirm').close();break
  case 'deleteOK':
+  if(!$('discardConfirm')?.open||$('discardConfirm').dataset.target!==id)return
+  $('discardConfirm').close()
   discardChat(c)
   break
  case 'trace':{
@@ -532,6 +536,7 @@ input.oninput=()=>{active.draft=input.value;composer();scheduleDraft(active)}
 document.addEventListener('keydown',e=>{
  if(e.isComposing)return
  if($('shareConfirm'))return
+ if($('discardConfirm')?.open)return
  if(e.key==='Escape'){
   if(selectionRoot)return clearSelection()
   if(!overlay.hidden)back()

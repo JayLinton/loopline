@@ -1,6 +1,6 @@
-# Loopline Android 0.20.0
+# Loopline Android 0.20.1
 
-安装 [Loopline-0.20.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.20.0/Loopline-0.20.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.20.1.apk](https://github.com/JayLinton/loopline/releases/download/v0.20.1/Loopline-0.20.1.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 

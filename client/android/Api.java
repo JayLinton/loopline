@@ -39,6 +39,9 @@ final class Api {
     private void citations(JSONArray array) throws JSONException {
         for(int i=0;array!=null&&i<array.length();i++)source(array.optJSONObject(i));
     }
+    private static final class RateLimited extends JSONException {
+        RateLimited(){super("rate_limit_exceeded");}
+    }
     private boolean textReceived;
     private boolean response(JSONObject event,boolean sse) throws JSONException {
         String type=event.optString("type");
@@ -48,7 +51,12 @@ final class Api {
         }
         if(type.equals("response.reasoning_summary_text.delta"))sink.send("reason",event.optString("delta"));
         if(type.equals("response.output_text.annotation.added"))source(event.optJSONObject("annotation"));
-        if(type.equals("response.failed")||type.equals("response.incomplete")||type.equals("error"))throw new JSONException("Response failed");
+        if(type.equals("response.failed")||type.equals("response.incomplete")||type.equals("error")){
+            JSONObject result=event.optJSONObject("response");
+            JSONObject err=result==null?event:result.optJSONObject("error");
+            if(err!=null&&"rate_limit_exceeded".equals(err.optString("code")))throw new RateLimited();
+            throw new JSONException("Response failed");
+        }
         if(sse&&!type.equals("response.completed"))return false;
         JSONObject result=sse?event.getJSONObject("response"):event;
         if(!result.isNull("error")||!"completed".equals(result.optString("status","completed")))throw new JSONException("Response failed");
@@ -263,6 +271,7 @@ final class Api {
             }while(!stopped);
         }catch(SSLException e){fail("无法验证 HTTPS 连接");}
         catch(SocketTimeoutException e){fail("请求超时，请重试");}
+        catch(RateLimited e){fail("请求受限，请稍后重试或检查额度");}
         catch(JSONException e){fail("响应格式与接口不兼容");}
         catch(Exception e){fail("无法连接，请检查网络、地址与密钥");}
         finally{if(conn!=null)conn.disconnect();}

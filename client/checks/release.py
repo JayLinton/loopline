@@ -26,7 +26,7 @@ try:
     assert js('reportedEfforts({reasoning_efforts:["none","low","medium","high","xhigh"]})')==['off','low','medium','high','xhigh']
     assert js('reportedEfforts({thinking:false})')==[]
     assert js('reportedEfforts({capabilities:{effort:{high:{supported:true}},thinking:{types:{disabled:{supported:true},adaptive:{supported:true}}}}})')==['off','high']
-    assert js('newerVersion("v1.0.0") && newerVersion("0.20.1") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
+    assert js('newerVersion("v1.0.0") && newerVersion("0.20.2") && !newerVersion("0.9.3") && !newerVersion(appVersion)')
     click('sidebar')
     shot('drawer11')
     page('settings')
@@ -58,7 +58,7 @@ try:
     assert js('sheet.innerText.includes("已是最新版本")')
     click('changes')
     assert js('$("notesList").querySelector("time").dateTime===bundledNotes.date')
-    assert js('Array.from($("notesList").querySelectorAll("h3"),h=>h.innerText).join()==="新增,优化"')
+    assert js('Array.from($("notesList").querySelectorAll("h3"),h=>h.innerText).join()==="新增,优化,修复"')
     shot('notes19')
     click('hideNotes')
     js('language="en";applyLanguage();drawSheet()')

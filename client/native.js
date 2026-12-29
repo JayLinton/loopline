@@ -90,6 +90,7 @@ function restore(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
 window.moriBack=()=>{
+ if($('discardConfirm')?.open){$('discardConfirm').close();return true}
  if($('shareConfirm')){$('shareConfirm').close();return true}
  if(selectionRoot){clearSelection();return true}
  if(!overlay.hidden)back()

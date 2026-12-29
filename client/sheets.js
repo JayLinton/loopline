@@ -286,9 +286,6 @@ function drawSheet(){
  case 'rename':
   title=tr('重命名');save='renameOK:'+id
   contents=group(`<label class="field"><input id="rename" maxlength="60" value="${safe(c.title)}" aria-label="${tr('对话标题')}"></label>`);break
- case 'delete':
-  title=tr('删除这段对话？')
-  contents=group(line('deleteOK:'+id,'trash-2',tr('确认删除'),'','','red')+line('dismiss','x',tr('取消'),'',''),'','“'+c.title+tr('”及其图片和收藏将移入回收站。'));break
  case 'message':{
   const more=msg.role==='ai'&&state.anchor?.more
   title=msg.role==='me'?tr('我的消息'):fullModelName(msg.model)
