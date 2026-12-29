@@ -105,6 +105,7 @@ function preferences(){
   toggle('background','radio',tr('后台生成'),background),tr('发送与生成'))+
  group(toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+
   toggle('tokens','chart-column',tr('显示回复 Token 数'),showTokens),tr('回复显示'))+
+ sharingOptions()+
  group(toggle('haptics','smartphone',tr('设置触感反馈'),haptics),tr('交互'))
 }
 const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT']]
@@ -260,7 +261,7 @@ function drawSheet(){
  case 'privacy':
   title=tr('数据与隐私')
   contents=details([[tr('本机存储'),tr('API 密钥、聊天记录和图片加密保存在本机，密钥由 Android Keystore 保护。卸载应用或清除应用数据后无法恢复。')],
-   [tr('发送与接收'),tr('获取模型和发送消息时，应用会用你的 API 密钥连接所选服务商。继续已有对话时，历史上下文和图片也会发给当前服务商，包括切换前的内容。')],
+   [tr('发送与接收'),tr('默认携带历史消息和附件，可在对话偏好中更改跨服务商策略。启用联网后，服务商可能向搜索引擎发送查询。')],
    [tr('在线模型目录'),tr('缺少思考档位或输入输出能力时，应用下载 modelinfo.dev 公共目录，在本机匹配模型。不会向目录发送 API 密钥、服务商地址、模型名称或聊天内容。')],
    [tr('删除数据'),tr('删除服务商会移除其 API 密钥，保留历史对话。删除对话后，图片和收藏随对话保留在回收站，直到过期或永久删除。服务商对已接收数据的处理取决于其隐私政策。')]])
   break
@@ -296,7 +297,8 @@ function drawSheet(){
  }
  case 'attach':
   title=tr('添加到对话')
-  contents=group(line('upload','images',tr('从相册选择'),'','')+line('inside','search',tr('对话内搜索'))+line('context','layers-2',tr('上下文'))+line('saved','bookmark',tr('查看收藏')))
+  contents=group(line('upload','images',tr('从相册选择'),'','')+line('document','file-text',tr('添加文件'),'PDF · TXT · MD','')+
+   toggle('web','globe',tr('联网搜索'),!!active.web),'',tr('文件上限 4 MiB。联网由当前服务商提供，可能额外计费。'))+group(line('inside','search',tr('对话内搜索'))+line('context','layers-2',tr('上下文'))+line('saved','bookmark',tr('查看收藏')))
   break
  case 'zoom':
   title=tr('查看图片')

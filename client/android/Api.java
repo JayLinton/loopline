@@ -2,6 +2,7 @@ package app.mori.mobile;
 
 import java.io.*;
 import java.net.*;
+import java.util.HashSet;
 import java.nio.charset.StandardCharsets;
 import javax.net.ssl.SSLException;
 import org.json.*;
@@ -26,9 +27,59 @@ final class Api {
         }
         if(part.opt("content") instanceof String)sink.send("delta",part.optString("content"));
     }
-    private void anthropicPart(JSONObject block){
+    private final JSONArray sources=new JSONArray();
+    private final HashSet<String> urls=new HashSet<>();
+    private void source(JSONObject entry) throws JSONException {
+        if(entry==null||sources.length()>=60)return;
+        String url=entry.optString("url",entry.optString("uri",""));
+        if(url.length()>8192||!(url.startsWith("https://")||url.startsWith("http://"))||!urls.add(url))return;
+        String title=entry.optString("title","");
+        sources.put(new JSONObject().put("url",url).put("title",title.substring(0,Math.min(title.length(),256))));
+    }
+    private void citations(JSONArray array) throws JSONException {
+        for(int i=0;array!=null&&i<array.length();i++)source(array.optJSONObject(i));
+    }
+    private boolean textReceived;
+    private boolean response(JSONObject event,boolean sse) throws JSONException {
+        String type=event.optString("type");
+        if(type.equals("response.output_text.delta")||type.equals("response.refusal.delta")){
+            textReceived=true;
+            sink.send("delta",event.optString("delta"));
+        }
+        if(type.equals("response.reasoning_summary_text.delta"))sink.send("reason",event.optString("delta"));
+        if(type.equals("response.output_text.annotation.added"))source(event.optJSONObject("annotation"));
+        if(type.equals("response.failed")||type.equals("response.incomplete")||type.equals("error"))throw new JSONException("Response failed");
+        if(sse&&!type.equals("response.completed"))return false;
+        JSONObject result=sse?event.getJSONObject("response"):event;
+        if(!result.isNull("error")||!"completed".equals(result.optString("status","completed")))throw new JSONException("Response failed");
+        JSONObject u=result.optJSONObject("usage");
+        if(u!=null){
+            counts.put("prompt_tokens",u.opt("input_tokens"));
+            counts.put("completion_tokens",u.opt("output_tokens"));
+            counts.put("total_tokens",u.opt("total_tokens"));
+        }
+        JSONArray output=result.optJSONArray("output");
+        for(int i=0;output!=null&&i<output.length();i++){
+            JSONObject item=output.getJSONObject(i);
+            if("web_search_call".equals(item.optString("type"))&&"failed".equals(item.optString("status")))counts.put("searchError",true);
+            JSONArray parts=item.optJSONArray("content");
+            for(int j=0;parts!=null&&j<parts.length();j++){
+                JSONObject part=parts.getJSONObject(j);
+                if(!textReceived)sink.send("delta",part.optString("text",part.optString("refusal","")));
+                citations(part.optJSONArray("annotations"));
+            }
+        }
+        return true;
+    }
+    private void anthropicPart(JSONObject block) throws JSONException {
         if(block==null)return;
         String kind=block.optString("type");
+        source(block.optJSONObject("citation"));
+        citations(block.optJSONArray("citations"));
+        if("web_search_tool_result".equals(kind)){
+            if(block.optJSONObject("content")!=null)counts.put("searchError",true);
+            else citations(block.optJSONArray("content"));
+        }
         if("text".equals(kind)||"text_delta".equals(kind))sink.send("delta",block.optString("text"));
         if("thinking".equals(kind)||"thinking_delta".equals(kind))sink.send("reason",block.optString("thinking"));
     }
@@ -47,6 +98,7 @@ final class Api {
         }
     }
     private boolean receive(JSONObject obj,boolean sse) throws JSONException {
+        if(responses)return response(obj,sse);
         usage(obj);
         if(anthropic){
             if(sse){
@@ -62,6 +114,9 @@ final class Api {
             JSONArray candidates=obj.optJSONArray("candidates");
             if(candidates==null||candidates.length()==0)return false;
             JSONObject candidate=candidates.getJSONObject(0);
+            JSONObject metadata=candidate.optJSONObject("groundingMetadata");
+            JSONArray chunks=metadata==null?null:metadata.optJSONArray("groundingChunks");
+            for(int i=0;chunks!=null&&i<chunks.length();i++)source(chunks.getJSONObject(i).optJSONObject("web"));
             JSONObject content=candidate.optJSONObject("content");
             JSONArray parts=content==null?null:content.optJSONArray("parts");
             for(int i=0;parts!=null&&i<parts.length();i++){
@@ -76,7 +131,7 @@ final class Api {
         emit(first.optJSONObject(sse?"delta":"message"));
         return !first.isNull("finish_reason");
     }
-    private boolean anthropic,gemini;
+    private boolean anthropic,gemini,responses;
     private String addModels(JSONObject page,JSONArray ids) throws Exception {
         JSONArray data=page.getJSONArray(gemini?"models":"data");
         for(int i=0;i<data.length();i++){
@@ -116,6 +171,7 @@ final class Api {
             JSONObject req=new JSONObject(raw);
             boolean chat=req.has("body");
             String protocol=req.optString("protocol","openai");
+            responses="openai".equals(protocol)&&req.optBoolean("responses");
             anthropic="anthropic".equals(protocol);
             gemini="gemini".equals(protocol);
             if(!anthropic&&!gemini&&!"openai".equals(protocol)){fail("不支持此接口协议");return;}
@@ -127,7 +183,7 @@ final class Api {
             String token=req.optString("token","");
             if(token.isEmpty())token=vault.token(req.getString("id"),endpoint);
             if(token.isEmpty()||token.contains("\r")||token.contains("\n")){fail("请检查 API 密钥");return;}
-            String path=chat?(anthropic?"/messages":"/chat/completions"):"/models";
+            String path=chat?(anthropic?"/messages":responses?"/responses":"/chat/completions"):"/models";
             if(gemini&&chat){
                 String model=req.getString("model");
                 if(!model.matches("[A-Za-z0-9_][A-Za-z0-9_.-]*")){fail("无效的 Gemini 模型名称");return;}
@@ -165,6 +221,8 @@ final class Api {
                     if(status==404)hint="请检查 API 地址和版本路径";
                     if(status==429)hint="请求受限，请稍后重试或检查额度";
                     if(status==400||status==422)hint=chat?"请检查思考档位或尝试纯文字":"请检查接口地址";
+                    if(chat&&(status==400||status==404||status==422)&&(responses||req.getJSONObject("body").has("tools")||req.optBoolean("files")))
+                        hint="请确认当前接口与模型支持所选文件或联网工具";
                     fail(hint+" ("+status+")");
                     return;
                 }
@@ -182,7 +240,7 @@ final class Api {
                             if("[DONE]".equals(chunk)){finished=true;break;}
                             if(chunk.isEmpty())continue;
                             JSONObject obj=new JSONObject(chunk);
-                            if(obj.has("error")){fail("服务商中断了回复");return;}
+                            if(!obj.isNull("error")){fail("服务商中断了回复");return;}
                             finished|=receive(obj,true);
                         }else if(!sse&&!line.startsWith(":")&&!line.startsWith("event:"))json.append(line).append('\n');
                     }
@@ -195,9 +253,10 @@ final class Api {
                     }
                     if(!sse){
                         JSONObject obj=new JSONObject(json.toString());
-                        if(obj.has("error")){fail("服务商返回错误");return;}
+                        if(!obj.isNull("error")){fail("服务商返回错误");return;}
                         receive(obj,false);
                     }else if(!finished){fail("连接提前结束");return;}
+                    if(sources.length()>0)counts.put("sources",sources);
                     sink.send("done",counts.toString());
                     return;
                 }finally{conn.disconnect();}

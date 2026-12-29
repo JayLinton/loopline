@@ -1,6 +1,6 @@
-# Loopline Android 0.19.0
+# Loopline Android 0.20.0
 
-安装 [Loopline-0.19.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.19.0/Loopline-0.19.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.20.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.20.0/Loopline-0.20.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
@@ -10,7 +10,7 @@
 2. 点击「获取模型」，点模型名称进入详情，可复制原始 ID 或修改自动生成的显示名称。点右侧圆圈勾选需要的模型，再点「确认选择」和「保存」。模型别名跟随服务商保存，搜索同时匹配别名与原始 ID，发送请求始终使用原始 ID。重复添加服务商时请使用不同名称。
 3. 顶部显示模型名。点击可按服务商切换模型。默认只展开当前服务商，点击其他分组标题可展开，搜索时自动展开所有匹配分组。底部可管理服务商。输入框下方点开思考强度，滑杆按可用强度显示，右上角显示当前英文档位，每家服务商的每个模型独立记忆。
 4. 在「设置 → 默认模型」中选择新对话使用的模型。聊天顶部切换模型只影响当前对话。删除默认模型所属的服务商后，应用会返回服务商列表，并选用其余可用模型中的第一个。若无可用模型，默认模型显示「未选择」。
-5. 更换服务商后继续聊会将该对话的上下文和图片发送到新服务商。要隔离内容，请先新建对话。
+5. 跨服务商上下文默认始终携带，设置 → 对话偏好可改为每次询问或自动隔离。
 
 在「设置 → 语言」中切换跟随系统、简体中文和 English。新安装默认跟随系统，中文系统使用简体中文，其他语言使用英文。语言偏好和模型别名随加密备份保存，旧版备份缺少这些字段时沿用默认值。
 
@@ -32,9 +32,9 @@
 
 ## 接口与数据
 
-- 支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持图片输入、流式和普通 JSON 文本回复。
+- 支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文件，上限 4 MiB，每次请求中文档合计上限 8 MiB。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
 - OpenAI 兼容接口使用 reasoning_effort。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误可在模型详情清空自定义档位并用纯文字重试。
-- Android Keystore 管理本地加密密钥，凭据、图片和对话加密保存于应用私有目录。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
+- Android Keystore 管理本地加密密钥，SQLite 按记录加密保存凭据、附件和对话。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
 - 预览版按整份对话库保存，含大量照片时可能变慢。暂无云同步。
 - 长按消息新建独立分支。从提问分支可编辑草稿，从回复分支保留截至该回复的对话。
 - 服务商连接测试仅校验模型列表接口并展示耗时，未验证具体模型的生成权限。

@@ -69,7 +69,9 @@ Curious how another model would answer the same question? Long-press a message, 
 ## Privacy and backups
 
 - API keys, chats and images are encrypted on the device. Loopline requires no separate account and has no cloud sync.
-- Your selected provider receives the conversation history and images needed for each request. Check the context before switching providers.
+- **Settings → Chat preferences → Cross-provider context** defaults to Always include. Ask every time prompts before each request containing another provider’s history. Automatic isolation keeps the transcript on your device and sends only the current provider’s history and new input.
+- **＋ → Attach file** accepts one PDF, UTF-8 TXT or Markdown file per message, up to 4 MiB. Enable web search per chat to use your provider’s native tools. Sources stay with the reply. Search requires Responses, Anthropic or Gemini tool support and may cost extra.
+- Upgrades migrate local data to SQLite and verify the result before removing the old file. Messages, attachments, providers and keys are individually encrypted.
 - The public catalog download includes no API key, endpoint, model name or conversation. Checking for updates or opening release notes contacts GitHub.
 - The context meter estimates usage and assumes 32K when the provider omits its limit. It appears at 80%. By default, at 85% Loopline uses local excerpts of older text and omits older images. You can turn this off.
 - Backups include Trash and usage statistics, plus API keys by default. Select **Exclude API keys** to enter them again after restoring. This does not redact secrets in your own messages. Protect the file and password. Back up before uninstalling. Restoring replaces current app data.

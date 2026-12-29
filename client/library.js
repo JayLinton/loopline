@@ -44,13 +44,13 @@ function recoverChat(id){
  const i=trash.findIndex(c=>c.id===id)
  if(i<0)return
  const item=trash.splice(i,1)[0]
- const {deletedAt,imageOnly,...chat}=item
+ const {deletedAt,imageOnly,fileOnly,...chat}=item
  if(!usable(chat.model))chat.model=''
  const previous=active
- if(imageOnly)active=chat
+ if(imageOnly||fileOnly)active=chat
  chats.unshift(chat)
  if(!persist()){active=previous;chats.shift();trash.splice(i,0,item);return}
- if(imageOnly){choose(chat);return notify(tr('已恢复至新草稿'))}
+ if(imageOnly||fileOnly){choose(chat);return notify(tr('已恢复至新草稿'))}
  renderList();renderThread();drawSheet();notify(tr('已恢复对话'))
 }
 const dayText=n=>language==='en'?n+(n===1?' day':' days'):n+' 天'

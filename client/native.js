@@ -27,16 +27,30 @@ function dayGroup(when){
  const days=Math.ceil((now-when)/86400000)
  return days<=0?tr('今天'):days===1?tr('昨天'):days<7?tr('过去 7 天'):tr('更早')
 }
-let timer,background=false
+let timer,draftTimer,background=false
 function persist(change=null){
  clearTimeout(timer)
+ clearTimeout(draftTimer)
+ timer=draftTimer=null
  const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,trash,retention,activity,
-  showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
+  sharing,showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
  if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
  notify(tr('本地保存失败，请检查存储空间'))
  return false
 }
-function scheduleSave(){clearTimeout(timer);timer=setTimeout(()=>persist(),370)}
+function scheduleSave(){
+ clearTimeout(draftTimer)
+ clearTimeout(timer)
+ timer=setTimeout(()=>persist(),370)
+}
+function scheduleDraft(c){
+ if(timer||job)return scheduleSave()
+ clearTimeout(draftTimer)
+ draftTimer=setTimeout(()=>{
+  draftTimer=null
+  if(!Mori.saveDraft(c.id,c.draft))persist()
+ },370)
+}
 function restore(){
  const raw=Mori.load()
  if(!raw)return
@@ -45,6 +59,7 @@ function restore(){
  byModel.clear()
  languageMode=['en','zh-CN'].includes(s.language)?s.language:'auto'
  language=resolveLanguage()
+ sharing=Object.hasOwn(sharingLabels,s.sharing)?s.sharing:'always'
  showTokens=s.showTokens!==false
  folded=new Set(s.folded||[])
  perModel=s.perModel||{}
@@ -64,6 +79,7 @@ function restore(){
  ;({chats,uid,preferred,theme,font,showTools,enterSend}=s)
  active=chats.find(c=>c.id===s.active)||chats[0]
  trash=s.trash||[]
+ for(const c of [...chats,...trash])markOrigins(c)
  retention=s.retention??30
  activity=s.activity||{}
  pruneTrash()
@@ -74,6 +90,7 @@ function restore(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
 window.moriBack=()=>{
+ if($('shareConfirm')){$('shareConfirm').close();return true}
  if(selectionRoot){clearSelection();return true}
  if(!overlay.hidden)back()
  else if(isSideOpen())sidebar(false)
@@ -94,6 +111,12 @@ function nativeBody(protocol,model,history,effort,reported){
  const google=protocol==='gemini'
  const messages=history.map(m=>{
   const parts=[]
+  if(m.file){
+   const {mime,data,name}=m.file
+   if(google)parts.push({inlineData:{mimeType:mime==='application/pdf'?mime:'text/plain',data}})
+   else parts.push({type:'document',title:name,source:mime==='application/pdf'?
+    {type:'base64',media_type:mime,data}:{type:'text',media_type:'text/plain',data:decodeText(atob(data))}})
+  }
   if(m.pic){
    const data=m.pic.slice(m.pic.indexOf(',')+1)
    const mimeType=m.pic.slice(5,m.pic.indexOf(';'))
@@ -143,30 +166,62 @@ function nativeBody(protocol,model,history,effort,reported){
  }
  return body
 }
+function fileData(f){return 'data:'+f.mime+';base64,'+f.data}
+function responsesBody(model,history,effort,web){
+ const input=history.map(m=>{
+  if(m.role==='ai')return {role:'assistant',content:m.text}
+  const content=[]
+  if(m.file)content.push({type:'input_file',filename:m.file.name,file_data:fileData(m.file)})
+  if(m.pic)content.push({type:'input_image',image_url:m.pic})
+  if(m.text)content.push({type:'input_text',text:m.text})
+  return {role:'user',content}
+ })
+ const body={model,input,stream:true,store:false}
+ if(web)body.tools=[{type:'web_search'}]
+ if(effort!=='auto')body.reasoning={effort:effort==='off'?'none':effort}
+ return body
+}
 function chatBody(protocol,model,history,effort,reported){
  if(protocol!=='openai')return nativeBody(protocol,model,history,effort,reported)
  const messages=history.map(m=>({
   role:m.role==='me'?'user':'assistant',
-  content:m.pic?[...(m.text?[{type:'text',text:m.text}]:[]),{type:'image_url',image_url:{url:m.pic}}]:m.text
+  content:m.pic||m.file?[...(m.file?[{type:'file',file:{filename:m.file.name,file_data:fileData(m.file)}}]:[]),...(m.text?[{type:'text',text:m.text}]:[]),...(m.pic?[{type:'image_url',image_url:{url:m.pic}}]:[])]:m.text
  }))
  const body={model,messages,stream:true}
  if(effort!=='auto')body.reasoning_effort=effort==='off'?'none':effort
  return body
 }
-async function stream(index=-1){
+async function stream(index=-1,prompt=null,decision=''){
  if(!usable(active.model))return push('models')
  if(job)return notify(tr('请先停止正在生成的回复'))
  const chat=active, id=chat.model, effort=currentLevel(),p=modelProvider(id)
- const at=index<0?chat.messages.length:index
+ const at=index<0?chat.messages.length+1:index
  const protocol=p.protocol||'openai',model=modelId(id)
  const k=id.split('.')[1]
  const explicit=p.customEfforts?.[k]??p.efforts?.[k]??(modelSteps().length?undefined:[])
  if(index>=0&&at<=(chat.start||0))return notify(tr('请先恢复全部上下文'))
- const history=outbound(chat,at)
+ const origin=originFor(id),isolate=decision==='isolate'||sharing==='isolate'
+ const view=prompt?{...chat,messages:[...chat.messages,prompt]}:chat
+ const retryForeign=!prompt&&view.messages[at-1]?.origin!==origin
+ if(isolate&&retryForeign)return notify(tr('跨服务商隔离中，请重新输入问题'))
+ const history=outbound(view,at,isolate)
  if(!history.length)return notify(tr('请先恢复全部上下文'))
- const body=chatBody(protocol,model,history,effort,explicit)
- if(protocol==='openai'&&/^https:\/\/(api\.openai\.com|api\.deepseek\.com|openrouter\.ai)\//i.test(p.endpoint+'/'))body.stream_options={include_usage:true}
- const msg={role:'ai',model:id,text:'',reason:'',effort,saved:!!chat.messages[at]?.saved}
+ if(sharing==='ask'&&!decision&&history.some(m=>m.foreign||m.origin!==origin)){
+  const resume=value=>{if(chat===active&&id===chat.model&&origin===originFor(id))stream(index,prompt,value)}
+  return confirmHistory(p,()=>resume('always'),retryForeign?null:()=>resume('isolate'))
+ }
+ const web=!!chat.web,files=history.filter(m=>m.file)
+ const manual=p.customMedia?.[k]?.input
+ if(files.length&&manual&&!manual.includes('document'))return notify(tr('模型详情中已关闭文档输入'))
+ if(files.reduce((total,m)=>total+m.file.size,0)>8*1024**2)return notify(tr('上下文文件超过 8 MiB，请缩短上下文'))
+ const official=/^https:\/\/api\.openai\.com(?:\/|$)/i.test(p.endpoint)
+ const responses=protocol==='openai'&&(web||official&&files.length>0)
+ const body=responses?responsesBody(model,history,effort,web):chatBody(protocol,model,history,effort,explicit)
+ if(web&&protocol==='gemini')body.tools=[{google_search:{}}]
+ if(web&&protocol==='anthropic')body.tools=[{type:'web_search_20250305',name:'web_search',max_uses:5}]
+ if(!responses&&protocol==='openai'&&/^https:\/\/(api\.openai\.com|api\.deepseek\.com|openrouter\.ai)\//i.test(p.endpoint+'/'))body.stream_options={include_usage:true}
+ if(prompt)appendInput(prompt)
+ const msg={role:'ai',model:id,origin,web,text:'',reason:'',effort,saved:!!chat.messages[at]?.saved}
  const previous=chat.messages[at]
  if(previous){
   msg.alternatives=versionsOf(previous)
@@ -176,7 +231,7 @@ async function stream(index=-1){
  const current=job={msg,chat,previous,index:at}
  composer();renderThread(index<0);persist()
  let pending=false
- const call=current.call=request({background,url:p.endpoint,id:id.split('.')[0],protocol,model,body},(delta,type)=>{
+ const call=current.call=request({background,url:p.endpoint,id:id.split('.')[0],protocol,model,responses,files:!!files.length,body},(delta,type)=>{
   if(type==='reason')msg.reason+=delta
   else msg.text+=delta
   if(pending||active!==chat)return
@@ -192,9 +247,12 @@ async function stream(index=-1){
  })
  try{
   const counts=await call.promise
+  const meta=JSON.parse(counts||'{}')
+  if(meta.sources?.length)msg.sources=meta.sources
+  if(meta.searchError)msg.error=tr('服务商未能完成联网搜索')
   splitThinking(msg)
   if(msg.text)recordUsage(protocol,counts,history,msg)
-  if(!msg.text)msg.error=tr('没有收到文本回复')
+  if(!msg.text&&!msg.error)msg.error=tr('没有收到文本回复')
  }catch(e){if(job===current){splitThinking(msg);msg.error=e.message}}
  if(job!==current)return
  if(msg.error&&undoRetry(current))notify(localError(msg.error))

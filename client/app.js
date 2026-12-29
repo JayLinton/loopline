@@ -178,7 +178,7 @@ function message(m,i){
  const waiting=job?.msg===m
  const who=m.model && m.model!==active.model?`<div class="by">${modelLogo(modelId(m.model),16)}${safe(fullModelName(m.model))}</div>`:''
  return `<article data-msg="${i}" class="${m.role}">${m.role==='me'?
- (m.pic?`<button data-do="zoom:${i}" aria-label="${tr('放大照片')}" class="photo"><img src="${m.pic}" alt="${tr('对话中的照片')}"></button>`:'')+(m.text?`<div class="bubble" tabindex="0">${safe(m.text)}</div>`:''):
+ (m.file?fileTag(m.file):'')+(m.pic?`<button data-do="zoom:${i}" aria-label="${tr('放大照片')}" class="photo"><img src="${m.pic}" alt="${tr('对话中的照片')}"></button>`:'')+(m.text?`<div class="bubble" tabindex="0">${safe(m.text)}</div>`:''):
  who+`<div class="reply">${replyBody(m,i)}</div>${waiting?'':versionsBar(m,i)+actionBar(m,i)}`}</article>`
 }
 function renderThread(bottom=false){
@@ -234,10 +234,13 @@ function sideFooter(){
 }
 function composer(){
  updateUsage()
- const generating=job?.chat===active, filled=!!(input.value.trim()||active.pic)
+ const generating=job?.chat===active, filled=!!(input.value.trim()||active.pic||active.file)
  $('submit').innerHTML=generating?'<button class="ib send" data-do="stop" aria-label="'+tr('停止生成')+'"><span class="stop"></span></button>':button('send','arrow-up',tr('发送'),21,'send',filled?'':'disabled')
- $('attachment').hidden=!active.pic
- $('attachment').innerHTML=active.pic?`<img src="${active.pic}" alt="${tr('待发送照片')}">${button('clearPic','x',tr('移除图片'),15)}`:''
+ $('searchOn').hidden=!active.web
+ $('searchOn').innerHTML=svg('globe',19)
+ $('searchOn').setAttribute('aria-label',tr('关闭联网搜索'))
+ $('attachment').hidden=!active.pic&&!active.file
+ $('attachment').innerHTML=(active.pic?`<img src="${active.pic}" alt="${tr('待发送照片')}">${button('clearPic','x',tr('移除图片'),15)}`:'')+(active.file?fileTag(active.file,true):'')
  input.style.height='24px'
  input.style.height=(input.value?Math.min(112,input.scrollHeight):24)+'px'
  syncDock()
@@ -272,7 +275,7 @@ function choose(c){
  $('chats').scrollTop=0
 }
 function createChat(){
- const blank=chats.find(c=>!c.parent&&!c.messages.length&&!c.draft&&!c.pic)
+ const blank=chats.find(c=>!c.parent&&!c.messages.length&&!c.draft&&!c.pic&&!c.file)
  if(blank){blank.model=preferred;return choose(blank)}
  const c=conversation(++uid,tr('新对话'),tr('今天'),'','',preferred)
  chats.unshift(c)

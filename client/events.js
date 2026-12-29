@@ -12,18 +12,22 @@ async function copyText(t,notice=tr('已复制')){
  notify(notice)
 }
 function send(){
- if(!active.model)return push("models")
+ if(!usable(active.model))return push("models")
  if(job&&job.chat!==active)return notify(tr('其他对话正在生成回复'))
  if(job?.chat===active)return
- const text=input.value.trim(),pic=active.pic
- if(!text&&!pic)return
- if(!active.messages.length&&!active.parent)active.title=text.slice(0,24)||tr('图片对话')
- active.messages.push({role:'me',text,pic})
+ const text=input.value.trim(),pic=active.pic,file=active.file
+ if(!text&&!pic&&!file)return
+ stream(-1,{role:'me',text,pic,file,origin:originFor(active.model)})
+}
+function appendInput(msg){
+ const {text,file}=msg
+ if(!active.messages.length&&!active.parent)active.title=text.slice(0,24)||file?.name||tr('图片对话')
+ active.messages.push(msg)
+ delete active.file
  active.draft=active.pic=input.value=''
  active.updated=Date.now()
  chats=[active,...chats.filter(c=>c!==active)]
  renderList()
- stream()
 }
 function setDraft(t,pic=active.pic){
  active.pic=pic;input.value=active.draft=t
@@ -38,6 +42,12 @@ function handle(action){
  const c=chats.find(row=>row.id===+id)
  const m=active.messages[id]
  switch(a){
+ case 'sharing':{
+  const old=sharing
+  sharing=id
+  if(!persist())sharing=old
+  drawSheet();composer();break
+ }
  case 'boundary':setStart(+id);break
  case 'version':switchVersion(+id,idx);break
  case 'hit':visitHit(c,+idx);break
@@ -66,7 +76,7 @@ function handle(action){
   fork.parent=active.id
   fork.updated=Date.now()
   fork.messages=active.messages.slice(0,+id+(edit?0:1)).map(msg=>({...msg,saved:false}))
-  if(edit){fork.draft=m.text;fork.pic=m.pic||''}
+  if(edit){fork.draft=m.text;fork.pic=m.pic||'';fork.file=m.file}
   chats.unshift(fork)
   choose(fork)
   persist()
@@ -125,6 +135,7 @@ function handle(action){
  case 'look':theme=id;applyLook();drawSheet();break
  case 'font':font=+id;applyLook();drawSheet();break
  case 'toggle':
+  if(id==='web'){toggleSearch();drawSheet();break}
   if(id==='skipKeys'){
    skipKeys=!skipKeys
    sheet.querySelector('[data-do="toggle:skipKeys"]').setAttribute('aria-checked',String(skipKeys))
@@ -269,7 +280,10 @@ function handle(action){
  case 'retry':
   if(!overlay.hidden)closeAll()
   stream(+id);break
- case 'reuse':closeAll();setDraft(m.text,m.pic);break
+ case 'reuse':closeAll();replaceFile(active,m.file);setDraft(m.text,m.pic||'');break
+ case 'document':closeAll();$('documentInput').click();break
+ case 'clearFile':replaceFile(active);break
+ case 'searchOff':toggleSearch();break
  case 'quote':closeAll();setDraft('「'+(plain(m).slice(0,90)||tr('图片'))+'」\n'+input.value);break
  case 'clearPic':discardImage(active);composer();break
  case 'upload':closeAll();$('upload').click();break
@@ -508,15 +522,16 @@ app.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]')
  if($('filterMenu')&&!e.target.closest('#filterMenu,.statFilters')){closeFilter();return}
  if(b&&readingAction(b))return
- if(b&&stack[0]?.name==='settings'&&haptics&&/^(toggle|look|language|font|pick|protocol):/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
+ if(b&&stack[0]?.name==='settings'&&haptics&&/^(sharing|toggle|look|language|font|pick|protocol):/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
  if(b&&/^(message|options):/.test(b.dataset.do))return e.detail?longMenu(b,e.clientX,e.clientY):longMenu(b)
  const link=e.target.closest('.prose a')
  if(link){e.preventDefault();return linkMenu(link)}
  if(b&&!b.disabled){handle(b.dataset.do);if(/^(chat|go|new|pick|theme|look|font|toggle|strength|renameOK|pin|deleteOK|save|reuse|quote)(:|$)/.test(b.dataset.do))scheduleSave()}
 })
-input.oninput=()=>{active.draft=input.value;composer();scheduleSave()}
+input.oninput=()=>{active.draft=input.value;composer();scheduleDraft(active)}
 document.addEventListener('keydown',e=>{
  if(e.isComposing)return
+ if($('shareConfirm'))return
  if(e.key==='Escape'){
   if(selectionRoot)return clearSelection()
   if(!overlay.hidden)back()

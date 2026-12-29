@@ -1,4 +1,42 @@
-let haptics=true
+let haptics=true,sharing='always'
+const sharingLabels={always:'始终携带',ask:'每次询问',isolate:'自动隔离'}
+function originFor(id){
+ if(!id)return ''
+ const p=modelProvider(id)
+ return p?.endpoint?JSON.stringify([id.split('.')[0],p.endpoint,p.protocol||'openai']):''
+}
+function markOrigins(c){
+ c.messages.forEach((m,i)=>{
+  const next=c.messages[i+1]
+  if(m.origin===undefined)m.origin=originFor(m.role==='ai'?m.model:next?.role==='ai'&&!next.alternatives?.length?next.model:'')
+  for(const alt of m.alternatives||[])if(alt.origin===undefined)alt.origin=originFor(alt.model)
+ })
+}
+function sharingOptions(){
+ return group(Object.entries(sharingLabels).map(([id,label])=>line('sharing:'+id,'',tr(label),'',sharing===id?check():'')).join(''),
+  tr('跨服务商上下文'),tr('切换服务商后，是否发送其他服务商的历史消息及附件。自动隔离仅发送当前服务商的记录和新输入。'))
+}
+function confirmHistory(p,onAllow,onIsolate){
+ if($('shareConfirm'))return
+ const d=document.createElement('dialog')
+ d.id='shareConfirm'
+ d.className='confirmBox'
+ d.setAttribute('aria-labelledby','shareTitle')
+ const detail=language==='en'?'Send history from other providers, including any attachments, to '+p.label+'?':'本次将向「'+p.label+'」发送其他服务商的历史消息，可能包含附件。'
+ d.innerHTML='<h2 id="shareTitle">'+tr('携带跨服务商上下文？')+'</h2><p>'+safe(detail)+'</p>'+
+  '<div><button value="yes">'+tr('本次携带')+'</button></div>'+
+  (onIsolate?'<div><button value="no">'+tr('本次隔离')+'</button></div>':'')+
+  '<div><button autofocus value="cancel">'+tr('取消')+'</button></div>'
+ d.onclick=e=>{
+  const value=e.target.closest('button')?.value
+  if(!value&&e.target!==d)return
+  d.close();d.remove()
+  if(value==='yes')onAllow()
+  if(value==='no')onIsolate?.()
+ }
+ d.onclose=()=>d.remove()
+ app.append(d);d.showModal()
+}
 function versionsOf(m){
  const {alternatives=[],version=0,...current}=m
  const all=alternatives.slice()
@@ -29,20 +67,21 @@ function undoRetry(j){
  j.chat.messages[j.index]=j.previous
  return true
 }
-const estimate=m=>6+Math.ceil(m.text.replace(/[^\x00-\x7F]/g,'xxxx').length/3.6)+(m.pic?1024:0)
+const estimate=m=>6+Math.ceil(m.text.replace(/[^\x00-\x7F]/g,'xxxx').length/3.6)+(m.pic?1024:0)+(m.file?Math.ceil(m.file.size/3):0)
 function capacity(id){
  const n=modelProvider(id).limits?.[id.split('.')[1]]
  return Number.isSafeInteger(n)&&n>=512?n:32768
 }
-function contextStats(c,end=c.messages.length,draft=false){
- const list=c.messages.slice(c.start||0,end).filter(m=>!m.error)
- if(draft&&(c.draft||c.pic))list.push({text:c.draft||'',pic:c.pic})
+function contextStats(c,end=c.messages.length,draft=false,isolate=sharing==='isolate'){
+ const target=originFor(c.model)
+ const list=c.messages.slice(c.start||0,end).filter(m=>!m.error&&(!isolate||m.origin===target))
+ if(draft&&(c.draft||c.pic||c.file))list.push({text:c.draft||'',pic:c.pic,file:c.file})
  const limit=capacity(c.model),used=list.reduce((n,m)=>n+estimate(m),0)
  return {list,used,limit,ratio:used/limit}
 }
 // Extract short excerpts locally. Never mutate the transcript or request a second completion.
-function outbound(c,at){
- const {list,limit,ratio}=contextStats(c,at)
+function outbound(c,at,isolate=sharing==='isolate'){
+ const {list,limit,ratio}=contextStats(c,at,false,isolate)
  if(c.compress===false||ratio<.85||list.length<2)return list
  const tail=[list.pop()]
  let size=estimate(tail[0])
@@ -55,17 +94,19 @@ function outbound(c,at){
  if(budget<80)return tail
  const head=tr('早期对话摘录（省略图片）')
  const notes=[]
+ let foreign=false
  let used=estimate({text:head})
  for(const m of list.reverse()){
   const line=(m.role==='me'?'Q: ':'A: ')+m.text.slice(0,Math.min(180,budget-used)).replace(/\s+/g,' ')
   const cost=estimate({text:line})
   if(used+cost>budget)break
+  if(m.origin!==originFor(c.model))foreign=true
   notes.unshift(line);used+=cost
  }
  if(notes.length){
   const text=head+'\n'+notes.join('\n')
-  if(tail[0].role==='me')tail[0]={...tail[0],text:text+'\n\n'+tail[0].text}
-  else tail.unshift({role:'me',text})
+  if(tail[0].role==='me')tail[0]={...tail[0],foreign,text:text+'\n\n'+tail[0].text}
+  else tail.unshift({role:'me',origin:originFor(c.model),foreign,text})
  }
  return tail
 }

@@ -103,5 +103,5 @@ function replyBody(m,i){
  }
  if(m.error)out+='<p class="failure">'+safe(localError(m.error))+'</p>'
  if(working&&!reason)out+='<span class="typing loop" role="status" aria-label="'+tr('正在生成')+'">'+monogram+'<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M11 73C30 64 63 33 64 18C65 4 46 11 35 25C17 48 17 83 49 82C72 81 89 52 83 44C77 35 64 46 58 56C41 86 59 103 93 62"/></svg></span>'
- return out+'<div class="prose answer" tabindex="0">'+md.render(text)+'</div>'
+ return out+'<div class="prose answer" tabindex="0">'+md.render(text)+'</div>'+(waiting?'':searchLinks(m))
 }

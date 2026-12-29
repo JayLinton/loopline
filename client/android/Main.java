@@ -173,6 +173,10 @@ public final class Main extends Activity {
                     if(picker!=null)picker.onReceiveValue(null);
                     picker=cb;
                     Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                    for(String mime:params.getAcceptTypes())if(mime.contains("application/pdf")){
+                        intent.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","text/plain","text/markdown","text/x-markdown"});
+                        break;
+                    }
                     try{startActivityForResult(intent,10);}catch(Exception e){picker=null;cb.onReceiveValue(null);}
                     return true;
                 }
@@ -227,6 +231,7 @@ public final class Main extends Activity {
         for(Api call:tasks.values())call.cancel();
         pool.shutdownNow();
         if(web!=null)web.destroy();
+        if(vault!=null)vault.close();
         super.onDestroy();
     }
     private final class Bridge {
@@ -327,6 +332,9 @@ public final class Main extends Activity {
             });
         }
         @JavascriptInterface public String safeArea(){return safeArea;}
+        @JavascriptInterface public boolean saveDraft(long chat,String text){
+            try{return vault.draft(chat,text);}catch(Exception e){return false;}
+        }
         @JavascriptInterface public String load(){return vault.load();}
         @JavascriptInterface public boolean save(String state,String change){
             try{vault.write(state,change);return true;}catch(Exception e){return false;}

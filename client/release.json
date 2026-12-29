@@ -1,12 +1,14 @@
 {
-  "version": "0.19.0",
+  "version": "0.20.0",
   "date": "2026-12-29",
   "zh": [
-    "新增 · GitHub 发布页提供中英文更新日志，应用内按当前语言分组显示。",
-    "优化 · 清空回收站或永久删除单项时，在当前页弹窗确认。清空前会显示项目数量，取消后保留浏览位置。"
+    "新增 · 对话支持 PDF、TXT 和 Markdown 文件，联网搜索可按对话开启，支持查看引用来源。",
+    "新增 · 跨服务商上下文可选择始终携带、每次询问或自动隔离，默认始终携带。",
+    "优化 · 本地数据迁移至 SQLite，按记录加密和增量写入，兼容旧版备份。"
   ],
   "en": [
-    "Added · GitHub releases now include Chinese and English notes. The app groups changes by category in your selected language.",
-    "Changed · Confirm permanent deletion directly in Trash. You can see how many items will be removed before emptying Trash and keep your place when you cancel."
+    "Added · Attach PDF, TXT and Markdown files, enable native web search per chat and follow cited sources.",
+    "Added · Choose Always include (default), Ask every time or Automatically isolate for context shared across providers.",
+    "Changed · Local data moves to SQLite with per-record encryption, incremental writes and support for older backups."
   ]
 }

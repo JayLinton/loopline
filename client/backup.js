@@ -44,6 +44,7 @@ function validateBackup(s){
  const model=id=>text(id)&&/^\d+\.\d+$/.test(id)&&text(s.providers[id.split('.')[0]]?.models[id.split('.')[1]])
  check(s.preferred===''||model(s.preferred))
  check(list(s.levels)&&s.levels.every(pair=>list(pair)&&model(pair[0])&&Object.keys(levels).includes(pair[1])))
+ check(s.sharing===undefined||Object.hasOwn(sharingLabels,s.sharing))
  const seen=new Set()
  check(s.retention===undefined||Number.isInteger(s.retention)&&s.retention>=1&&s.retention<=365)
  const validStats=stats=>stats&&typeof stats==='object'&&!list(stats)&&Object.entries(stats).every(([k,v])=>
@@ -56,13 +57,22 @@ function validateBackup(s){
  for(const c of [...s.chats,...(s.trash||[])]){
   check(Number.isSafeInteger(c.id)&&c.id>0&&c.id<=s.uid&&!seen.has(c.id)&&list(c.messages))
   seen.add(c.id)
+  check(c.web===undefined||typeof c.web==='boolean')
+  check(c.file===undefined||validFile(c.file))
+  check(c.fileOnly===undefined||c.fileOnly===true&&c.file&&!c.messages.length)
   check(c.imageOnly===undefined||c.imageOnly===true&&c.pic&&!c.messages.length)
   check(c.start===undefined||Number.isInteger(c.start)&&c.start>=0&&c.start<=c.messages.length)
   check(c.compress===undefined||typeof c.compress==='boolean')
   check(text(c.title)&&text(c.draft)&&pic(c.pic)&&(c.model===''||model(c.model)))
   for(const m of c.messages){
+   check(m.file===undefined||m.role==='me'&&validFile(m.file))
    if(m.alternatives!==undefined)check(m.role==='ai'&&list(m.alternatives)&&Number.isInteger(m.version)&&m.version>=0&&m.version<=m.alternatives.length&&m.alternatives.every(v=>v.role==='ai'&&model(v.model)&&text(v.text)&&(!v.reason||text(v.reason))&&!v.alternatives))
-   for(const v of [m,...(m.alternatives||[])])check(v.outputTokens===undefined||Number.isSafeInteger(v.outputTokens)&&v.outputTokens>=0)
+   for(const v of [m,...(m.alternatives||[])]){
+    check(v.origin===undefined||text(v.origin))
+    check(v.web===undefined||typeof v.web==='boolean')
+    check(v.sources===undefined||list(v.sources)&&v.sources.length<=60&&v.sources.every(a=>a&&text(a.url)&&text(a.title)))
+    check(v.outputTokens===undefined||Number.isSafeInteger(v.outputTokens)&&v.outputTokens>=0)
+   }
    check((m.role==='me'||m.role==='ai'&&model(m.model))&&text(m.text)&&pic(m.pic)&&(!m.reason||text(m.reason)))
   }
  }

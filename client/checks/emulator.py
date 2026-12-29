@@ -192,9 +192,10 @@ def run():
     assert js('currentLevel()')=='high'
     send('stop')
     wait('job && job.msg.text.length>0')
-    click('stop')
-    time.sleep(.5)
-    assert js('!job && active.messages.at(-1).text.trim()==="**可以。**"')
+    partial=js('(()=>{const s=job.msg.text;document.querySelector(\'[data-do="stop"]\').click();return s})()')
+    assert partial.startswith('**可以。**') and '树影' not in partial
+    time.sleep(1.2)
+    assert js('!job && active.messages.at(-1).text')==partial
     click('sidebar')
     click('theme')
     click('sidebar')
