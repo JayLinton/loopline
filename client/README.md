@@ -1,6 +1,6 @@
-# Loopline Android 0.22.2
+# Loopline Android 0.22.4
 
-安装 [Loopline-0.22.2.apk](https://github.com/JayLinton/loopline/releases/download/v0.22.2/Loopline-0.22.2.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+本地构建产物为 `Loopline-0.22.4.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
@@ -14,7 +14,13 @@
 
 在「设置 → 语言」中切换跟随系统、简体中文和 English。新安装默认跟随系统，中文系统使用简体中文，其他语言使用英文。语言偏好和模型别名随加密备份保存，旧版备份缺少这些字段时沿用默认值。
 
-服务商提供的档位与输入输出能力会优先采用，缺失时由公共目录补充。详情页以应用内下拉菜单编辑每项，点 **重置** 会清除覆盖并恢复自动识别。
+获取列表需要等待服务商的 `/models` 请求。显示名称、思考档位与输入输出能力优先使用手动设置，其次使用服务商提供的值，缺失时由本机目录补充。首次可离线使用随包目录，在线缓存超过一天时先读取旧数据，再后台刷新。详情页点 **重置** 恢复能力与档位的自动识别，点 **恢复自动名称** 单独重置别名。发送时始终使用原始 ID。
+
+开启联网后，Responses 默认允许模型按需搜索。以“联网查询”或“帮我上网查”等明确指令开头时，客户端要求调用搜索工具。部分兼容网关会拒绝或忽略这些参数。回复保留正文中的链接，不额外显示搜索状态和来源列表。
+
+长按自己的消息，选择「重新编辑并发送」。确认发送后会从该位置建立分支，保留原对话。点编辑栏右侧的关闭按钮可恢复原草稿。在「设置 → 对话偏好 → 启动时打开」的下拉菜单中，可选择欢迎页或上次对话。
+
+升级请用相同签名的 APK 覆盖安装。卸载会移除本机数据。卸载前在 **设置 → 备份与恢复 → 导出加密备份** 保存到下载目录或网盘，重装后用原密码选择 **从文件恢复**。恢复会覆盖现有数据，请先备份另存。
 
 在「关于」页点击「GitHub」直接打开 [Loopline 仓库](https://github.com/JayLinton/loopline)，点击「更新日志」打开底部抽屉，查看发布日期和最新说明或跳转到 [历次发布](https://github.com/JayLinton/loopline/releases)。「检查更新」直接在右侧显示结果。GitHub API 不可用时会查询发布页跳转，离线结果会标注来源。
 
@@ -43,6 +49,8 @@
 - 本轮回归使用 Android 模拟器和本地 HTTP 服务商，覆盖冷启动、聊天、模型发现、多选覆盖与重置及 Responses 请求。未验证真实服务商或实体手机。
 
 ## 开发
+
+随包目录基于 [Owlbay 和贡献者的 ModelInfo 数据](https://github.com/Owlbay/modelinfo-data)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。将公共接口 `https://modelinfo.dev/v1/models` 的响应保存为 `build/live-models.json`，运行 `node directory.cjs build/live-models.json` 提取字段、标准化 ID 并展开别名，更新 `vendor/modelinfo-LICENSE` 的快照日期。构建无需联网。仅在已开启飞行模式的独立测试模拟器上运行 `python checks/offline_directory.py`，它会清空测试包数据。
 
 每次更新都在 android/AndroidManifest.xml 提升 versionName 和 versionCode。版本格式为 MAJOR.MINOR.PATCH，不兼容大改升主版本，较大功能迭代升次版本，小特性、增强、UI 微调及修复升修订号。构建脚本按清单生成安装包名称和关于页版本号。
 

@@ -11,11 +11,39 @@ async function copyText(t,notice=tr('已复制')){
  }
  notify(notice)
 }
+// Keep edits separate from the persisted draft until the request passes validation.
+let editing=null
+const draftFor=c=>editing?.chat===c?editing:c
+function editMessage(index){
+ if(job)return notify(tr('请先停止正在生成的回复'))
+ const msg=active.messages[index]
+ if(msg?.role!=='me')return
+ editing={chat:active,index,draft:msg.text,pic:msg.pic||'',file:msg.file}
+ input.value=editing.draft
+ composer()
+ input.focus()
+ input.setSelectionRange(input.value.length,input.value.length)
+}
+function cancelEdit(){
+ editing=null
+ input.value=active.draft
+ composer()
+}
+function forkChat(end){
+ const fork=conversation(++uid,tr('分支 · ')+active.title.replace(/^(?:分支|Branch) · /,'').slice(0,53),tr('今天'),'','',active.model)
+ fork.start=Math.min(active.start||0,end)
+ fork.compress=active.compress
+ fork.web=active.web
+ fork.parent=active.id
+ fork.updated=Date.now()
+ fork.messages=active.messages.slice(0,end).map(msg=>({...msg,saved:false}))
+ return fork
+}
 function send(){
  if(!usable(active.model))return push("models")
  if(job&&job.chat!==active)return notify(tr('其他对话正在生成回复'))
  if(job?.chat===active)return
- const text=input.value.trim(),pic=active.pic,file=active.file
+ const text=input.value.trim(),{pic,file}=draftFor(active)
  if(!text&&!pic&&!file)return
  stream(-1,{role:'me',text,pic,file,origin:originFor(active.model)})
 }
@@ -29,12 +57,12 @@ function appendInput(msg){
  chats=[active,...chats.filter(c=>c!==active)]
  renderList()
 }
-function setDraft(t,pic=active.pic){
- active.pic=pic;input.value=active.draft=t
+function setDraft(t){
+ input.value=draftFor(active).draft=t
  composer();input.focus()
 }
 function updatePic(p){
- active.pic=p;composer();scheduleSave()
+ draftFor(active).pic=p;composer();scheduleSave()
 }
 function isSideOpen(){return mobile.matches?app.classList.contains('drawer'):!app.classList.contains('collapsed')}
 function handle(action){
@@ -70,13 +98,7 @@ function handle(action){
  case 'branch':{
   if(job?.chat===active&&active.messages.indexOf(job.msg)<=+id)return notify(tr('请等待这条回复生成完毕'))
   const edit=m.role==='me'
-  const fork=conversation(++uid,tr('分支 · ')+active.title.replace(/^(?:分支|Branch) · /,'').slice(0,53),tr('今天'),'','',active.model)
-  fork.start=Math.min(active.start||0,+id+(edit?0:1))
-  fork.compress=active.compress
-  fork.web=active.web
-  fork.parent=active.id
-  fork.updated=Date.now()
-  fork.messages=active.messages.slice(0,+id+(edit?0:1)).map(msg=>({...msg,saved:false}))
+  const fork=forkChat(+id+(edit?0:1))
   if(edit){fork.draft=m.text;fork.pic=m.pic||'';fork.file=m.file}
   chats.unshift(fork)
   choose(fork)
@@ -211,10 +233,12 @@ function handle(action){
   back();break
  }
  case 'startup':{
+  closeFilter()
+  if(!Object.hasOwn(startupLabels,id)||startup===id)break
   const previous=startup
   startup=id
   if(!persist())startup=previous
-  for(const option of sheet.querySelectorAll('[data-do^="startup:"]'))option.setAttribute('aria-pressed',String(option.dataset.do==='startup:'+startup))
+  $('startup').querySelector('.value').textContent=tr(startupLabels[startup])
   break
  }
  case 'responses':{
@@ -297,11 +321,12 @@ function handle(action){
  case 'retry':
   if(!overlay.hidden)closeAll()
   stream(+id);break
- case 'reuse':closeAll();replaceFile(active,m.file);setDraft(m.text,m.pic||'');break
+ case 'reuse':closeAll();editMessage(+id);break
+ case 'cancelEdit':cancelEdit();break
  case 'document':closeAll();$('documentInput').click();break
- case 'clearFile':replaceFile(active);break
+ case 'clearFile':replaceFile(draftFor(active));break
  case 'quote':closeAll();setDraft('「'+(plain(m).slice(0,90)||tr('图片'))+'」\n'+input.value);break
- case 'clearPic':discardImage(active);composer();break
+ case 'clearPic':discardImage(draftFor(active));composer();break
  case 'camera':case 'upload':closeAll();$(a).click();break
  case 'stop':stop();break
  case 'send':send();break
@@ -314,13 +339,14 @@ $('camera').onchange=$('upload').onchange=async e=>{
  try{
   if(!file)return
   if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>15*1024**2)return notify(tr('请选择 15 MB 以内的 JPG、PNG 或 WebP 照片'))
-  const target=active
+  const target=draftFor(active)
   const img=await createImageBitmap(file)
   const canvas=document.createElement('canvas'),scale=Math.min(1,1600/Math.max(img.width,img.height))
   canvas.width=Math.max(1,img.width*scale);canvas.height=Math.max(1,img.height*scale)
   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
-  if(!discardImage(target,canvas.toDataURL('image/jpeg',.9)))return
-  if(active===target)composer();scheduleSave()
+  if(target!==draftFor(active)||!discardImage(target,canvas.toDataURL('image/jpeg',.9)))return
+  composer()
+  if(target===active)scheduleSave()
  }catch{notify(tr('无法打开这张图片'))}
  finally{if(e.target.id==='camera')Mori.photoRead()}
 }
@@ -343,6 +369,7 @@ const drawerMotion=(()=>{
  }
  return {
   begin(){
+   if(!$('chats').hasChildNodes())renderList()
    restoreGlass()
    width=side.getBoundingClientRect().width
    start=main.getBoundingClientRect().left/width
@@ -537,7 +564,7 @@ window.addEventListener('pointerup',release)
 app.addEventListener('click',e=>{
  if(performance.now()<ignoreClick)return
  const b=e.target.closest('[data-do]')
- if($('filterMenu')&&!e.target.closest('#filterMenu,.statFilters,.modelField')){
+ if($('filterMenu')&&!e.target.closest('#filterMenu,.statFilters,.modelField,#startup')){
   closeFilter()
   if(!b?.matches('[data-do^="saveName:"],[data-do="resetFields"]'))return
  }
@@ -548,7 +575,12 @@ app.addEventListener('click',e=>{
  if(link){e.preventDefault();return linkMenu(link)}
  if(b&&!b.disabled){handle(b.dataset.do);if(/^(chat|go|new|pick|theme|look|font|toggle|strength|renameOK|pin|deleteOK|save|reuse|quote)(:|$)/.test(b.dataset.do))scheduleSave()}
 })
-input.oninput=()=>{active.draft=input.value;composer();scheduleDraft(active)}
+input.oninput=()=>{
+ const target=draftFor(active)
+ target.draft=input.value
+ composer()
+ if(target===active)scheduleDraft(active)
+}
 document.addEventListener('keydown',e=>{
  if(e.isComposing)return
  if($('shareConfirm'))return
@@ -557,6 +589,7 @@ document.addEventListener('keydown',e=>{
   if(selectionRoot)return clearSelection()
   if(!overlay.hidden)back()
   else if(mobile.matches&&isSideOpen())sidebar(false)
+  else if(editing)cancelEdit()
   else if(job)stop()
  }
  if(e.key==='Enter'&&e.target===input&&!e.shiftKey&&(enterSend||e.ctrlKey||e.metaKey)){e.preventDefault();send()}
@@ -605,6 +638,12 @@ function applyLanguage(){
  $('plus').innerHTML=button('attach','plus',tr('添加附件'),23)
 }
 // Either the page or the encrypted store can finish first.
+let launchComplete=false
+function loadSavedDirectory(){
+ if(!launchComplete&&mobile.matches)requestIdleCallback(()=>{if(!$('chats').hasChildNodes())renderList()},{timeout:600})
+ launchComplete=true
+ ensureDirectory(...providers.filter(p=>!p.off))
+}
 window.startLoopline=()=>{
  if(!Mori.hasVault())return
  delete window.startLoopline
@@ -612,11 +651,11 @@ window.startLoopline=()=>{
  applyLanguage()
  applyLook()
  renderSide(false)
- sidebar(!mobile.matches)
- if(startup==='welcome')createChat()
- else choose(active)
+ if(!mobile.matches)sidebar(true)
+ if(startup==='welcome')createChat(true)
+ else choose(active,true)
  dockObserver.observe(document.querySelector('footer'))
  document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
- requestAnimationFrame(()=>Mori.ready())
+ Mori.ready()
 }
 window.startLoopline()

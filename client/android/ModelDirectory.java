@@ -5,7 +5,8 @@ import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
+import java.util.*;
+import android.content.res.AssetManager;
 import org.json.*;
 
 // Fetch a fixed public URL. No provider URL, model ID or credentials leave the device.
@@ -14,9 +15,15 @@ final class ModelDirectory {
     private static final String SOURCE = "https://modelinfo.dev/v1/models";
     private final AtomicFile cache;
     private long retryAt;
+    private final AssetManager assets;
+    private final Set<String> requested=new HashSet<>();
+    private Map<String,String> local;
+    private boolean updating;
+    private int generation;
 
-    ModelDirectory(File dir) {
-        cache = new AtomicFile(new File(dir, "modelinfo-v2.json"));
+    ModelDirectory(File dir,AssetManager assets) {
+        this.assets=assets;
+        cache = new AtomicFile(new File(dir, "modelinfo-v3.tsv"));
     }
 
     private JSONObject download() throws Exception {
@@ -45,6 +52,10 @@ final class ModelDirectory {
                 JSONObject reason = model.optJSONObject("reasoning");
                 if (id.isEmpty() || id.length() > 256) continue;
                 JSONObject entry = new JSONObject();
+                if(model.opt("name") instanceof String){
+                    String name=model.getString("name").trim();
+                    if(!name.isEmpty()&&name.length()<=128)entry.put("name",name);
+                }
                 JSONObject modes = model.optJSONObject("modalities");
                 if (modes != null) entry.put("modalities", modes);
                 JSONArray values = reason == null ? null : reason.optJSONArray("efforts");
@@ -77,32 +88,75 @@ final class ModelDirectory {
     }
 
     synchronized void clear(){
+        generation++;
         cache.delete();
+        local=null;
         retryAt=0;
     }
 
-    synchronized String load() {
-        long now = System.currentTimeMillis();
-        JSONObject result = new JSONObject();
-        try {
-            result = new JSONObject(new String(cache.readFully(), StandardCharsets.UTF_8));
-            long age = now - cache.getBaseFile().lastModified();
-            if (age >= 0 && age < DAY && result.optJSONObject(result.keys().next()) != null) return result.toString();
-        } catch (Exception ignored) {}
-        if (now >= retryAt) {
-            try {
-                result = download();
-                FileOutputStream out = cache.startWrite();
-                try {
-                    out.write(result.toString().getBytes(StandardCharsets.UTF_8));
-                    cache.finishWrite(out);
-                } catch (IOException e) {
-                    cache.failWrite(out);
-                }
-            } catch (Exception ignored) {
-                retryAt = now + 300000;
+    private static Map<String,String> read(InputStream input) throws IOException {
+        Map<String,String> rows=new HashMap<>();
+        try(BufferedReader r=new BufferedReader(new InputStreamReader(input,StandardCharsets.UTF_8))){
+            for(String line;(line=r.readLine())!=null;){
+                int split=line.indexOf('\t');
+                if(split>0)rows.put(line.substring(0,split),line.substring(split+1));
             }
         }
-        return result.toString();
+        if(rows.isEmpty())throw new IOException();
+        return rows;
+    }
+    private String matches(){
+        JSONObject out=new JSONObject();
+        for(String key:requested){
+            String row=local.get(key);
+            if(row!=null)try{out.put(key,new JSONObject(row));}catch(JSONException ignored){}
+        }
+        return out.toString();
+    }
+    interface Sink {void send(String value,boolean refresh);}
+    void load(String ids,Sink sink){
+        int version;
+        synchronized(this){
+            try{
+                JSONArray keys=new JSONArray(ids);
+                for(int i=0;i<keys.length();i++)requested.add(keys.getString(i));
+                if(local==null){
+                    try{local=read(cache.openRead());}
+                    catch(IOException e){local=read(assets.open("modelinfo.tsv"));}
+                }
+                sink.send(matches(),false);
+            }catch(Exception e){sink.send("{}",false);return;}
+            long now=System.currentTimeMillis(),age=now-cache.getBaseFile().lastModified();
+            if(updating||now<retryAt||(age>=0&&age<DAY))return;
+            version=generation;
+            updating=true;
+        }
+        // A slow refresh must never block the next provider's local lookup or cache clearing.
+        try{
+            JSONObject online=download();
+            Map<String,String> rows=new HashMap<>();
+            StringBuilder data=new StringBuilder();
+            for(Iterator<String> it=online.keys();it.hasNext();){
+                String key=it.next();
+                if(key.indexOf('\t')>=0||key.indexOf('\n')>=0||key.indexOf('\r')>=0)continue;
+                String entry=online.getJSONObject(key).toString();
+                rows.put(key,entry);
+                data.append(key).append('\t').append(entry).append('\n');
+            }
+            if(rows.size()<1000)throw new IOException();
+            byte[] bytes=data.toString().getBytes(StandardCharsets.UTF_8);
+            synchronized(this){
+                if(version!=generation)return;
+                String before=matches();
+                local=rows;
+                String after=matches();
+                if(!before.equals(after))sink.send(after,true);
+                FileOutputStream out=cache.startWrite();
+                try{out.write(bytes);cache.finishWrite(out);}
+                catch(IOException e){cache.failWrite(out);throw e;}
+            }
+        }catch(Exception e){
+            synchronized(this){if(version==generation)retryAt=System.currentTimeMillis()+300000;}
+        }finally{synchronized(this){updating=false;}}
     }
 }

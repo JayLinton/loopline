@@ -173,10 +173,12 @@ public final class Main extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net/";
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
-        File[] orphaned=getCacheDir().listFiles((dir,name)->name.startsWith("photo-")&&name.endsWith(".jpg"));
-        if(orphaned!=null)for(File f:orphaned)f.delete();
         try{
             pool.submit(this::openVault);
+            pool.submit(()->{
+                File[] orphaned=getCacheDir().listFiles((dir,name)->name.startsWith("photo-")&&name.endsWith(".jpg"));
+                if(orphaned!=null)for(File f:orphaned)if(!f.equals(CaptureProvider.pending))f.delete();
+            });
             boolean night=(getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
             String appearance=getSharedPreferences("ui",MODE_PRIVATE).getString("theme","auto");
             boolean dark="auto".equals(appearance)?night:"dark".equals(appearance);
@@ -320,7 +322,11 @@ public final class Main extends Activity {
                         View logo=cover;
                         cover=null;
                         if(logo.getParent()!=null)((ViewGroup)logo.getParent()).removeView(logo);
-                        Runnable drawn=()->{if(!isDestroyed())reportFullyDrawn();};
+                        Runnable drawn=()->{
+                            if(isDestroyed())return;
+                            reportFullyDrawn();
+                            web.evaluateJavascript("loadSavedDirectory()",null);
+                        };
                         if(android.os.Build.VERSION.SDK_INT>=29&&web.isHardwareAccelerated()){
                             web.getViewTreeObserver().registerFrameCommitCallback(drawn);
                             web.invalidate();
@@ -369,14 +375,14 @@ public final class Main extends Activity {
         @JavascriptInterface public void language(String value){
             getSharedPreferences("ui",MODE_PRIVATE).edit().putBoolean("english","en".equals(value)).apply();
         }
-        private final ModelDirectory directory=new ModelDirectory(getCacheDir());
-        @JavascriptInterface public void loadDirectory(){
-            pool.submit(()->{
-                String data=JSONObject.quote(directory.load()).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
+        private final ModelDirectory directory=new ModelDirectory(getCacheDir(),getAssets());
+        @JavascriptInterface public void loadDirectory(String ids){
+            pool.submit(()->directory.load(ids,(rows,refresh)->{
+                String data=JSONObject.quote(rows).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
                 runOnUiThread(()->{
-                    if(!isDestroyed())web.evaluateJavascript("window.receiveDirectory("+data+")",null);
+                    if(!isDestroyed())web.evaluateJavascript("window.receiveDirectory("+data+","+refresh+")",null);
                 });
-            });
+            }));
         }
         private static final String REPOSITORY="JayLinton/loopline";
         @JavascriptInterface public void openRepository(String page){

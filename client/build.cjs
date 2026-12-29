@@ -20,13 +20,14 @@ for(const file of fs.readdirSync('../assets').filter(f=>f.endsWith('.svg'))){
 const mathCSS=read('vendor/katex/katex.min.css').replace(/url\((fonts\/[\w.-]+\.woff2)\)[^;}]+/g,(_,font)=>
  'url(data:font/woff2;base64,'+fs.readFileSync('vendor/katex/'+font).toString('base64')+') format("woff2")')
 const asset=name=>require('path').join(process.argv[2],'assets',name)
+fs.copyFileSync('vendor/modelinfo.tsv',asset('modelinfo.tsv'))
 fs.copyFileSync('vendor/highlight/highlight.min.js',asset('highlight.js'))
 fs.writeFileSync(asset('math.js'),read('vendor/katex/katex.min.js')+'\n;document.head.appendChild(document.createElement("style")).textContent='+JSON.stringify(mathCSS))
 const html = read('index.in.html')
  .replace('<body>',()=>'<body><svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>'+symbols.join('')+'</defs></svg>')
  .replace('/*sources*/',()=> 'const appVersion='+JSON.stringify(process.argv[3])+', bundledNotes='+JSON.stringify(notes)+';\n'+read('changelog.js')+'\n;\n/*sources*/')
  .replace('/*styles*/',()=>read('app.css')+'\n'+read('sheet.css')+'\n'+read('android.css')+'\n'+read('reading.css')+'\n'+read('library.css'))
- .replace('/*sources*/',()=>read('vendor/markdown-it/markdown-it.umd.min.js')+'\n;const icons = '+JSON.stringify(icons)+', brands = '+JSON.stringify(brands)+'\n'+read('locale.js')+'\n'+read('app.js')+'\n'+read('reader.js')+'\n'+read('native.js')+'\n'+read('backup.js')+'\n'+read('catalog.js')+'\n'+read('sheets.js')+'\n'+read('conversation.js')+'\n'+read('library.js')+'\n'+read('updates.js')+'\n'+read('attachments.js')+'\n'+read('events.js'))
- .replace('<!--credits-->',()=>['../assets/lucide-LICENSE','../assets/lobe-LICENSE','vendor/markdown-it/LICENSE','vendor/highlight/LICENSE','vendor/katex/LICENSE'].map((path,i)=>
+ .replace('/*sources*/',()=> 'function loadMarkdown(){const module={exports:{}},exports=module.exports;\n'+read('vendor/markdown-it/markdown-it.umd.min.js')+'\n;return module.exports}\nconst icons = '+JSON.stringify(icons)+', brands = '+JSON.stringify(brands)+'\n'+read('locale.js')+'\n'+read('app.js')+'\n'+read('reader.js')+'\n'+read('native.js')+'\n'+read('backup.js')+'\n'+read('catalog.js')+'\n'+read('sheets.js')+'\n'+read('conversation.js')+'\n'+read('library.js')+'\n'+read('updates.js')+'\n'+read('attachments.js')+'\n'+read('events.js'))
+ .replace('<!--credits-->',()=>['../assets/lucide-LICENSE','../assets/lobe-LICENSE','vendor/markdown-it/LICENSE','vendor/highlight/LICENSE','vendor/katex/LICENSE','vendor/modelinfo-LICENSE'].map((path,i)=>
   '<template id="license-'+i+'">'+read(path).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</template>').join(''))
 fs.writeFileSync(require('path').join(process.argv[2],'assets','index.html'),html)

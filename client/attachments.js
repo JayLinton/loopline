@@ -25,6 +25,7 @@ function fileTag(f,draft=false){
   (draft?button('clearFile','x',tr('移除文件'),15):'')+'</div>'
 }
 function replaceFile(c,file){
+ if(c===editing){c.file=file;composer();return}
  const old=c.file
  if(old&&old!==file){
   const entry=conversation(++uid,old.name,tr('今天'),'','',c.model)
@@ -40,7 +41,7 @@ function replaceFile(c,file){
  if(c===active)composer()
 }
 $('documentInput').onchange=async e=>{
- const selected=e.target.files[0],target=active
+ const selected=e.target.files[0],target=draftFor(active)
  e.target.value=''
  if(!selected)return
  if(!selected.size||selected.size>fileLimit)return notify(tr('文件需非空且不超过 4 MiB'))
@@ -52,7 +53,7 @@ $('documentInput').onchange=async e=>{
  reader.onload=()=>{
   const file={name,mime,size:selected.size,data:reader.result.split(',')[1]}
   if(!validFile(file))return invalid()
-  if(chats.includes(target))replaceFile(target,file)
+  if(target===editing||chats.includes(target))replaceFile(target,file)
  }
  reader.readAsDataURL(selected)
 }
@@ -60,16 +61,4 @@ function toggleSearch(){
  active.web=!active.web
  if(!persist())active.web=!active.web
  composer()
-}
-function searchLinks(msg){
- if(!msg.web&&!msg.sources?.length)return ''
- const links=(msg.sources||[]).map(source=>{
-  try{
-   const url=new URL(source.url)
-   if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return ''
-   return '<a href="'+safe(url.href)+'">'+svg('globe',14)+'<span>'+safe(source.title||url.hostname)+'</span></a>'
-  }catch{return ''}
- }).join('')
- if(!links)return msg.error?'':'<p class="noSource">'+tr('服务商未返回搜索来源')+'</p>'
- return '<div class="prose webSources">'+links+'</div>'
 }

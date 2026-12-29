@@ -99,7 +99,10 @@
 #filterMenu[aria-multiselectable] button[aria-selected=false] .i-check{visibility:hidden}
 #filterMenu[aria-multiselectable] button[aria-selected=true]{background:transparent;color:var(--accent);font-weight:500}
 #filterMenu[aria-multiselectable] button:active{background:var(--chosen)}
-#sheet:is(.stats,.detail):has(#filterMenu) .sheetBody{overflow:hidden}
+#sheet:is(.stats,.detail,.preferences):has(#filterMenu) .sheetBody{overflow:hidden}
+#sheet.preferences #filterMenu{width:min(200px,calc(100% - 28px))}
+#startup .i-chevron-down{color:var(--quiet);transition:transform .18s var(--ease)}
+#startup[aria-expanded=true] .i-chevron-down{transform:rotate(180deg)}
 #sheet.page:is(.settings,.preferences) .row{min-height:51px;gap:12px}
 #sheet.page.preferences .group{border-radius:18px;background:rgb(var(--cloud))}
 #sheet.page.settings .group+.group{margin-top:19px}
@@ -121,13 +124,9 @@
 .fileTag{position:relative;display:flex;min-width:0;max-width:min(260px,86%);align-items:center;gap:10px;padding:11px 15px;background:var(--wash);border-radius:16px}
 .fileTag .icon{flex:none;color:var(--accent)}
 .fileTag .ib .icon{color:white}
-.fileTag span,.webSources span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fileTag span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fileTag b{font-size:14px;font-weight:550}
 .fileTag small{display:block;font-size:12px;color:var(--quiet);margin-top:3px}
-.prose.webSources{display:flex;flex-wrap:wrap;margin-top:12px;gap:6px}
-.prose.webSources a{max-width:100%;display:flex;align-items:center;gap:6px;padding:6px 11px;background:var(--wash);border-radius:16px;font-size:13px;color:var(--ink);text-decoration:none}
-.webSources .icon{flex:none;color:var(--quiet)}
-.noSource{font-size:12px;color:var(--quiet);margin-top:8px}
 .cacheSpinner{width:17px;height:17px;display:block;border:2px solid var(--line);border-top-color:var(--quiet);border-radius:50%;animation:clearSpin .7s linear infinite}
 @keyframes clearSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#notesPanel,#daysPanel,#filterMenu,.notesShade{animation:none}}

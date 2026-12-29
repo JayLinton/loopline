@@ -54,10 +54,12 @@ function presetDraft(i){
 }
 function automaticName(p,k){
  const id=p.models[k]
- if(p.names?.[k])return p.names[k]
  const short=id.split('/').pop()||id
+ if(p.names?.[k]&&p.names[k].toLowerCase()!==short.toLowerCase())return p.names[k]
+ const known=directoryNames.get(id.trim().toLowerCase())||directoryNames.get(short.toLowerCase())
+ if(known)return known
  if(!modelBrands.some(([,pattern])=>pattern.test(short.toLowerCase())))return id
- return short.replace(/^gpt-/i,'GPT-').replace(/^qwen/i,'Qwen').replace(/^deepseek/i,'DeepSeek')
+ return short.replace(/^gpt-/i,'GPT-').replace(/^(GPT-\d+(?:\.\d+)?)-sol\b/i,'$1 Sol').replace(/^qwen/i,'Qwen').replace(/^deepseek/i,'DeepSeek')
   .replace(/^gemini-/i,'Gemini ').replace(/^claude-/i,'Claude ').replace(/^kimi-/i,'Kimi ')
   .replace(/^(Claude )(opus|sonnet|haiku)-(\d+)-(\d+)\b/i,'$1$2 $3.$4')
   .replace(/[- ](pro|flash|lite|preview|sonnet|haiku|opus|max|plus|mini|nano|turbo|instruct|chat|reasoner)\b/gi,(_,word)=>' '+word[0].toUpperCase()+word.slice(1))
@@ -204,9 +206,9 @@ function draftSummary(d){
 }
 function providerForm(d){
  const p=providers[d.id]
- const protocolRow='<div class="row protocolRow"><span>'+tr('接口协议')+'</span>'+segment('protocol',Object.entries(protocols).map(([k,v])=>[k,v.name]),d.protocol)+'</div>'
- const responses=d.protocol==='openai'?`<button class="row responseOption" role="switch" aria-checked="${d.responses}" data-do="responses"><span class="name">Responses API<small>${tr('普通对话也使用 /responses')}</small></span><span class="switch"></span></button>`:''
- return (!p?`<button class="row group presetLink" data-do="presets">${svg('globe',20)}<span class="name">${tr('官方服务商')}</span>${next()}</button>`:'')+group(protocolRow+responses)+
+ const protocolRow='<h3>'+tr('接口协议')+'</h3>'+segment('protocol',Object.entries(protocols).map(([k,v])=>[k,v.name]),d.protocol)
+ const responses=d.protocol==='openai'?`<button class="row group responseOption" role="switch" aria-checked="${d.responses}" data-do="responses"><span class="name">Responses API</span><span class="switch"></span></button>`:''
+ return (!p?`<button class="row group presetLink" data-do="presets">${svg('globe',20)}<span class="name">${tr('官方服务商')}</span>${next()}</button>`:'')+protocolRow+responses+
  group(`<label class="field block"><span>${tr('名称')}</span><input id="pname" value="${safe(d.label)}" maxlength="32" placeholder="${tr('自定义服务商')}"></label>
  <label class="field block"><span>${tr('API 地址')}</span><input id="endpoint" autocomplete="off" value="${safe(d.endpoint)}" placeholder="${protocols[d.protocol].url}" inputmode="url"></label>
  <label class="field block"><span>API Key</span><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="${p&&!p.missingKey&&p.endpoint===baseUrl(d.endpoint)?tr('已保存，留空沿用'):tr('输入密钥')}"></label>`,tr('连接信息'))+

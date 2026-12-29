@@ -16,7 +16,13 @@ class Catalog(Mock):
 
 def test():
     launch()
+    js('window.lookupStart=performance.now();ensureDirectory({models:["gpt-6.2-sol","gpt-5.4","deepseek-flash","deepseek-v4-flash"],available:[0,1,2,3]})')
     wait('!directoryPending')
+    print('Directory round trip (includes polling)',js('Math.round(performance.now()-lookupStart)'),'ms')
+    assert js('directoryNames.get("gpt-6.2-sol")==="GPT-6.2 Sol"')
+    assert js('displayName({models:["openai/gpt-6.2-sol"]},0)==="GPT-6.2 Sol"')
+    assert js('displayName({models:["gpt-6.2-sol"],names:["Provider name"]},0)==="Provider name"')
+    assert js('displayName({models:["gpt-6.2-sol"],aliases:["Mine"]},0)==="Mine"')
     if '--live' in sys.argv:
         assert js('directory.get("gpt-5.4")?.includes("xhigh")')
         for name in ['deepseek-flash','deepseek-v4-flash','DeepSeek/DeepSeek-V4-Flash']:
@@ -57,6 +63,10 @@ def test():
     wait('!pageTransition && stack.at(-1).name==="detail"')
     assert js('!sheet.innerText.includes("modelinfo.dev") && !sheet.querySelector("select,.segment")')
     assert js('mediaInfo(stack.at(-1),"input")[0].includes("image")')
+    fill('alias','Custom edit')
+    js('receiveDirectory(JSON.stringify({"gpt-5.4":{"name":"Updated name"}}),true)')
+    assert js('$("alias").value==="Custom edit" && $("alias").placeholder==="Updated name"')
+    click('resetName')
     shot('media17')
     click('field:input')
     click('fieldPick:input:image')

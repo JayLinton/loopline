@@ -77,28 +77,47 @@ function reportedEfforts(m){
     Array.isArray(values)&&!values.length)return []
  if(Array.isArray(m.supported_parameters)&&!m.supported_parameters.some(x=>['reasoning_effort','reasoning','thinking'].includes(x)))return []
 }
-let mediaDirectory=new Map(),directory=new Map(),directoryPending=false,directoryNext=0
-function ensureDirectory(p){
- if(!p||directoryPending||Date.now()<directoryNext||!p.available.some(k=>!p.efforts?.[k]||!p.media?.[k]?.input||!p.media?.[k]?.output))return
- directoryPending=true
- Mori.loadDirectory()
-}
-window.receiveDirectory=raw=>{
- directoryPending=false
- const entries=Object.entries(JSON.parse(raw))
- directoryNext=Date.now()+(entries.length?3600000:300000)
- if(entries.length){
-  directory=new Map()
-  mediaDirectory=new Map()
-  for(const [id,entry] of entries){
-   if(entry.modalities)mediaDirectory.set(id,reportedMedia(entry))
-   const steps=reportedEfforts({reasoning_efforts:Array.isArray(entry)?entry:entry.steps})
-   if(steps)directory.set(id,steps)
-  }
+const mediaDirectory=new Map(),directory=new Map(),directoryNames=new Map()
+let directoryPending=0
+function ensureDirectory(...items){
+ const keys=new Set()
+ for(const p of items)for(const k of p.available){
+  if(p.names?.[k]&&p.efforts?.[k]&&p.media?.[k]?.input&&p.media?.[k]?.output)continue
+  const id=p.models[k].trim().toLowerCase()
+  if(id.length<=256)keys.add(id)
+  keys.add(id.split('/').pop().slice(0,256))
  }
- renderEffort()
+ if(!keys.size)return
+ directoryPending++
+ Mori.loadDirectory(JSON.stringify([...keys]))
+}
+window.receiveDirectory=(raw,refresh=false)=>{
+ if(!refresh&&directoryPending)directoryPending--
+ const entries=Object.entries(JSON.parse(raw))
  const frame=stack.at(-1)
- if(frame?.name==='detail')refreshFields(frame)
+ const oldName=frame?.name==='detail'?displayName(frame.draft,frame.id):null
+ for(const [id,entry] of entries){
+  if(entry.name)directoryNames.set(id,entry.name)
+  if(entry.modalities)mediaDirectory.set(id,reportedMedia(entry))
+  const steps=reportedEfforts({reasoning_efforts:Array.isArray(entry)?entry:entry.steps})
+  if(steps)directory.set(id,steps)
+ }
+ if(active.model&&$('model')?.querySelector('strong')?.textContent!==modelName(active.model))renderBar()
+ renderEffort()
+ if(frame?.name==='detail'&&$('alias')){
+  const el=$('alias'),name=displayName(frame.draft,frame.id)
+  if(el.value===oldName&&!el.dataset.edited&&name!==oldName)el.value=name
+  el.placeholder=automaticName(frame.draft,frame.id)
+  sheet.querySelector('.modelIdentity h2').textContent=name
+  refreshFields(frame)
+ }
+ if(frame?.name==='selection'&&$('findModels'))catalogRows(frame)
+ if(frame?.name==='provider'&&$('draftSummary'))refreshDraft(frame.draft)
+ if(frame?.name==='models'&&$('results'))for(const row of $('results').querySelectorAll('[data-do^="pick:"]')){
+  const key=row.dataset.do.slice(5)
+  row.querySelector('.name').textContent=modelName(key)
+  row.setAttribute('aria-label',fullModelName(key))
+ }
  if(frame?.name==='effort'){
   if(modelSteps().length<2)closeAll()
   else drawSheet()
@@ -235,10 +254,13 @@ function sideFooter(){
 }
 function composer(){
  updateUsage()
- const generating=job?.chat===active, filled=!!(input.value.trim()||active.pic||active.file)
+ const draft=draftFor(active),{pic,file}=draft
+ const generating=job?.chat===active, filled=!!(input.value.trim()||pic||file)
+ $('editing').hidden=draft===active
+ if(draft!==active)$('editing').innerHTML=svg('pencil',15)+tr('正在编辑消息')+button('cancelEdit','x',tr('取消编辑'),17)
  $('submit').innerHTML=generating?'<button class="ib send" data-do="stop" aria-label="'+tr('停止生成')+'"><span class="stop"></span></button>':button('send','arrow-up',tr('发送'),21,'send',filled?'':'disabled')
- $('attachment').hidden=!active.pic&&!active.file
- $('attachment').innerHTML=(active.pic?`<img src="${active.pic}" alt="${tr('待发送照片')}">${button('clearPic','x',tr('移除图片'),15)}`:'')+(active.file?fileTag(active.file,true):'')
+ $('attachment').hidden=!pic&&!file
+ $('attachment').innerHTML=(pic?`<img src="${pic}" alt="${tr('待发送照片')}">${button('clearPic','x',tr('移除图片'),15)}`:'')+(file?fileTag(file,true):'')
  input.style.height='24px'
  input.style.height=(input.value?Math.min(112,input.scrollHeight):24)+'px'
  syncDock()
@@ -254,28 +276,30 @@ function applyLook(){
  sideFooter()
 }
 function sidebar(on){
+ if(on&&!$('chats').hasChildNodes())renderList()
  if(mobile.matches)document.activeElement?.blur()
  drawerMotion.reset(on)
  app.classList.toggle(mobile.matches?'drawer':'collapsed',mobile.matches?on:!on)
  $('side').inert=!on
  $('main').inert=mobile.matches&&on
 }
-function choose(c){
+function choose(c,initial=false){
+ editing=null
  active=c
  if(mobile.matches)sidebar(false)
  if(!overlay.hidden)closeAll()
  $('find').value=''
  input.value=c.draft
  renderBar()
- renderList()
+ if(!initial||!mobile.matches)renderList()
  composer()
  renderThread(c.messages.length>2)
  $('chats').scrollTop=0
 }
-function createChat(){
+function createChat(initial=false){
  const blank=chats.find(c=>!c.parent&&!c.messages.length&&!c.draft&&!c.pic&&!c.file)
- if(blank){blank.model=preferred;blank.web=true;return choose(blank)}
+ if(blank){blank.model=preferred;blank.web=true;return choose(blank,initial)}
  const c=conversation(++uid,tr('新对话'),tr('今天'),'','',preferred)
  chats.unshift(c)
- choose(c)
+ choose(c,initial)
 }

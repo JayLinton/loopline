@@ -1,4 +1,12 @@
-const md=window.markdownit({html:false,breaks:true})
+let markdown
+function renderMarkdown(text){
+ if(!text)return ''
+ if(!markdown){
+  markdown=loadMarkdown()({html:false,breaks:true})
+  configureMarkdown(markdown)
+ }
+ return markdown.render(text)
+}
 const loadingReaders=new Set()
 function loadReader(name){
  if(loadingReaders.has(name))return
@@ -24,6 +32,8 @@ function highlightCode(source,lang){
  }
  return safe(source)
 }
+const delimiters=[['$$','$$'],['\\[','\\]'],['\\(','\\)'],['$','$']]
+function configureMarkdown(md){
 md.renderer.rules.table_open=()=>'<div class="gridbox"><div class="readbar"><span>'+tr('表格')+'</span>'+button('copyGrid','copy',tr('复制表格'),16)+button('csv','download',tr('导出 CSV'),17)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><div class="table-scroll"><table>'
 md.renderer.rules.table_close=()=>'</table></div></div>'
 md.renderer.rules.image=(tokens,k)=>safe(tokens[k].content||tr('图片'))
@@ -39,7 +49,6 @@ md.renderer.rules.fence=(tokens,k)=>{
   button('wrap','corner-down-left',tr('自动换行'),16,'','aria-pressed="true"')+button('copyCode','copy',tr('复制代码'),16)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><pre><code'+attrs+'>'+code+'</code></pre></div>'
 }
 // Parse math before Markdown consumes escapes or emphasis, leaving code spans alone.
-const delimiters=[['$$','$$'],['\\[','\\]'],['\\(','\\)'],['$','$']]
 md.inline.ruler.before('escape','math',(state,silent)=>{
  const {src,pos}=state
  if(!['$','\\'].includes(src[pos]))return false
@@ -60,6 +69,7 @@ md.inline.ruler.before('escape','math',(state,silent)=>{
  return true
 })
 md.renderer.rules.formula=(tokens,i)=>formulaHtml(tokens[i].content,tokens[i].markup)
+}
 function formulaHtml(content,markup){
  const raw=safe(markup+content+delimiters.find(d=>d[0]===markup)[1])
  if(content.length<8192&&!window.katex){
@@ -130,9 +140,9 @@ function replyBody(m,i){
  let out=''
  if(reason){
   out='<div class="trace"><button data-do="trace:'+i+'" aria-expanded="'+open+'">'+monogram+(working?tr('正在思考'):tr('思考过程'))+svg('chevron-down',14)+'</button>'+
-   (open?'<div class="prose thought">'+md.render(reason)+'</div>':'')+'</div>'
+   (open?'<div class="prose thought">'+renderMarkdown(reason)+'</div>':'')+'</div>'
  }
  if(m.error)out+='<p class="failure">'+safe(localError(m.error))+'</p>'
  if(working&&!reason)out+='<span class="typing loop" role="status" aria-label="'+tr('正在生成')+'">'+monogram+'<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M11 73C30 64 63 33 64 18C65 4 46 11 35 25C17 48 17 83 49 82C72 81 89 52 83 44C77 35 64 46 58 56C41 86 59 103 93 62"/></svg></span>'
- return out+'<div class="prose answer" tabindex="0">'+md.render(text)+'</div>'+(waiting?'':searchLinks(m))
+ return out+'<div class="prose answer" tabindex="0">'+renderMarkdown(text)+'</div>'
 }

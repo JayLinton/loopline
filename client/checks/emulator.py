@@ -314,6 +314,7 @@ def run():
     click('toggle:tokens')
     js('persist()')
     launch()
+    wait('!!$("bucket-today")')
     assert js('!showTokens && !document.querySelector(".answerCount").offsetWidth && $("bucket-today").hidden')
     click('sidebar')
     click('fold:today')

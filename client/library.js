@@ -30,6 +30,7 @@ function discardChat(c){
  notify(tr('已移入回收站'))
 }
 function discardImage(c,replacement=''){
+ if(c===editing){c.pic=replacement;return true}
  if(!c.pic||c.pic===replacement){c.pic=replacement;return true}
  const image=conversation(++uid,tr('待发送照片'),tr('今天'),'','',c.model)
  trash.unshift({...image,deletedAt:Date.now(),imageOnly:true,pic:c.pic})
@@ -203,6 +204,7 @@ function recordUsage(protocol,raw,history,msg){
 }
 let perModel={}
 function filterOptions(state,key){
+ if(key==='startup')return Object.entries(startupLabels).map(([id,label])=>[id,tr(label)])
  const ids=Object.keys(perModel)
  if(key==='provider')return [['',tr('全部服务商')],...[...new Set(ids.map(id=>id.split('.')[0]))].map(id=>[id,providers[id].label])]
  return [['',tr('全部模型')],...ids.filter(id=>!state.provider||id.split('.')[0]===state.provider)
@@ -239,10 +241,11 @@ function openFilter(key){
  const menu=document.createElement('div')
  menu.id='filterMenu'
  menu.setAttribute('role','listbox')
- menu.setAttribute('aria-label',items[0][1])
+ menu.setAttribute('aria-label',key==='startup'?tr('启动时打开'):items[0][1])
  menu.innerHTML=items.map(([id,label,sub],i)=>{
-  const on=id===(state[key]||'')
-  return '<button role="option" aria-selected="'+on+'" data-do="filterPick:'+i+'">'+
+  const on=id===(key==='startup'?startup:state[key]||'')
+  const action=key==='startup'?'startup:'+id:'filterPick:'+i
+  return '<button role="option" aria-selected="'+on+'" data-do="'+action+'">'+
    (key==='modelFilter'&&id?modelLogo(modelId(id),18):'')+
    '<span>'+safe(label)+(sub?'<small>'+safe(sub)+'</small>':'')+'</span>'+(on?check():'')+'</button>'
  }).join('')+(items.length===1?'<p class="hint">'+tr('还没有用量记录')+'</p>':'')

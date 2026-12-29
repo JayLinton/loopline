@@ -88,9 +88,7 @@ function restore(){
  retention=s.retention??30
  activity=s.activity||{}
  pruneTrash()
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  for(const p of providers)if(!p.off)ensureDirectory(p)
- }))
+ if(launchComplete)loadSavedDirectory()
  for(const c of chats)for(const m of c.messages){
   if(m.role==='ai'&&!m.text&&!m.error)m.error=tr('上次生成中断')
  }
@@ -101,6 +99,7 @@ window.moriBack=()=>{
  if(selectionRoot){clearSelection();return true}
  if(!overlay.hidden)back()
  else if(isSideOpen())sidebar(false)
+ else if(editing)cancelEdit()
  else return false
  return true
 }
@@ -174,6 +173,13 @@ function nativeBody(protocol,model,history,effort,reported){
  return body
 }
 function fileData(f){return 'data:'+f.mime+';base64,'+f.data}
+function explicitWebQuery(text){
+ const q=text.trim()
+ if(/(?:不(?:要|必|用|需(?:要)?)?|别|禁止|无需|不要再|请勿)\s*(?:使用)?(?:联网|上网|在线|搜索|查网)|\b(?:do not|don't|never|without|no)\b.{0,25}\b(?:search|browse|web|online)/i.test(q))return false
+ const start=q.slice(0,120).replace(/\s/g,'').replace(/^(?:麻烦|请你?|帮我|给我|能不能|能否|可以|现在|试试|用一下|使用|开启)+/,'')
+ return /^(?:联网|上网|在线|网上|网络|网页|在网上)(?:帮我|一下|进行|去|帮忙|为我|给我|并)*(?:搜|查|检索|核实|确认|找|看|访问|浏览)/.test(start)||
+  /^(?:(?:please|can you|could you)\s+)*(?:(?:search|browse|check)\s+(?:the\s+)?(?:web|internet|net)\b|(?:search|look up|check)\b.{0,100}\bonline\b)/i.test(q)
+}
 function responsesBody(model,history,effort,web){
  const input=history.map(m=>{
   if(m.role==='ai')return {role:'assistant',content:m.text}
@@ -184,7 +190,11 @@ function responsesBody(model,history,effort,web){
   return {role:'user',content}
  })
  const body={model,input,stream:true,store:false}
- if(web)body.tools=[{type:'web_search'}]
+ if(web){
+  body.tools=[{type:'web_search'}]
+  const last=history.at(-1)
+  if(last?.role==='me'&&explicitWebQuery(last.text||''))body.tool_choice='required'
+ }
  if(effort!=='auto')body.reasoning=effort==='off'?{effort:'none'}:{effort,summary:'auto'}
  return body
 }
@@ -201,20 +211,23 @@ function chatBody(protocol,model,history,effort,reported){
 async function stream(index=-1,prompt=null,decision=''){
  if(!usable(active.model))return push('models')
  if(job)return notify(tr('请先停止正在生成的回复'))
- const chat=active, id=chat.model, effort=currentLevel(),p=modelProvider(id)
- const at=index<0?chat.messages.length+1:index
+ let chat=active
+ const id=chat.model, effort=currentLevel(),p=modelProvider(id)
+ const edit=prompt&&editing?.chat===chat?editing:null
+ const end=edit?edit.index:chat.messages.length
+ const at=index<0?end+1:index
  const protocol=p.protocol||'openai',model=modelId(id)
  const k=id.split('.')[1]
  const explicit=p.customEfforts?.[k]??p.efforts?.[k]??(modelSteps().length?undefined:[])
  if(index>=0&&at<=(chat.start||0))return notify(tr('请先恢复全部上下文'))
  const origin=originFor(id),isolate=decision==='isolate'||sharing==='isolate'
- const view=prompt?{...chat,messages:[...chat.messages,prompt]}:chat
+ const view=prompt?{...chat,start:Math.min(chat.start||0,end),messages:[...chat.messages.slice(0,end),prompt]}:chat
  const retryForeign=!prompt&&view.messages[at-1]?.origin!==origin
  if(isolate&&retryForeign)return notify(tr('跨服务商隔离中，请重新输入问题'))
  const history=outbound(view,at,isolate)
  if(!history.length)return notify(tr('请先恢复全部上下文'))
  if(sharing==='ask'&&!decision&&history.some(m=>m.foreign||m.origin!==origin)){
-  const resume=value=>{if(chat===active&&id===chat.model&&origin===originFor(id))stream(index,prompt,value)}
+  const resume=value=>{if(chat===active&&id===chat.model&&origin===originFor(id)&&(!prompt||edit===editing))stream(index,prompt,value)}
   return confirmHistory(p,()=>resume('always'),retryForeign?null:()=>resume('isolate'))
  }
  const web=!!chat.web,files=history.filter(m=>m.file)
@@ -227,6 +240,11 @@ async function stream(index=-1,prompt=null,decision=''){
  if(web&&protocol==='gemini')body.tools=[{google_search:{}}]
  if(web&&protocol==='anthropic')body.tools=[{type:'web_search_20250305',name:'web_search',max_uses:5}]
  if(!responses&&protocol==='openai'&&/^https:\/\/(api\.openai\.com|api\.deepseek\.com|openrouter\.ai)\//i.test(p.endpoint+'/'))body.stream_options={include_usage:true}
+ if(edit){
+  chat=active=forkChat(end)
+  editing=null
+  renderBar()
+ }
  if(prompt)appendInput(prompt)
  const msg={role:'ai',model:id,origin,web,text:'',reason:'',effort,saved:!!chat.messages[at]?.saved}
  const previous=chat.messages[at]
@@ -256,7 +274,6 @@ async function stream(index=-1,prompt=null,decision=''){
   const counts=await call.promise
   const meta=JSON.parse(counts||'{}')
   if(meta.sources?.length)msg.sources=meta.sources
-  if(meta.searchError)msg.error=tr('服务商未能完成联网搜索')
   splitThinking(msg)
   if(msg.text)recordUsage(protocol,counts,history,msg)
   if(!msg.text&&!msg.error)msg.error=tr('没有收到文本回复')

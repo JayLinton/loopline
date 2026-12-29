@@ -3,7 +3,7 @@ function backupForm(){
  return group('<label class="field"><span>'+tr('备份密码')+'</span><input class="backupInput" type="password" autocomplete="off" maxlength="128" id="backupPass" placeholder="'+tr('至少 8 位')+'"></label>'+
  '<label class="field"><span>'+tr('确认密码')+'</span><input class="backupInput" type="password" autocomplete="off" maxlength="128" id="confirmPass" placeholder="'+tr('仅导出时填写')+'"></label>',tr('加密密码'),tr('忘记密码将无法恢复。'))+
  group(toggle('skipKeys','key-round',tr('不包含 API Key'),skipKeys)+line('exportBackup','download',tr('导出加密备份'))+line('importBackup','upload',tr('从文件恢复')),tr('本地备份'),tr('备份上限为 24 MiB。排除密钥后，恢复时需重新填写。'))+
- '<p class="note" id="backupStatus" role="status"></p>'
+ '<p class="note">'+tr('卸载会清除本机对话，请先将加密备份保存至下载目录或网盘。')+'</p><p class="note" id="backupStatus" role="status"></p>'
 }
 function startBackup(output){
  if(transferring)return

@@ -85,8 +85,10 @@ function capacity(id){
 }
 function contextStats(c,end=c.messages.length,draft=false,isolate=sharing==='isolate'){
  const target=originFor(c.model)
+ const pending=draft&&draftFor(c)
+ if(pending&&pending!==c)end=pending.index
  const list=c.messages.slice(c.start||0,end).filter(m=>!m.error&&(!isolate||m.origin===target))
- if(draft&&(c.draft||c.pic||c.file))list.push({text:c.draft||'',pic:c.pic,file:c.file})
+ if(pending&&(pending.draft||pending.pic||pending.file))list.push({text:pending.draft||'',pic:pending.pic,file:pending.file})
  const limit=capacity(c.model),used=list.reduce((n,m)=>n+estimate(m),0)
  return {list,used,limit,ratio:used/limit}
 }

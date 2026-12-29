@@ -43,6 +43,25 @@ final class Api {
         RateLimited(){super("rate_limit_exceeded");}
     }
     private boolean textReceived,summaryReceived;
+    private final JSONArray consulted=new JSONArray();
+    private void responseItem(JSONObject item) throws JSONException {
+        if(item==null)return;
+        if("web_search_call".equals(item.optString("type"))){
+            counts.put("searchStarted",true);
+            String status=item.optString("status");
+            if("completed".equals(status))counts.put("searched",true);
+            if("failed".equals(status))counts.put("searchError",true);
+            JSONObject action=item.optJSONObject("action");
+            JSONArray links=action==null?null:action.optJSONArray("sources");
+            for(int i=0;links!=null&&i<links.length()&&consulted.length()<120;i++)
+                consulted.put(links.opt(i));
+        }
+        JSONArray content=item.optJSONArray("content");
+        for(int i=0;content!=null&&i<content.length();i++){
+            JSONObject part=content.optJSONObject(i);
+            if(part!=null)citations(part.optJSONArray("annotations"));
+        }
+    }
     private boolean response(JSONObject event,boolean sse) throws JSONException {
         String type=event.optString("type");
         if(type.equals("response.output_text.delta")||type.equals("response.refusal.delta")){
@@ -54,6 +73,15 @@ final class Api {
             sink.send("reason",event.optString("delta"));
         }
         if(type.equals("response.output_text.annotation.added"))source(event.optJSONObject("annotation"));
+        if(type.equals("response.output_item.done")||type.equals("response.output_item.added"))responseItem(event.optJSONObject("item"));
+        if(type.equals("response.content_part.done")&&event.optJSONObject("part")!=null)
+            citations(event.getJSONObject("part").optJSONArray("annotations"));
+        if(type.equals("response.output_text.done"))citations(event.optJSONArray("annotations"));
+        if(type.startsWith("response.web_search_call.")){
+            counts.put("searchStarted",true);
+            if(type.endsWith(".completed"))counts.put("searched",true);
+            if(type.endsWith(".failed"))counts.put("searchError",true);
+        }
         if(type.equals("response.failed")||type.equals("response.incomplete")||type.equals("error")){
             JSONObject result=event.optJSONObject("response");
             JSONObject err=result==null?event:result.optJSONObject("error");
@@ -72,7 +100,7 @@ final class Api {
         JSONArray output=result.optJSONArray("output");
         for(int i=0;output!=null&&i<output.length();i++){
             JSONObject item=output.getJSONObject(i);
-            if("web_search_call".equals(item.optString("type"))&&"failed".equals(item.optString("status")))counts.put("searchError",true);
+            responseItem(item);
             if("reasoning".equals(item.optString("type"))){
                 JSONArray summary=item.optJSONArray("summary");
                 if(!summaryReceived)for(int j=0;summary!=null&&j<summary.length();j++)
@@ -83,7 +111,6 @@ final class Api {
             for(int j=0;parts!=null&&j<parts.length();j++){
                 JSONObject part=parts.getJSONObject(j);
                 if(!textReceived)sink.send("delta",part.optString("text",part.optString("refusal","")));
-                citations(part.optJSONArray("annotations"));
             }
         }
         return true;
@@ -167,8 +194,9 @@ final class Api {
             String model=m.getString(field).trim();
             if(gemini&&model.startsWith("models/"))model=model.substring(7);
             if(!model.isEmpty()){
-                String name=m.optString(gemini?"displayName":"display_name","").trim();
-                if(name.isEmpty()&&!gemini)name=m.optString("name","").trim();
+                Object value=m.opt(gemini?"displayName":"display_name");
+                if(!gemini&&(!(value instanceof String)||((String)value).trim().isEmpty()))value=m.opt("name");
+                String name=value instanceof String?((String)value).trim():"";
                 JSONObject entry=new JSONObject().put("id",model).put("name",name);
                 for(String key:new String[]{"modalities","input_modalities","output_modalities","architecture","inputTokenLimit","context_length","context_window","max_input_tokens","capabilities","reasoning_effort","supported_reasoning_efforts",
                         "reasoning_efforts","reasoning_effort_levels","supported_reasoning_levels",
@@ -279,6 +307,7 @@ final class Api {
                         if(!obj.isNull("error")){fail("服务商返回错误");return;}
                         receive(obj,false);
                     }else if(!finished){fail("连接提前结束");return;}
+                    if(responses)citations(consulted);
                     if(sources.length()>0)counts.put("sources",sources);
                     sink.send("done",counts.toString());
                     return;

@@ -6,7 +6,14 @@ def preference(mode):
     click('sidebar')
     page('settings')
     page('preferences')
+    click('filter:startup')
+    assert js('!sheet.querySelector("select") && $("filterMenu").querySelector("[aria-selected=true]").dataset.do==="startup:"+startup')
+    js('moriBack()')
+    assert js('!$("filterMenu") && $("startup").ariaExpanded==="false"')
+    click('filter:startup')
+    shot('startup-menu-'+mode)
     click('startup:'+mode)
+    assert js('!$("filterMenu") && $("startup").querySelector(".value").textContent===tr(startupLabels[startup])')
     assert js('JSON.parse(Mori.load()).startup')==mode
 
 def run():
@@ -31,6 +38,7 @@ def run():
         if(!Mori.save(JSON.stringify(legacy),""))throw Error("fixture")''')
     launch()
     assert js('!!document.querySelector(".welcome") && !active.draft && !active.messages.length')
+    assert js('!markdown')
     assert js('providers[0].protocol==="openai" && providers[0].responses===true')
     assert js('chats.find(c=>c.messages.length).messages[0].origin===originFor("0.0")')
     assert js('persist()')

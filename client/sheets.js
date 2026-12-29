@@ -100,8 +100,10 @@ function settings(){
   line('backup','archive',tr('备份与恢复'))+line('storage','hard-drive',tr('存储空间')),tr('数据管理'))+
  group(line('about','info',tr('关于 Loopline'),appVersion))
 }
+const startupLabels={welcome:'欢迎页',last:'上次对话'}
 function preferences(){
- return group('<div class="inset">'+segment('startup',[['welcome',tr('欢迎页')],['last',tr('上次对话')]],startup)+'</div>',tr('启动时打开'))+
+ return group('<button class="row" id="startup" data-do="filter:startup" aria-haspopup="listbox" aria-expanded="false">'+
+  svg('history',20)+'<span class="name">'+tr('启动时打开')+'</span><span class="value">'+tr(startupLabels[startup])+'</span>'+svg('chevron-down',16)+'</button>')+
  group(toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+
   toggle('background','radio',tr('后台生成'),background),tr('发送与生成'))+
  group(toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+
@@ -109,7 +111,7 @@ function preferences(){
  sharingOptions()+
  group(toggle('haptics','smartphone',tr('设置触感反馈'),haptics),tr('交互'))
 }
-const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT']]
+const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT'],['ModelInfo','CC BY 4.0']]
 function about(){
  return `<div class="aboutBrand">${monogram}<h2>Loopline</h2><button data-do="copyVersion" aria-label="${tr('复制版本信息')}">Android · ${appVersion}</button></div>`+
  group(updateRow()+line('changes','history',tr('更新日志'))+line('github','github','GitHub'))+
@@ -331,7 +333,10 @@ function drawSheet(){
  }
  if(name==='storage')measureStorage()
  if(name==='stats'&&state.filter)openFilter(state.filter)
- if(name==='detail'&&state.filter)openField(state.filter.slice(6))
+ if(name==='detail'){
+  $('alias').oninput=e=>e.target.dataset.edited='true'
+  if(state.filter)openField(state.filter.slice(6))
+ }
  if(name==='effort')bindEffort()
  if(name==='provider')bindDraft(state.draft)
  if(name==='selection'){
