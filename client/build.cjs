@@ -1,7 +1,7 @@
 const fs = require('fs')
 const read = p => fs.readFileSync(p, 'utf8')
 const lucide = '../assets/icons/'
-const names = ('git-branch archive download upload radio panel-left square-pen search plus arrow-up arrow-down audio-lines mic ellipsis cog settings-2 orbit zap chart-column hard-drive menu layers-2 feather bookmark chevron-down chevron-left chevron-right moon sun check copy rotate-cw file-text image images x pin pin-off pencil trash-2 type server key-round box circle-plus globe circle-check smartphone monitor palette info message-square share maximize-2 minimize-2 audio-waveform contrast monitor-smartphone scan-line history corner-down-left text-quote clipboard-check list-filter eye eye-off undo-2 focus').split(' ')
+const names = ('git-branch archive download upload radio panel-left square-pen search plus arrow-up arrow-down audio-lines mic ellipsis cog sliders-horizontal camera orbit zap chart-column hard-drive menu layers-2 feather bookmark chevron-down chevron-left chevron-right moon sun check copy rotate-cw file-text image images x pin pin-off pencil trash-2 type server key-round box circle-plus globe circle-check smartphone monitor palette info message-square share maximize-2 minimize-2 audio-waveform contrast monitor-smartphone scan-line history corner-down-left text-quote clipboard-check list-filter eye eye-off undo-2 focus').split(' ')
 const icons = Object.fromEntries(names.map(n=>[n,read(lucide+n+'.svg').split(/<svg[^>]*>/)[1].split('</svg>')[0].trim()]))
 const notes=JSON.parse(read('release.json'))
 if(notes.version!==process.argv[3])throw Error('Update release.json for this build')

@@ -56,6 +56,13 @@ mark{color:inherit;background:#f6c34766;border-radius:3px}
 #usage{background:var(--pill);box-shadow:var(--float);border-radius:18px;padding:6px 13px}
 .cut{width:100%;margin:22px auto}
 .cut:before,.cut:after{content:"";height:1px;flex:1;background:var(--line)}
-.meter{padding:16px}
-.meter small{color:var(--quiet);font-size:13px}
-.meter progress{width:100%;accent-color:var(--accent);display:block;height:8px;margin:10px 0}
+.meter{padding:17px 16px 16px;--fill:var(--accent);font-variant-numeric:tabular-nums}
+.meter.near{--fill:#cc8114}
+.meter.full{--fill:var(--danger)}
+.meter>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.meter strong{color:var(--fill);font-size:18px;font-weight:600}
+.meter small{color:var(--quiet);font-size:12px}
+.meter .track{height:6px;border-radius:8px;background:var(--wash);overflow:hidden;margin:13px 0 10px}
+.track i{height:100%;border-radius:inherit;background:var(--fill);transform-origin:left}
+@media(prefers-reduced-motion:no-preference){.meter .track i{animation:contextFill .38s var(--ease)}}
+@keyframes contextFill{from{transform:scaleX(0)}}

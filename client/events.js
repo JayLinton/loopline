@@ -73,6 +73,7 @@ function handle(action){
   const fork=conversation(++uid,tr('分支 · ')+active.title.replace(/^(?:分支|Branch) · /,'').slice(0,53),tr('今天'),'','',active.model)
   fork.start=Math.min(active.start||0,+id+(edit?0:1))
   fork.compress=active.compress
+  fork.web=active.web
   fork.parent=active.id
   fork.updated=Date.now()
   fork.messages=active.messages.slice(0,+id+(edit?0:1)).map(msg=>({...msg,saved:false}))
@@ -90,8 +91,20 @@ function handle(action){
  case 'new':createChat();break
  case 'family':{
   const choices=$('choices-'+id)
-  choices.hidden=!choices.hidden
-  $('provider-'+id).setAttribute('aria-expanded',String(!choices.hidden))
+  const selected=choices.querySelector('[aria-pressed="true"]')
+  const opening=choices.hidden
+  if(!opening&&selected)break
+  if(opening&&!$('filter').value.trim()){
+   for(const header of sheet.querySelectorAll('.family [aria-expanded="true"]')){
+    const panel=$(header.getAttribute('aria-controls'))
+    if(panel.querySelector('[aria-pressed="true"]'))continue
+    panel.hidden=true
+    header.setAttribute('aria-expanded','false')
+   }
+  }
+  choices.hidden=!opening
+  $('provider-'+id).setAttribute('aria-expanded',String(opening))
+  if(opening)$('provider-'+id).scrollIntoView({block:'nearest'})
   break
  }
  case 'checkUpdate':checkUpdate();break
@@ -135,7 +148,11 @@ function handle(action){
  case 'look':theme=id;applyLook();drawSheet();break
  case 'font':font=+id;applyLook();drawSheet();break
  case 'toggle':
-  if(id==='web'){toggleSearch();drawSheet();break}
+  if(id==='web'){
+   toggleSearch()
+   sheet.querySelector('[data-do="toggle:web"]').setAttribute('aria-checked',String(active.web))
+   break
+  }
   if(id==='skipKeys'){
    skipKeys=!skipKeys
    sheet.querySelector('[data-do="toggle:skipKeys"]').setAttribute('aria-checked',String(skipKeys))
@@ -143,7 +160,9 @@ function handle(action){
   }
   if(id==='compress'){
    active.compress=active.compress===false
-   updateUsage();drawSheet();break
+   updateUsage()
+   sheet.querySelector('[data-do="toggle:compress"]').setAttribute('aria-checked',String(active.compress))
+   break
   }
   if(id==='haptics')haptics=!haptics
   else if(id==='tools')showTools=!showTools
@@ -290,19 +309,19 @@ function handle(action){
  case 'searchOff':toggleSearch();break
  case 'quote':closeAll();setDraft('「'+(plain(m).slice(0,90)||tr('图片'))+'」\n'+input.value);break
  case 'clearPic':discardImage(active);composer();break
- case 'upload':closeAll();$('upload').click();break
+ case 'camera':case 'upload':closeAll();$(a).click();break
  case 'stop':stop();break
  case 'send':send();break
  default:push(a,id)
  }
 }
-$('upload').onchange=async e=>{
+$('camera').onchange=$('upload').onchange=async e=>{
  const file=e.target.files[0]
  e.target.value=''
- if(!file)return
- if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>15*1024**2)return notify(tr('请选择 15 MB 以内的 JPG、PNG 或 WebP 照片'))
- const target=active
  try{
+  if(!file)return
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>15*1024**2)return notify(tr('请选择 15 MB 以内的 JPG、PNG 或 WebP 照片'))
+  const target=active
   const img=await createImageBitmap(file)
   const canvas=document.createElement('canvas'),scale=Math.min(1,1600/Math.max(img.width,img.height))
   canvas.width=Math.max(1,img.width*scale);canvas.height=Math.max(1,img.height*scale)
@@ -310,6 +329,7 @@ $('upload').onchange=async e=>{
   if(!discardImage(target,canvas.toDataURL('image/jpeg',.9)))return
   if(active===target)composer();scheduleSave()
  }catch{notify(tr('无法打开这张图片'))}
+ finally{if(e.target.id==='camera')Mori.photoRead()}
 }
 const drawerMotion=(()=>{
  const main=$('main'),side=$('side'),veil=$('veil')

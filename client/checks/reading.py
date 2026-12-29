@@ -5,6 +5,7 @@ from features import page, pick
 def test():
     launch()
     click('new')
+    click('searchOff')
     send('json')
     wait('!job')
     js('active.messages[1].text="先前的答案";renderThread()')
@@ -76,7 +77,7 @@ def future(p, r, n):
     js('document.querySelector(".answer a").click()')
     assert js('sheet.classList.contains("link") && stack.at(-1).id==="https://example.org/"')
     click('dismiss')
-    click('attach')
+    click('message:1')
     click('inside')
     fill('inside','复利')
     assert js('sheet.querySelectorAll(".hit mark").length===2')

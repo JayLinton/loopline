@@ -231,6 +231,9 @@ final class Api {
                     if(status==400||status==422)hint=chat?"请检查思考档位或尝试纯文字":"请检查接口地址";
                     if(chat&&(status==400||status==404||status==422)&&(responses||req.getJSONObject("body").has("tools")||req.optBoolean("files")))
                         hint="请确认当前接口与模型支持所选文件或联网工具";
+                    if(responses&&req.getJSONObject("body").has("tools")&&(status==404||status==405||status==501||
+                        (!req.optBoolean("files")&&(status==400||status==422))))
+                        hint="当前接口可能不支持 Responses 联网，请关闭联网搜索后重试";
                     fail(hint+" ("+status+")");
                     return;
                 }

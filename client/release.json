@@ -1,20 +1,20 @@
 {
-  "version": "0.20.1",
+  "version": "0.21.0",
   "date": "2026-12-29",
   "zh": [
-    "新增 · 对话支持 PDF、TXT 和 Markdown 文件，联网搜索可按对话开启，支持查看引用来源。",
-    "新增 · 跨服务商上下文可选择始终携带、每次询问或自动隔离，默认始终携带。",
-    "优化 · 本地数据迁移至 SQLite，按记录加密和增量写入，兼容旧版备份。",
-    "优化 · 删除对话时在侧栏原地确认，并显示回收站保留天数。",
-    "修复 · 重命名对话时，标题输入框文字已改为左对齐。",
-    "修复 · 联网请求在流式回复中遇到上游限流时，提示稍后重试。"
+    "新增 · 可直接拍照添加图片，相机、相册和文件在附件面板横向排列。",
+    "优化 · 模型菜单保留当前模型分组，展开其他分组时自动收起上一个临时展开的分组。更新管理服务商图标。",
+    "优化 · 思考档位 XHigh 显示为 Extra，上下文面板显示用量比例、Token 数和接近上限时的颜色提示。",
+    "优化 · 新对话默认开启联网搜索，保留手动关闭的选择。接口可能不支持 Responses 联网时提示关闭后重试。",
+    "修复 · 联网搜索和自动压缩开关切换时不再重绘面板，滑动动画与设置页一致。",
+    "移除 · 从附件面板移除收藏和对话内搜索入口。收藏仍在侧栏，对话内搜索移至回答下方的更多菜单。"
   ],
   "en": [
-    "Added · Attach PDF, TXT and Markdown files, enable native web search per chat and follow cited sources.",
-    "Added · Choose Always include (default), Ask every time or Automatically isolate for context shared across providers.",
-    "Changed · Local data moves to SQLite with per-record encryption, incremental writes and support for older backups.",
-    "Changed · Confirm chat deletion in the sidebar and see how long the chat will remain in Trash.",
-    "Fixed · Chat titles now align to the left during renaming.",
-    "Fixed · Streaming search requests now report upstream rate limits and suggest retrying later."
+    "Added · Take a photo directly from the attachment panel. Camera, Photos and Files now sit side by side.",
+    "Changed · The model picker keeps the selected provider open while you browse one other group at a time. Updated the Manage providers icon.",
+    "Changed · XHigh is now labeled Extra. The context meter shows the percentage, token counts and a color warning near the limit.",
+    "Changed · Web search starts on for new chats and remembers when you turn it off. A tip explains how to retry if an endpoint may lack Responses web search.",
+    "Fixed · Web search and automatic compression switches now slide smoothly without redrawing the panel.",
+    "Removed · Saved replies and Find in chat no longer appear in the attachment panel. Use the sidebar for saved replies and the reply’s More menu to search the chat."
   ]
 }

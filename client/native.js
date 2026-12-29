@@ -79,7 +79,10 @@ function restore(){
  ;({chats,uid,preferred,theme,font,showTools,enterSend}=s)
  active=chats.find(c=>c.id===s.active)||chats[0]
  trash=s.trash||[]
- for(const c of [...chats,...trash])markOrigins(c)
+ for(const c of [...chats,...trash]){
+  c.web??=true
+  markOrigins(c)
+ }
  retention=s.retention??30
  activity=s.activity||{}
  pruneTrash()

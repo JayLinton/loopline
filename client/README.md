@@ -1,6 +1,6 @@
-# Loopline Android 0.20.1
+# Loopline Android 0.21.0
 
-安装 [Loopline-0.20.1.apk](https://github.com/JayLinton/loopline/releases/download/v0.20.1/Loopline-0.20.1.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.21.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.21.0/Loopline-0.21.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
@@ -32,7 +32,7 @@
 
 ## 接口与数据
 
-- 支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文件，上限 4 MiB，每次请求中文档合计上限 8 MiB。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
+- 支持 OpenAI 兼容 Chat Completions、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文件，上限 4 MiB，每次请求中文档合计上限 8 MiB。新对话默认联网，Chat Completions 专用接口请先关闭联网。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
 - OpenAI 兼容接口使用 reasoning_effort。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误可在模型详情清空自定义档位并用纯文字重试。
 - Android Keystore 管理本地加密密钥，SQLite 按记录加密保存凭据、附件和对话。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
 - 预览版按整份对话库保存，含大量照片时可能变慢。暂无云同步。

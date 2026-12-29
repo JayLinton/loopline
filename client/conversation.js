@@ -117,11 +117,22 @@ function updateUsage(){
  meter.hidden=s.ratio<.8
  meter.textContent=tr('上下文约 ')+Math.round(s.ratio*100)+'%'+(s.ratio>=.85&&active.compress!==false?' · '+tr('自动压缩'):'')
 }
+function usagePercent(ratio){
+ return ratio>0&&ratio<.01?'<1%':Math.round(ratio*100)+'%'
+}
+function contextPercent(){
+ return active.model?usagePercent(contextStats(active,active.messages.length,true).ratio):''
+}
 function contextOptions(){
  if(!active.model)return group(line('models','orbit',tr('选择模型')))
  const {used,limit,ratio}=contextStats(active,active.messages.length,true)
  const source=modelProvider(active.model).limits?.[active.model.split('.')[1]]?tr('服务商'):tr('估算上限')
- return group('<div class="meter"><strong>'+tr('上下文约 ')+Math.round(ratio*100)+'%</strong><progress max="1" value="'+Math.min(1,ratio)+'"></progress><small>'+used.toLocaleString()+' / '+limit.toLocaleString()+' tokens · '+source+'</small></div>'+
+ const label=tr('上下文用量'),pct=Math.min(100,ratio*100)
+ return group(`<div class="meter ${ratio>=1?'full':ratio>=.8?'near':''}">
+  <div><span>${label}</span><strong>${safe(usagePercent(ratio))}</strong></div>
+  <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${pct.toFixed(2)}"><i style="width:${pct}%;min-width:${used?5:0}px"></i></div>
+  <div><small>${used.toLocaleString()} / ${limit.toLocaleString()} tokens</small><small>${source}</small></div>
+ </div>`+
   toggle('compress','layers-2',tr('自动压缩'),active.compress!==false),'',tr('达到 85% 时自动摘录早期文字，省略早期图片。原消息保留。'))+
   group(line('boundary:'+active.messages.length,'scan-line',tr('清除上下文'),'','','red')+(active.start?line('boundary:0','undo-2',tr('恢复全部上下文')):''))
 }

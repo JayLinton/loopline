@@ -37,6 +37,11 @@
 .choice .i-check{stroke-width:2.6}
 .choice[aria-pressed=true] .name{font-weight:600}
 .choice::before{display:none}
+.attachmentActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:2px 0 16px}
+.attachmentActions button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;min-height:86px;border-radius:15px;background:var(--paper);font-size:14px;transition:transform .16s var(--ease),opacity .16s}
+:root[data-theme=dark] .attachmentActions button{background:var(--pill)}
+.attachmentActions button:active{transform:scale(.96);opacity:.72}
+.attachmentActions .icon{stroke-width:1.65}
 .switch{background:var(--line);width:46px;height:28px;display:block;border-radius:14px;position:relative;transition:background-color .2s}
 .switch::after{content:'';display:block;position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002;transition:transform .2s var(--ease)}
 [aria-checked=true] .switch{background:#31bb60}

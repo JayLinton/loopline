@@ -23,7 +23,7 @@
 
 **Know which provider you’re using.** Bring your keys to 18 presets or a custom endpoint. No Loopline account is required. The picker groups identical model names by provider, expands the active group and remembers reasoning levels per model.
 
-**Keep the first answer.** Regenerate a reply, then use the arrows below it to compare versions. Search across chats or tap **＋ → Find in chat** to jump to a highlighted passage. Scroll up while a reply streams and keep your place.
+**Keep the first answer.** Regenerate a reply, then use the arrows below it to compare versions. Search across chats or tap **More → Find in chat** below a reply to jump to a highlighted passage. Scroll up while a reply streams and keep your place.
 
 **Read on a small screen.** Formulas and syntax highlighting work offline. Wrap code, expand a table to full screen, copy it into a spreadsheet or export CSV. The Android APK is under 1 MiB.
 
@@ -38,7 +38,7 @@ Curious how another model would answer the same question? Long-press a message, 
 | Start each chat with a favorite model | Choose **Settings → Default model**. Switching models at the top of a chat affects only that conversation. |
 | Tell identical model names apart | Group models by provider and rename them without changing the API request ID. |
 | Read a long answer | Expand reasoning summaries when available, read Markdown tables and code, or select a passage to quote. |
-| Ask about a picture | Pick a photo and send it to a model that accepts images. |
+| Ask about a picture | Take or pick a photo and send it to a model that accepts images. |
 | Switch apps while waiting | Enable background generation to keep receiving a reply through an Android foreground service. |
 | Move to a new device | Export a password-protected backup and restore it on your other phone. |
 
@@ -70,7 +70,7 @@ Curious how another model would answer the same question? Long-press a message, 
 
 - API keys, chats and images are encrypted on the device. Loopline requires no separate account and has no cloud sync.
 - **Settings → Chat preferences → Cross-provider context** defaults to Always include. Ask every time prompts before each request containing another provider’s history. Automatic isolation keeps the transcript on your device and sends only the current provider’s history and new input.
-- **＋ → Attach file** accepts one PDF, UTF-8 TXT or Markdown file per message, up to 4 MiB. Enable web search per chat to use your provider’s native tools. Sources stay with the reply. Search requires Responses, Anthropic or Gemini tool support and may cost extra.
+- **＋ → Files** accepts one PDF, UTF-8 TXT or Markdown file per message, up to 4 MiB. Web search is on by default for new chats. If your gateway only supports Chat Completions, tap the globe in the composer to turn search off before sending. Sources stay with the reply. Search requires Responses, Anthropic or Gemini tool support and may cost extra.
 - Upgrades migrate local data to SQLite and verify the result before removing the old file. Messages, attachments, providers and keys are individually encrypted.
 - The public catalog download includes no API key, endpoint, model name or conversation. Checking for updates or opening release notes contacts GitHub.
 - The context meter estimates usage and assumes 32K when the provider omits its limit. It appears at 80%. By default, at 85% Loopline uses local excerpts of older text and omits older images. You can turn this off.

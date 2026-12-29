@@ -16,7 +16,7 @@ function Invoke-BuildStep {
 }
 New-Item -ItemType Directory -Force -Path "$out\classes","$out\assets","$out\dex" | Out-Null
 Invoke-BuildStep node build.cjs $out $version
-if($TestBuild){$manifest=$manifest.Replace('usesCleartextTraffic="false"','usesCleartextTraffic="true"').Replace('package="app.mori.mobile"','package="app.mori.mobile.test"').Replace('name=".Main"','name="app.mori.mobile.Main"')}
+if($TestBuild){$manifest=$manifest.Replace('usesCleartextTraffic="false"','usesCleartextTraffic="true"').Replace('package="app.mori.mobile"','package="app.mori.mobile.test"').Replace('app.mori.mobile.capture','app.mori.mobile.test.capture').Replace('name=".Main"','name="app.mori.mobile.Main"')}
 $manifest | Set-Content "$out\AndroidManifest.xml" -Encoding utf8
 $flag=if($TestBuild){'true'}else{'false'}
 "package app.mori.mobile; final class Build { static final boolean TEST=$flag; }" | Set-Content "$out\Build.java" -Encoding ascii

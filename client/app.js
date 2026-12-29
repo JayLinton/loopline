@@ -13,7 +13,7 @@ const modelName=id=>id?displayName(modelProvider(id),+id.split('.')[1]):tr('添�
 const modelProvider=id=>providers[id.split('.')[0]]
 let uid=0
 function conversation(id,title,group,ask,reply,model='0.0',pic='',saved=false){
- return {id,title,group,model,messages:ask?[{role:'me',text:ask,pic},{role:'ai',text:reply,model,saved}]:[],draft:'',pic:''}
+ return {id,title,group,model,web:true,messages:ask?[{role:'me',text:ask,pic},{role:'ai',text:reply,model,saved}]:[],draft:'',pic:''}
 }
 let chats=[conversation(++uid,tr('新对话'),tr('今天'),'','','')]
 let active=chats[0], preferred='', theme='auto', font=16, showTools=true, enterSend=true, job=null
@@ -55,7 +55,7 @@ window.applySafeArea=([top,bottom,ime,pixels=0])=>{
 window.applySafeArea(JSON.parse(Mori.safeArea()))
 // Keep auto only as a legacy backup value and an internal "omit parameter" sentinel.
 const levels=Object.fromEntries(Object.entries({
- auto:'',off:'Off',minimal:'Minimal',low:'Low',medium:'Medium',high:'High',xhigh:'XHigh',max:'Max'
+ auto:'',off:'Off',minimal:'Minimal',low:'Low',medium:'Medium',high:'High',xhigh:'Extra',max:'Max'
 }).map(([key,label])=>[key,{name:label,label}]))
 const byModel=new Map()
 const effortOrder=['off','minimal','low','medium','high','xhigh','max']
@@ -276,7 +276,7 @@ function choose(c){
 }
 function createChat(){
  const blank=chats.find(c=>!c.parent&&!c.messages.length&&!c.draft&&!c.pic&&!c.file)
- if(blank){blank.model=preferred;return choose(blank)}
+ if(blank){blank.model=preferred;blank.web=true;return choose(blank)}
  const c=conversation(++uid,tr('新对话'),tr('今天'),'','',preferred)
  chats.unshift(c)
  choose(c)

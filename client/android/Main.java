@@ -39,6 +39,33 @@ public final class Main extends Activity {
     private final ExecutorService pool=Executors.newFixedThreadPool(4);
     private final ConcurrentHashMap<Integer,Api> tasks=new ConcurrentHashMap<>();
     private ValueCallback<Uri[]> picker;
+    private Uri captureUri;
+    private static final int CAPTURE_FLAGS=Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    private void clearCapture(){
+        if(captureUri==null)return;
+        revokeUriPermission(captureUri,CAPTURE_FLAGS);
+        captureUri=null;
+        File f=CaptureProvider.pending;
+        CaptureProvider.pending=null;
+        if(f!=null)f.delete();
+    }
+    private void takePhoto(){
+        clearCapture();
+        try{
+            File f=File.createTempFile("photo-", ".jpg",getCacheDir());
+            CaptureProvider.pending=f;
+            captureUri=new Uri.Builder().scheme("content").authority(getPackageName()+".capture").appendPath(f.getName()).build();
+            Intent camera=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                .putExtra(android.provider.MediaStore.EXTRA_OUTPUT,captureUri).addFlags(CAPTURE_FLAGS);
+            camera.setClipData(android.content.ClipData.newRawUri("photo",captureUri));
+            startActivityForResult(camera,11);
+        }catch(Exception e){
+            clearCapture();
+            picker.onReceiveValue(null);
+            picker=null;
+            feedback("无法打开相机");
+        }
+    }
     private char[] password;
     private String pendingCsv;
     private boolean omitKeys;
@@ -126,6 +153,8 @@ public final class Main extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net/";
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
+        File[] orphaned=getCacheDir().listFiles((dir,name)->name.startsWith("photo-")&&name.endsWith(".jpg"));
+        if(orphaned!=null)for(File f:orphaned)f.delete();
         try{
             vault=new Vault(getNoBackupFilesDir());
             if(Build.TEST)WebView.setWebContentsDebuggingEnabled(true);
@@ -172,6 +201,7 @@ public final class Main extends Activity {
                 @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
                     if(picker!=null)picker.onReceiveValue(null);
                     picker=cb;
+                    if(params.isCaptureEnabled()){takePhoto();return true;}
                     Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
                     for(String mime:params.getAcceptTypes())if(mime.contains("application/pdf")){
                         intent.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","text/plain","text/markdown","text/x-markdown"});
@@ -212,6 +242,17 @@ public final class Main extends Activity {
                 feedback("已导出 CSV");
             });
         }
+        if(request==11&&picker!=null){
+            File photo=CaptureProvider.pending;
+            boolean ok=result==RESULT_OK&&photo!=null&&photo.length()>0&&captureUri!=null;
+            if(ok)revokeUriPermission(captureUri,CAPTURE_FLAGS);
+            else{
+                clearCapture();
+                if(result==RESULT_OK)feedback("无法打开这张图片");
+            }
+            picker.onReceiveValue(ok?new Uri[]{captureUri}:null);
+            picker=null;
+        }
         if(request==10&&picker!=null){
             Uri value=result==RESULT_OK&&data!=null?data.getData():null;
             picker.onReceiveValue(value!=null&&"content".equals(value.getScheme())?new Uri[]{value}:null);
@@ -229,12 +270,14 @@ public final class Main extends Activity {
     @Override protected void onDestroy(){
         if(foreground!=-1)stopService(new Intent(this,Generation.class));
         for(Api call:tasks.values())call.cancel();
+        clearCapture();
         pool.shutdownNow();
         if(web!=null)web.destroy();
         if(vault!=null)vault.close();
         super.onDestroy();
     }
     private final class Bridge {
+        @JavascriptInterface public void photoRead(){runOnUiThread(Main.this::clearCapture);}
         @JavascriptInterface public void link(String address,boolean preview){
             runOnUiThread(()->openLink(address,preview));
         }
