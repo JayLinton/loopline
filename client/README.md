@@ -1,6 +1,6 @@
-# Loopline Android 0.22.5
+# Loopline Android 0.22.6
 
-本地构建产物为 `Loopline-0.22.5.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+本地构建产物为 `Loopline-0.22.6.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 

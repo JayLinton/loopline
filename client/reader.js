@@ -2,7 +2,7 @@ let markdown
 function renderMarkdown(text){
  if(!text)return ''
  if(!markdown){
-  markdown=loadMarkdown()({html:false,breaks:true})
+  markdown=loadMarkdown()({html:false,breaks:true,linkify:true})
   configureMarkdown(markdown)
  }
  return markdown.render(text)
@@ -34,6 +34,25 @@ function highlightCode(source,lang){
 }
 const delimiters=[['$$','$$'],['\\[','\\]'],['\\(','\\)'],['$','$']]
 function configureMarkdown(md){
+md.linkify.set({fuzzyLink:false,fuzzyEmail:false}).add('ftp:',null).add('mailto:',null).add('//',null)
+// Models sometimes wrap a single URL in backticks. Leave commands and fenced code intact.
+md.core.ruler.after('linkify','inline_url',state=>{
+ for(const block of state.tokens){
+  if(block.type!=='inline')continue
+  let inLink=false
+  for(const token of block.children){
+   if(token.type==='link_open')inLink=true
+   if(token.type==='link_close')inLink=false
+   if(inLink||token.type!=='code_inline'||!/^https?:\/\//i.test(token.content))continue
+   const match=md.linkify.matchAtStart(token.content)
+   if(match?.lastIndex===token.content.length)token.type='inline_url'
+  }
+ }
+})
+md.renderer.rules.inline_url=(tokens,i)=>{
+ const text=tokens[i].content
+ return '<a href="'+safe(md.normalizeLink(text))+'">'+safe(text)+'</a>'
+}
 md.renderer.rules.table_open=()=>'<div class="gridbox"><div class="readbar"><span>'+tr('表格')+'</span>'+button('copyGrid','copy',tr('复制表格'),16)+button('csv','download',tr('导出 CSV'),17)+button('expand','maximize-2',tr('全屏查看'),16)+'</div><div class="table-scroll"><table>'
 md.renderer.rules.table_close=()=>'</table></div></div>'
 md.renderer.rules.image=(tokens,k)=>safe(tokens[k].content||tr('图片'))

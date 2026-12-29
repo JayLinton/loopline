@@ -148,8 +148,8 @@ function showDeleteDialog(key,id,title,message,cancel,confirm,label,parent,cance
  dialog.className='confirmBox'
  dialog.setAttribute('aria-labelledby',key+'Title')
  dialog.setAttribute('aria-describedby',key+'Message')
- dialog.innerHTML='<h2 id="'+key+'Title">'+safe(title)+'</h2><p id="'+key+'Message">'+safe(message)+'</p>'+
-  '<div><button data-do="'+cancel+'" autofocus>'+safe(cancelLabel)+'</button><button data-do="'+confirm+'" class="danger">'+safe(label)+'</button></div>'
+ dialog.innerHTML='<h2 id="'+key+'Title" tabindex="-1" autofocus>'+safe(title)+'</h2><p id="'+key+'Message">'+safe(message)+'</p>'+
+  '<div><button data-do="'+cancel+'">'+safe(cancelLabel)+'</button><button data-do="'+confirm+'" class="danger">'+safe(label)+'</button></div>'
  dialog.onclose=()=>dialog.remove()
  dialog.onclick=e=>{
   if(e.target!==dialog)return

@@ -111,7 +111,7 @@
 #sheet.page.settings .i-chevron-right{opacity:.58}
 .confirmBox{margin:auto;width:min(320px,86%);border:0;color:var(--ink);border-radius:22px;background:rgb(var(--cloud)/.94);padding:21px 0 0;backdrop-filter:blur(24px);text-align:center}
 .confirmBox::backdrop{background:#05061155}
-.confirmBox h2{font-size:17px}
+.confirmBox h2{font-size:17px;outline:none}
 .confirmBox p{font-size:14px;line-height:1.55;margin:8px 20px 19px;color:var(--quiet);overflow-wrap:anywhere}
 .confirmBox div{display:flex;border-top:1px solid var(--line)}
 .confirmBox button{flex:1;min-height:50px;color:var(--blue);font-size:16px}

@@ -1,12 +1,12 @@
 {
-  "version": "0.22.5",
+  "version": "0.22.6",
   "date": "2026-12-29",
   "zh": [
-    "新增 · 添加或修改服务商时，退出前确认是否放弃未保存的修改。",
-    "优化 · 正文链接保留蓝色，去掉下划线。"
+    "修复 · 正文中的纯文本网址和单独用反引号包裹的网址现在可点击，显示为无下划线的蓝色链接。",
+    "修复 · 确认弹窗打开时不再自动给「继续编辑」等按钮加上蓝色边框。"
   ],
   "en": [
-    "Added · Confirm before discarding unsaved changes when adding or editing a provider.",
-    "Changed · Keep links in replies blue without underlining them."
+    "Fixed · Plain URLs and standalone URLs in backticks now appear as clickable blue links without underlines.",
+    "Fixed · Opening a confirmation dialog no longer puts a blue outline around buttons such as Keep editing."
   ]
 }
