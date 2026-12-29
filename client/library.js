@@ -63,30 +63,79 @@ function trashPage(){
  return group(line('retention','history',tr('保留天数'),dayText(retention)),'',tr('保留期从删除时算起，包含对话中的图片与收藏。'))+
  (rows?group(rows,tr('最近删除'))+group(line('purge:all','trash-2',tr('清空回收站'),'','','red')):'<div class="emptyBin">'+svg('trash-2',35)+tr('回收站为空')+'</div>')
 }
-function retentionForm(){
- return group('<label class="field"><span>'+tr('保留天数')+'</span><input type="number" min="1" max="365" inputmode="numeric" id="keepDays" value="'+retention+'"></label>','',tr('请输入 1 到 365 之间的整数。更改也会应用到已删除的对话。'))
+function showDays(){
+ if($('daysDrawer'))return
+ sheet.inert=true
+ overlay.insertAdjacentHTML('beforeend','<div id="daysDrawer"><div class="notesShade" data-do="hideDays"></div>'+
+  '<section id="daysPanel" role="dialog" aria-modal="true" aria-labelledby="daysTitle">'+
+  '<div class="notesHandle"><i></i><h2 id="daysTitle">'+tr('保留天数')+'</h2>'+button('hideDays','x',tr('取消'),19)+'</div>'+
+  '<div id="daysEdit"><label class="duration"><input id="keepDays" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-label="'+tr('保留天数')+'" value="'+retention+'"><span>'+tr('天')+'</span></label>'+
+  '<div class="dayPresets">'+[7,14,30,90].map(n=>'<button data-do="presetDays:'+n+'">'+dayText(n)+'</button>').join('')+'</div>'+
+  '<p id="daysHint" role="status"></p><button class="saveDays" data-do="saveDays">'+tr('保存')+'</button></div>'+
+  '<div id="daysWarning" hidden></div></section></div>')
+ const field=$('keepDays')
+ field.oninput=refreshDays
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();saveDays()}}
+ field.onfocus=()=>field.setSelectionRange(0,field.value.length)
+ refreshDays()
+ field.focus({preventScroll:true})
 }
-function saveDays(){
- const days=Number($('keepDays').value)
- if(!Number.isInteger(days)||days<1||days>365)return notify(tr('保留天数应为 1 至 365'))
- if(trash.some(c=>c.deletedAt+days*dayMs<=Date.now()))return push('purge','days'+days)
- purge('days'+days)
+function validDays(value){return /^\d{1,3}$/.test(value)&&+value>=1&&+value<=365}
+function refreshDays(){
+ const value=$('keepDays').value,valid=validDays(value)
+ if(language==='en')$('keepDays').nextElementSibling.textContent=+value===1?'day':'days'
+ $('keepDays').setAttribute('aria-invalid',String(!valid))
+ $('daysHint').classList.toggle('error',!valid)
+ $('daysHint').textContent=tr(valid?'请输入 1 到 365 之间的整数。更改也会应用到已删除的对话。':'保留天数应为 1 至 365')
+ for(const b of $('daysEdit').querySelectorAll('.dayPresets button'))b.setAttribute('aria-pressed',String(valid&&+value===+b.dataset.do.split(':')[1]))
+}
+function hideDays(){
+ if(!$('daysDrawer'))return
+ $('daysDrawer').remove()
+ sheet.inert=false
+ sheet.querySelector('[data-do="retention"]')?.focus({preventScroll:true})
+}
+function dismissDays(){
+ if($('daysWarning').hidden)return hideDays()
+ $('daysWarning').hidden=true
+ $('daysEdit').hidden=false
+ $('keepDays').focus({preventScroll:true})
+}
+function saveDays(confirmed=false){
+ const value=$('keepDays').value
+ if(!validDays(value)){refreshDays();return}
+ const days=+value,cutoff=Date.now()-days*dayMs
+ const count=trash.filter(c=>c.deletedAt<=cutoff).length
+ const warning=$('daysWarning')
+ if(count&&(!confirmed||warning.dataset.count!==String(count))){
+  $('keepDays').blur()
+  $('daysEdit').hidden=true
+  warning.dataset.count=count
+  warning.hidden=false
+  warning.innerHTML='<p>'+safe(language==='en'?'Keeping items for '+dayText(days)+' will permanently delete '+count+(count===1?' item. ':' items. '):'保留期改为 '+dayText(days)+' 后，将立即永久删除 '+count+' 项。')+tr('此操作无法撤销。')+'</p>'+
+   '<button class="saveDays danger" data-do="confirmDays">'+tr('立即永久删除')+'</button><button class="editAgain" data-do="editDays">'+tr('修改期限')+'</button>'
+  warning.querySelector('.editAgain').focus({preventScroll:true})
+  return
+ }
+ const prev=retention,old=trash
+ retention=days
+ trash=trash.filter(c=>c.deletedAt>cutoff)
+ if(!persist()){retention=prev;trash=old;return}
+ pruneTrash()
+ hideDays()
+ stack.at(-1).scroll=sheet.querySelector('.sheetBody').scrollTop
+ drawSheet()
 }
 function purgeForm(id){
- const days=id.startsWith('days')?+id.slice(4):0
- const count=days?trash.filter(c=>c.deletedAt+days*dayMs<=Date.now()).length:id==='all'?trash.length:1
- const label=days?tr('保留天数')+' · '+dayText(days):trash.find(c=>c.id===+id)?.title||tr('清空回收站')
+ const count=id==='all'?trash.length:1
+ const label=trash.find(c=>c.id===+id)?.title||tr('清空回收站')
  return group(line('purgeOK:'+id,'trash-2',tr('永久删除')+' ('+count+')','','','red')+line('back','x',tr('取消'),'',''),label,tr('这些对话、图片与收藏将永久删除，无法撤销。'))
 }
 function purge(id){
- const old=trash,prev=retention
- if(id.startsWith('days')){
-  retention=+id.slice(4)
-  trash=trash.filter(c=>c.deletedAt+retention*dayMs>Date.now())
- }else trash=trash.filter(c=>id!=='all'&&c.id!==+id)
- if(!persist()){trash=old;retention=prev;return}
+ const old=trash
+ trash=trash.filter(c=>id!=='all'&&c.id!==+id)
+ if(!persist()){trash=old;return}
  pruneTrash()
- if(stack.at(-2)?.name==='retention')stack.splice(-2,1)
  back()
 }
 const two=n=>String(n).padStart(2,'0')
@@ -120,24 +169,83 @@ function recordUsage(protocol,raw,history,msg){
  }
 }
 let perModel={}
-function usageFilters(state){
+function filterOptions(state,key){
  const ids=Object.keys(perModel)
- const subset=ids.filter(id=>!state.provider||id.split('.')[0]===state.provider)
- const providerIds=[...new Set(ids.map(id=>id.split('.')[0]))]
- const picker=(key,label,options)=>'<label><select id="'+key+'" aria-label="'+label+'"><option value="">'+label+'</option>'+
-  options.map(([id,name])=>'<option value="'+id+'" '+(state[key]===id?'selected':'')+'>'+safe(name)+'</option>').join('')+
-  '</select>'+svg('chevron-down',15)+'</label>'
- return '<div class="statFilters">'+picker('provider',tr('全部服务商'),providerIds.map(id=>[id,providers[id].label]))+
-  picker('modelFilter',tr('全部模型'),subset.map(id=>[id,state.provider?modelName(id):modelName(id)+' · '+modelProvider(id).label]))+'</div>'
+ if(key==='provider')return [['',tr('全部服务商')],...[...new Set(ids.map(id=>id.split('.')[0]))].map(id=>[id,providers[id].label])]
+ return [['',tr('全部模型')],...ids.filter(id=>!state.provider||id.split('.')[0]===state.provider)
+  .map(id=>[id,modelName(id),state.provider?'':modelProvider(id).label])]
 }
-function bindFilters(state){
- $('provider').onchange=e=>{
-  state.provider=e.target.value
-  state.modelFilter=''
-  drawSheet()
+function usageFilters(state){
+ return '<div class="statFilters">'+['provider','modelFilter'].map(key=>{
+  const items=filterOptions(state,key)
+  const [,label,sub]=items.find(([v])=>v===state[key])||items[0]
+  const text=label+(sub?' · '+sub:'')
+  return '<button id="'+key+'" data-do="filter:'+key+'" aria-haspopup="listbox" aria-expanded="false" aria-label="'+safe(items[0][1]+' · '+text)+'"><span>'+safe(text)+'</span>'+svg('chevron-down',15)+'</button>'
+ }).join('')+'</div>'
+}
+function closeFilter(){
+ const menu=$('filterMenu')
+ if(!menu)return
+ const state=stack.at(-1)
+ const trigger=$(state.filter)
+ delete state.filter
+ menu.remove()
+ trigger?.setAttribute('aria-expanded','false')
+ trigger?.focus({preventScroll:true})
+}
+function openFilter(key){
+ const state=stack.at(-1)
+ if($('filterMenu')){
+  const same=state.filter===key
+  closeFilter()
+  if(same)return
  }
- $('modelFilter').onchange=e=>{state.modelFilter=e.target.value;drawSheet()}
+ state.filter=key
+ const trigger=$(key),items=filterOptions(state,key)
+ trigger.setAttribute('aria-expanded','true')
+ const menu=document.createElement('div')
+ menu.id='filterMenu'
+ menu.setAttribute('role','listbox')
+ menu.setAttribute('aria-label',items[0][1])
+ menu.innerHTML=items.map(([id,label,sub],i)=>{
+  const on=id===(state[key]||'')
+  return '<button role="option" aria-selected="'+on+'" data-do="filterPick:'+i+'">'+
+   (key==='modelFilter'&&id?modelLogo(modelId(id),18):'')+
+   '<span>'+safe(label)+(sub?'<small>'+safe(sub)+'</small>':'')+'</span>'+(on?check():'')+'</button>'
+ }).join('')+(items.length===1?'<p class="hint">'+tr('还没有用量记录')+'</p>':'')
+ sheet.append(menu)
+ const rect=trigger.getBoundingClientRect()
+ const left=key==='provider'?rect.left:rect.right-menu.offsetWidth
+ const below=visibleHeight()-safeBottom-rect.bottom-22
+ const above=rect.top-safeTop-20
+ const flip=below<180&&above>below
+ menu.style.left=Math.max(10,Math.min(innerWidth-menu.offsetWidth-10,left))+'px'
+ menu.style.maxHeight=Math.min(394,flip?above:below)+'px'
+ menu.style.top=(flip?rect.top-menu.offsetHeight-7:rect.bottom+7)+'px'
+ menu.style.transformOrigin=(key==='provider'?'left':'right')+(flip?' bottom':' top')
+ const selected=menu.querySelector('[aria-selected=true]')
+ menu.scrollTop=selected.offsetTop-(menu.clientHeight-selected.offsetHeight)/2
+ selected.focus({preventScroll:true})
+ menu.onkeydown=e=>{
+  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
+  e.preventDefault()
+  const buttons=[...menu.querySelectorAll('button')]
+  const i=buttons.indexOf(document.activeElement)
+  const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:i+(e.key==='ArrowDown'?1:-1)
+  buttons[next]?.focus()
+ }
 }
+function pickFilter(index){
+ const state=stack.at(-1),key=state.filter
+ const id=filterOptions(state,key)[index][0]
+ if(key==='provider'&&id!==(state.provider||''))state.modelFilter=''
+ state[key]=id
+ closeFilter()
+ state.scroll=sheet.querySelector('.sheetBody').scrollTop
+ drawSheet()
+ $(key).focus({preventScroll:true})
+}
+window.addEventListener('resize',closeFilter)
 function filteredActivity(state){
  if(state.modelFilter)return perModel[state.modelFilter]
  if(!state.provider)return activity

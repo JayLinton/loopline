@@ -2,6 +2,15 @@ let languageMode='auto'
 const resolveLanguage=()=>languageMode==='auto'?Mori.systemLanguage():languageMode
 let language=resolveLanguage()
 const english={
+ "通用":"General",
+ "发送与生成":"Sending and generation",
+ "回复显示":"Reply display",
+ "交互":"Interaction",
+ "天":"days",
+ "修改期限":"Edit duration",
+ "立即永久删除":"Delete now",
+ "此操作无法撤销。":"This action cannot be undone.",
+ "还没有用量记录":"No usage recorded yet",
  "发布日期": "Released",
  "显示回复 Token 数": "Show reply tokens",
  "全部服务商": "All providers",

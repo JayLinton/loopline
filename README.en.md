@@ -62,8 +62,8 @@ Curious how another model would answer the same question? Long-press a message, 
 
 ## Usage and storage
 
-- **Usage** shows monthly replies, active days, and input and output tokens. Tap a date for daily totals. Totals start in 0.16.0 and include successful regenerations. Provider and model filters cover replies since 0.17.0. You can hide reply token counts in Settings. An ≈ indicates an estimate. Branch copies do not count. The estimate count covers replies with incomplete usage data. Refer to your provider for billing.
-- **Trash** keeps deleted chats for 30 days by default, adjustable from 1 to 365 days. Restoring a chat brings back images, bookmarks and answer versions. Removed draft images open in a new draft. Items that expire while the app is closed are removed on the next launch. Existing backup files are unaffected.
+- **Usage** shows monthly replies, active days, and input and output tokens. Tap either filter to choose a provider or model. With all providers selected, each model lists its provider underneath. Tap a date for daily totals. Totals start in 0.16.0 and include successful regenerations. Provider and model filters cover replies since 0.17.0. You can hide reply token counts in **Settings → Chat preferences**. An ≈ indicates an estimate. Branch copies do not count. The estimate count covers replies with incomplete usage data. Refer to your provider for billing.
+- **Trash** keeps deleted chats for 30 days by default. Tap **Days to keep** to pick 7, 14, 30 or 90 days in a bottom sheet or enter any value from 1 to 365. If a shorter period would delete items immediately, you can review the count before confirming. Restoring a chat brings back images, bookmarks and answer versions. Removed draft images open in a new draft. Items that expire while the app is closed are removed on the next launch. Existing backup files are unaffected.
 - **Storage** shows app, data and cache sizes reported by Android. Clear web, model catalog and release caches without touching chats, Trash, keys or settings.
 
 ## Privacy and backups

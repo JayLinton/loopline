@@ -47,6 +47,8 @@ function push(name,id,anchor){
  else show()
 }
 function back(){
+ if($('filterMenu'))return closeFilter()
+ if($('daysDrawer'))return dismissDays()
  if($('cacheConfirm')?.open)return $('cacheConfirm').close()
  if($('notesDrawer'))return hideNotes()
  if(stack.at(-1)?.name==='backup'&&transferring)return notify(tr('正在处理备份'))
@@ -61,6 +63,8 @@ function popSheet(){
  else closeAll()
 }
 function closeAll(){
+ closeFilter()
+ hideDays()
  hideNotes()
  for(const frame of stack)if(frame.name==='provider')cancelFetch(frame.draft)
  stack=[]
@@ -82,18 +86,25 @@ const group=(content,head='',foot='')=>`${head?'<h3>'+safe(head)+'</h3>':''}<div
 const segment=(key,items,val)=>`<div class="segment">${items.map(([v,t])=>`<button data-do="${key}:${v}" aria-pressed="${v===val}">${t}</button>`).join('')}</div>`
 const looks=()=>[['auto',tr('跟随系统')],['light',tr('浅色')],['dark',tr('深色')]]
 function settings(){
- const enabled=providers.filter(p=>!p.off)
+ const enabled=providers.filter(p=>!p.off).length
  const saved=chats.reduce((n,c)=>n+c.messages.filter(m=>m.saved).length,0)
- return group(line('providers','layers-2',tr('服务商管理'),enabled.length?tr('已启用 ')+enabled.length+tr(' 个'):tr('添加服务商'))+
-  line('models:default','orbit',tr('默认模型'),fullModelName(preferred)),tr('模型服务'))+
- group(line('appearance','contrast',tr('外观与字号'),looks().find(a=>a[0]===theme)[1]+' · '+font+' px')+
-  line('languages','globe',tr('语言'),languageMode==='auto'?tr('跟随系统'):language==='en'?'English':'简体中文')+
-  toggle('haptics','smartphone',tr('设置触感反馈'),haptics)+toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+toggle('tokens','chart-column',tr('显示回复 Token 数'),showTokens)+toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+toggle('background','radio',tr('后台生成'),background),tr('对话偏好'))+
- group(line('saved','bookmark',tr('我的收藏'),saved+tr(' 条'))+line('stats','chart-column',tr('用量统计'))+
+ return group(line('providers','layers-2',tr('服务商管理'),enabled?tr('已启用 ')+enabled+tr(' 个'):tr('添加服务商'))+
+  line('models:default','orbit',tr('默认模型'),fullModelName(preferred))+
+  line('stats','chart-column',tr('用量统计')),tr('模型服务'))+
+ group(line('preferences','message-square',tr('对话偏好'))+
+  line('appearance','contrast',tr('外观与字号'),looks().find(a=>a[0]===theme)[1])+
+  line('languages','globe',tr('语言'),languageMode==='auto'?tr('跟随系统'):language==='en'?'English':'简体中文'),tr('通用'))+
+ group(line('saved','bookmark',tr('我的收藏'),saved?saved+tr(' 条'):'')+
   line('trash','trash-2',tr('回收站'),trash.length?trash.length+tr(' 条'):'')+
-  line('storage','hard-drive',tr('存储空间'))+line('backup','archive',tr('备份与恢复')),tr('数据管理'))+
- group(
-  `<button class="row" data-do="about">${svg('info')}<span class="name">${tr('关于 Loopline')}</span><span class="value">${appVersion}</span>${next()}</button>`,tr('应用'))
+  line('backup','archive',tr('备份与恢复'))+line('storage','hard-drive',tr('存储空间')),tr('数据管理'))+
+ group(line('about','info',tr('关于 Loopline'),appVersion))
+}
+function preferences(){
+ return group(toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+
+  toggle('background','radio',tr('后台生成'),background),tr('发送与生成'))+
+ group(toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+
+  toggle('tokens','chart-column',tr('显示回复 Token 数'),showTokens),tr('回复显示'))+
+ group(toggle('haptics','smartphone',tr('设置触感反馈'),haptics),tr('交互'))
 }
 const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT']]
 function about(){
@@ -243,7 +254,7 @@ function drawSheet(){
  case 'about':title=tr('关于');contents=about();break
  case 'stats':title=tr('用量统计');contents=usagePage(state);break
  case 'trash':title=tr('回收站');contents=trashPage();break
- case 'retention':title=tr('保留天数');contents=retentionForm();save='saveDays';break
+ case 'preferences':title=tr('对话偏好');contents=preferences();break
  case 'purge':title=tr('永久删除？');contents=purgeForm(id);break
  case 'storage':title=tr('存储空间');contents='<div id="disk"></div>';break
  case 'privacy':
@@ -318,7 +329,7 @@ function drawSheet(){
   $('inside').focus()
  }
  if(name==='storage')measureStorage()
- if(name==='stats')bindFilters(state)
+ if(name==='stats'&&state.filter)openFilter(state.filter)
  if(name==='effort')bindEffort()
  if(name==='provider')bindDraft(state.draft)
  if(name==='selection'){

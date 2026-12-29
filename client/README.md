@@ -1,6 +1,6 @@
-# Loopline Android 0.17.0
+# Loopline Android 0.18.0
 
-安装 [Loopline-0.17.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.17.0/Loopline-0.17.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.18.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.18.0/Loopline-0.18.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
@@ -18,7 +18,9 @@
 
 在「关于」页点击「GitHub」直接打开 [Loopline 仓库](https://github.com/JayLinton/loopline)，点击「更新日志」打开底部抽屉，查看发布日期和最新说明或跳转到 [历次发布](https://github.com/JayLinton/loopline/releases)。「检查更新」直接在右侧显示结果。GitHub API 不可用时会查询发布页跳转，离线结果会标注来源。
 
-在「数据管理」中查看每月用量、每日回复热力图和 Android 存储统计。用量从 0.16.0 开始按成功回复汇总，服务商缺少用量时使用估算。0.17.0 起可按服务商和模型筛选，回复右侧的输出 Token 数可在设置中关闭。模型详情支持编辑输入与输出类型，自动模式优先采用服务商数据，缺失时查询 ModelInfo。回收站默认保留 30 天，可设为 1 至 365 天。到期后在运行中或下次打开时清理。缩短期限导致数据过期时需确认。清理缓存保留密钥、聊天、设置和回收站。
+在「设置 → 用量统计」中查看每月用量和每日回复热力图，点顶部筛选按钮打开应用内菜单。用量从 0.16.0 开始按成功回复汇总，服务商缺少用量时使用估算。0.17.0 起可按服务商和模型筛选，回复右侧的输出 Token 数可在「设置 → 对话偏好」中关闭。模型详情支持编辑输入与输出类型，自动模式优先采用服务商数据，缺失时查询 ModelInfo。
+
+「数据管理」包含我的收藏、回收站、备份与恢复和存储空间。回收站默认保留 30 天，点「保留天数」即可在底部抽屉选取常用天数或填写 1 至 365 天。到期后在运行中或下次打开时清理。缩短期限导致数据过期时需确认。清理缓存保留密钥、聊天、设置和回收站。
 
 ## 阅读与操作
 

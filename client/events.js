@@ -96,7 +96,14 @@ function handle(action){
  case 'month':changeMonth(+id);break
  case 'day':stack.at(-1).day=id;drawSheet();break
  case 'recover':recoverChat(+id);break
+ case 'filter':openFilter(id);break
+ case 'filterPick':pickFilter(+id);break
+ case 'retention':showDays();break
+ case 'hideDays':hideDays();break
+ case 'editDays':dismissDays();break
+ case 'presetDays':$('keepDays').value=id;refreshDays();break
  case 'saveDays':saveDays();break
+ case 'confirmDays':saveDays(true);break
  case 'purgeOK':purge(id);break
  case 'copyVersion':copyText('Loopline '+appVersion+' · Android',tr('已复制版本信息'));break
  case 'pick':
@@ -132,7 +139,9 @@ function handle(action){
    background=!background
    if(background)Mori.notifications()
   }else enterSend=!enterSend
-  applyLook();drawSheet();break
+  applyLook()
+  sheet.querySelector('[data-do="toggle:'+id+'"]').setAttribute('aria-checked',String({haptics,tools:showTools,tokens:showTokens,background,enter:enterSend}[id]))
+  break
  case 'language':
   languageMode=id
   language=resolveLanguage()
@@ -449,7 +458,7 @@ app.addEventListener('pointerdown',e=>{
   ?!(e.target===document.activeElement&&e.target.matches('input')&&e.target.value)
   :!e.target.closest('textarea,input')&&(!horizontal||horizontal.scrollWidth<=horizontal.clientWidth))
  gesture={pointer:e.pointerId,started:e.timeStamp,
-  panel:$('notesPanel')||sheet,x:e.clientX,y:e.clientY,down:isHandle&&mobile.matches,open,side}
+  panel:$('daysPanel')||$('notesPanel')||sheet,x:e.clientX,y:e.clientY,down:isHandle&&mobile.matches,open,side}
  if(e.pointerType==='touch'&&e.target.closest('[data-msg],.chatitem')){
   clearTimeout(pressTimer)
   pressTimer=setTimeout(()=>{
@@ -481,7 +490,7 @@ function release(e){
  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
  gesture.panel.style.transform=''
  if(e.type==='pointerup'){
-  if(gesture.down&&dy>75){if($('notesDrawer'))hideNotes();else closeAll();ignoreClick=performance.now()+200}
+  if(gesture.down&&dy>75){if($('daysDrawer'))hideDays();else if($('notesDrawer'))hideNotes();else closeAll();ignoreClick=performance.now()+200}
  }
  const swipe=gesture.side&&overlay.hidden&&Math.abs(dx)>Math.max(10,Math.abs(dy)*1.15)
  if(gesture.drag||swipe){
@@ -495,6 +504,7 @@ window.addEventListener('pointerup',release)
 app.addEventListener('click',e=>{
  if(performance.now()<ignoreClick)return
  const b=e.target.closest('[data-do]')
+ if($('filterMenu')&&!e.target.closest('#filterMenu,.statFilters')){closeFilter();return}
  if(b&&readingAction(b))return
  if(b&&stack[0]?.name==='settings'&&haptics&&/^(toggle|look|language|font|pick|protocol):/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
  if(b&&/^(message|options):/.test(b.dataset.do))return e.detail?longMenu(b,e.clientX,e.clientY):longMenu(b)
