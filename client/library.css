@@ -19,8 +19,10 @@
 #notesList ul{padding:0 0 0 19px;margin:13px 0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
 #notesList li{margin-bottom:10px;padding-left:3px}
 #notesList li::marker{color:var(--echo)}
+#notesList h3{font-size:15px;font-weight:600;margin-top:18px}
+#notesList h3+ul{margin-top:6px}
 #notesPanel>[data-do=allNotes]{background:var(--chosen);width:100%;min-height:51px;flex:none;font-size:15px;gap:9px;font-weight:550;border-radius:16px;margin-top:9px}
-#sheet:is(.stats,.trash,.storage,.retention,.purge) .group,.totals,.calendar,.diskTotal{background:rgb(var(--cloud));border-radius:18px}
+#sheet:is(.stats,.trash,.storage) .group,.totals,.calendar,.diskTotal{background:rgb(var(--cloud));border-radius:18px}
 #sheet.trash .row{gap:6px;padding-block:9px}
 #sheet.trash .name{min-width:0}
 #sheet.trash .name small{margin-top:4px}
@@ -109,13 +111,14 @@
 #mediaPanel .levelChoices button{width:auto;min-width:42px;padding-inline:10px}
 #mediaPanel .levelChoices:has(button){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #mediaPanel .levelChoices button:lang(en){padding-inline:1px;font-size:13px}
-#cacheConfirm{margin:auto;width:min(320px,86%);border:0;color:var(--ink);border-radius:22px;background:rgb(var(--cloud)/.94);padding:21px 0 0;backdrop-filter:blur(24px);text-align:center}
-#cacheConfirm::backdrop{background:#05061155}
-#cacheConfirm h2{font-size:17px}
-#cacheConfirm p{font-size:14px;line-height:1.55;margin:8px 20px 19px;color:var(--quiet)}
-#cacheConfirm div{display:flex;border-top:1px solid var(--line)}
-#cacheConfirm button{flex:1;min-height:50px;color:var(--blue);font-size:16px}
-#cacheConfirm button+button{font-weight:550;border-left:1px solid var(--line)}
+.confirmBox{margin:auto;width:min(320px,86%);border:0;color:var(--ink);border-radius:22px;background:rgb(var(--cloud)/.94);padding:21px 0 0;backdrop-filter:blur(24px);text-align:center}
+.confirmBox::backdrop{background:#05061155}
+.confirmBox h2{font-size:17px}
+.confirmBox p{font-size:14px;line-height:1.55;margin:8px 20px 19px;color:var(--quiet);overflow-wrap:anywhere}
+.confirmBox div{display:flex;border-top:1px solid var(--line)}
+.confirmBox button{flex:1;min-height:50px;color:var(--blue);font-size:16px}
+.confirmBox button+button{font-weight:550;border-left:1px solid var(--line)}
+.confirmBox button.danger{color:var(--danger)}
 .cacheSpinner{width:17px;height:17px;display:block;border:2px solid var(--line);border-top-color:var(--quiet);border-radius:50%;animation:clearSpin .7s linear infinite}
 @keyframes clearSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#notesPanel,#daysPanel,#filterMenu,.notesShade{animation:none}}

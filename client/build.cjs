@@ -5,6 +5,7 @@ const names = ('git-branch archive download upload radio panel-left square-pen s
 const icons = Object.fromEntries(names.map(n=>[n,read(lucide+n+'.svg').split(/<svg[^>]*>/)[1].split('</svg>')[0].trim()]))
 const notes=JSON.parse(read('release.json'))
 if(notes.version!==process.argv[3])throw Error('Update release.json for this build')
+require('./release-notes.cjs')(notes)
 const brands = {}, symbols=[]
 for(const file of fs.readdirSync('../assets').filter(f=>f.endsWith('.svg'))){
  const svg=read('../assets/'+file)
@@ -21,7 +22,7 @@ const mathCSS=read('vendor/katex/katex.min.css').replace(/url\((fonts\/[\w.-]+\.
 const libs=['vendor/highlight/highlight.min.js','vendor/katex/katex.min.js'].map(read).join('\n;\n').replace(/<\/script/gi,'<\\/script')
 const html = read('index.in.html')
  .replace('<body>',()=>'<body><svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>'+symbols.join('')+'</defs></svg>')
- .replace('/*sources*/',()=> 'const appVersion='+JSON.stringify(process.argv[3])+', bundledNotes='+JSON.stringify(notes)+';\n/*sources*/')
+ .replace('/*sources*/',()=> 'const appVersion='+JSON.stringify(process.argv[3])+', bundledNotes='+JSON.stringify(notes)+';\n'+read('changelog.js')+'\n/*sources*/')
  .replace('/*styles*/',()=>mathCSS+'\n'+read('app.css')+'\n'+read('sheet.css')+'\n'+read('android.css')+'\n'+read('reading.css')+'\n'+read('library.css'))
  .replace('/*sources*/',()=>libs+'\n;'+read('vendor/markdown-it/markdown-it.umd.min.js')+'\n;const icons = '+JSON.stringify(icons)+', brands = '+JSON.stringify(brands)+'\n'+read('locale.js')+'\n'+read('app.js')+'\n'+read('reader.js')+'\n'+read('native.js')+'\n'+read('backup.js')+'\n'+read('catalog.js')+'\n'+read('sheets.js')+'\n'+read('conversation.js')+'\n'+read('library.js')+'\n'+read('updates.js')+'\n'+read('events.js'))
  .replace('<!--credits-->',()=>['../assets/lucide-LICENSE','../assets/lobe-LICENSE','vendor/markdown-it/LICENSE','vendor/highlight/LICENSE','vendor/katex/LICENSE'].map((path,i)=>

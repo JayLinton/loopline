@@ -104,7 +104,9 @@ function handle(action){
  case 'presetDays':$('keepDays').value=id;refreshDays();break
  case 'saveDays':saveDays();break
  case 'confirmDays':saveDays(true);break
- case 'purgeOK':purge(id);break
+ case 'purge':confirmPurge(id);break
+ case 'cancelPurge':$('purgeConfirm').close();break
+ case 'purgeOK':purge();break
  case 'copyVersion':copyText('Loopline '+appVersion+' · Android',tr('已复制版本信息'));break
  case 'pick':
   if(stack.at(-1)?.id==='default'&&stack.at(-1).name==='models'){

@@ -50,6 +50,7 @@ function back(){
  if($('filterMenu'))return closeFilter()
  if($('daysDrawer'))return dismissDays()
  if($('cacheConfirm')?.open)return $('cacheConfirm').close()
+ if($('purgeConfirm')?.open)return $('purgeConfirm').close()
  if($('notesDrawer'))return hideNotes()
  if(stack.at(-1)?.name==='backup'&&transferring)return notify(tr('正在处理备份'))
  if(stack.at(-1)?.name==='confirmImport')Mori.finishImport(false)
@@ -255,7 +256,6 @@ function drawSheet(){
  case 'stats':title=tr('用量统计');contents=usagePage(state);break
  case 'trash':title=tr('回收站');contents=trashPage();break
  case 'preferences':title=tr('对话偏好');contents=preferences();break
- case 'purge':title=tr('永久删除？');contents=purgeForm(id);break
  case 'storage':title=tr('存储空间');contents='<div id="disk"></div>';break
  case 'privacy':
   title=tr('数据与隐私')

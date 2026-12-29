@@ -1,14 +1,12 @@
 {
-  "version": "0.18.0",
+  "version": "0.19.0",
   "date": "2026-12-29",
   "zh": [
-    "用量统计改用应用内浮动菜单筛选服务商和模型，支持快速切换与长列表滚动。",
-    "回收站保留天数改为底部抽屉，支持快捷选择和手动输入。缩短期限导致对话过期时会在抽屉内确认。",
-    "设置首页按模型服务、通用和数据管理分组，常用开关集中到对话偏好。"
+    "新增 · GitHub 发布页提供中英文更新日志，应用内按当前语言分组显示。",
+    "优化 · 清空回收站或永久删除单项时，在当前页弹窗确认。清空前会显示项目数量，取消后保留浏览位置。"
   ],
   "en": [
-    "Filter usage by provider or model with in-app menus anchored to each filter.",
-    "Set Trash retention in a bottom sheet using presets or a custom number. Confirm any immediate deletions in place.",
-    "Settings now groups models, general settings and data management. Chat preferences collects the conversation controls."
+    "Added · GitHub releases now include Chinese and English notes. The app groups changes by category in your selected language.",
+    "Changed · Confirm permanent deletion directly in Trash. You can see how many items will be removed before emptying Trash and keep your place when you cancel."
   ]
 }

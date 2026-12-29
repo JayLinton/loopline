@@ -1,6 +1,6 @@
-# Loopline Android 0.18.0
+# Loopline Android 0.19.0
 
-安装 [Loopline-0.18.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.18.0/Loopline-0.18.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+安装 [Loopline-0.19.0.apk](https://github.com/JayLinton/loopline/releases/download/v0.19.0/Loopline-0.19.0.apk)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
 
 保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
 
@@ -48,7 +48,11 @@
 
 运行模拟器接口回归后可单独运行 `python checks/catalog.py` 测试预设、详情、别名、滑杆与语言，或运行 python checks/features.py 测试分支、测试连接、后台和备份。重新运行接口回归后，依次运行 `python checks/motion.py` 与 `python checks/protocols.py` 检查连续手势、键盘和原生协议。动画回调间隔仅用于同一环境下的对比。
 
-构建前请同步更新 release.json 内的语义版本号、发布日期和中英文更新日志。运行 `python checks/emulator.py` 后可单独执行 `python checks/library.py` 验证统计、缓存清理、回收站和图片恢复。该测试会删除测试包内的部分对话。
+构建前同步更新 `release.json` 内的语义版本号、发布日期和中英文更新日志。分类和顺序固定为 **新增 Added、优化 Changed、修复 Fixed、移除 Removed、弃用 Deprecated、安全 Security**。每条使用「分类 · 内容」格式，中英文逐条对应，空分类自动隐藏。构建时会校验分类和条数。
+
+发布标题为 `Loopline x.x.x`。在 client 目录运行 `node release-notes.cjs` 生成 GitHub Release 的完整双语正文，只包含更新日志。运行 `node checks/changelog.cjs` 验证分类与应用解析。
+
+运行 `python checks/emulator.py` 后可依次执行 `python checks/library.py` 与 `python checks/purge.py` 验证统计、缓存清理、回收站确认和图片恢复。该测试会删除测试包内的部分对话。
 
 运行 `python checks/emulator.py` 后可执行 `python checks/reading.py`，验证阅读、上下文、回答版本、搜索和无密钥恢复。此测试会停用测试包内的服务商。
 

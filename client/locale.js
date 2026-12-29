@@ -42,6 +42,7 @@ const english={
  "保留期从删除时算起，包含对话中的图片与收藏。": "Retention starts at deletion and includes images and bookmarks.",
  "最近删除": "Recently deleted",
  "清空回收站": "Empty Trash",
+ "清空回收站？": "Empty Trash?",
  "回收站为空": "Trash is empty",
  "请输入 1 到 365 之间的整数。更改也会应用到已删除的对话。": "Enter a whole number from 1 to 365. Changes also apply to chats already in Trash.",
  "保留天数应为 1 至 365": "Enter a number from 1 to 365",

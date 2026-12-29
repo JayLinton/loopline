@@ -126,17 +126,40 @@ function saveDays(confirmed=false){
  stack.at(-1).scroll=sheet.querySelector('.sheetBody').scrollTop
  drawSheet()
 }
-function purgeForm(id){
- const count=id==='all'?trash.length:1
- const label=trash.find(c=>c.id===+id)?.title||tr('清空回收站')
- return group(line('purgeOK:'+id,'trash-2',tr('永久删除')+' ('+count+')','','','red')+line('back','x',tr('取消'),'',''),label,tr('这些对话、图片与收藏将永久删除，无法撤销。'))
+function confirmPurge(id){
+ const all=id==='all',item=trash.find(c=>c.id===+id),count=trash.length
+ if(!count||(!all&&!item)||$('purgeConfirm'))return
+ const title=all?tr('清空回收站？'):tr('永久删除？')
+ const message=all?(language==='en'?'Permanently delete '+count+(count===1?' item':' items')+' from Trash?':'将永久删除 '+count+' 项。'):
+  (language==='en'?'Permanently delete “'+item.title+'”?':'将永久删除「'+item.title+'」。')
+ const dialog=document.createElement('dialog')
+ dialog.id='purgeConfirm'
+ dialog.className='confirmBox'
+ dialog.setAttribute('aria-labelledby','purgeTitle')
+ dialog.setAttribute('aria-describedby','purgeMessage')
+ dialog.innerHTML='<h2 id="purgeTitle">'+title+'</h2><p id="purgeMessage">'+safe(message)+(language==='en'?' ':'')+tr('此操作无法撤销。')+'</p>'+
+  '<div><button data-do="cancelPurge" autofocus>'+tr('取消')+'</button><button data-do="purgeOK" class="danger">'+tr('永久删除')+'</button></div>'
+ dialog.onclose=()=>dialog.remove()
+ dialog.onclick=e=>{
+  if(e.target!==dialog)return
+  const r=dialog.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+ }
+ dialog.dataset.target=id
+ sheet.append(dialog)
+ dialog.showModal()
 }
-function purge(id){
+function purge(){
+ const dialog=$('purgeConfirm')
+ if(!dialog?.open||stack.at(-1)?.name!=='trash')return
+ const id=dialog.dataset.target
  const old=trash
  trash=trash.filter(c=>id!=='all'&&c.id!==+id)
+ dialog.close()
  if(!persist()){trash=old;return}
+ stack.at(-1).scroll=sheet.querySelector('.sheetBody').scrollTop
  pruneTrash()
- back()
+ drawSheet()
 }
 const two=n=>String(n).padStart(2,'0')
 const dateKey=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())
@@ -321,6 +344,7 @@ window.storageResult=(id,sizes)=>{
 function confirmCache(){
  const dialog=document.createElement('dialog')
  dialog.id='cacheConfirm'
+ dialog.className='confirmBox'
  dialog.innerHTML='<h2>'+tr('清理缓存？')+'</h2><p>'+tr('将清理网页、模型目录和版本缓存。对话、图片和密钥会保留。')+'</p><div><button data-do="cancelCache">'+tr('取消')+'</button><button data-do="confirmClear">'+tr('清理缓存')+'</button></div>'
  dialog.onclose=()=>dialog.remove()
  $('disk').append(dialog)
