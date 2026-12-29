@@ -92,7 +92,9 @@ function handle(action){
  }
  case 'sidebar':sidebar(!isSideOpen());break
  case 'back':back();break
- case 'dismiss':closeAll();break
+ case 'dismiss':dismissSheet();break
+ case 'keepEditing':$('providerConfirm').close();break
+ case 'discardProvider':$('providerConfirm').close('discard');break
  case 'bottom':toBottom(true);break
  case 'chat':choose(c);break
  case 'branch':{
@@ -204,10 +206,13 @@ function handle(action){
   const draft=presetDraft(id)
   if(stack.at(-1).name==='presets'){
    const prev=stack.at(-2)
-   cancelFetch(prev.draft)
-   prev.draft=draft
-   prev.scroll=0
-   back()
+   guardProviderExit(prev,()=>{
+    cancelFetch(prev.draft)
+    prev.draft=draft
+    prev.initial=providerSettings(draft)
+    prev.scroll=0
+    back()
+   })
   }else push('provider','add',{preset:draft})
   break
  }
@@ -269,7 +274,7 @@ function handle(action){
   break
  }
  case 'removeOK':disableProvider(id,true);break
- case 'disable':disableProvider(id);break
+ case 'disable':guardProviderExit(stack.at(-1),()=>disableProvider(id));break
  case 'saveProvider':saveProvider(stack.at(-1).draft);break
  case 'pin':
   c.pinned=!c.pinned;renderList();closeAll();break
@@ -550,7 +555,7 @@ function release(e){
  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
  gesture.panel.style.transform=''
  if(e.type==='pointerup'){
-  if(gesture.down&&dy>75){if($('daysDrawer'))hideDays();else if($('notesDrawer'))hideNotes();else closeAll();ignoreClick=performance.now()+200}
+  if(gesture.down&&dy>75){if($('daysDrawer'))hideDays();else if($('notesDrawer'))hideNotes();else dismissSheet();ignoreClick=performance.now()+200}
  }
  const swipe=gesture.side&&overlay.hidden&&Math.abs(dx)>Math.max(10,Math.abs(dy)*1.15)
  if(gesture.drag||swipe){
@@ -584,7 +589,7 @@ input.oninput=()=>{
 document.addEventListener('keydown',e=>{
  if(e.isComposing)return
  if($('shareConfirm'))return
- if($('discardConfirm')?.open)return
+ if($('discardConfirm')?.open||$('providerConfirm')?.open)return
  if(e.key==='Escape'){
   if(selectionRoot)return clearSelection()
   if(!overlay.hidden)back()

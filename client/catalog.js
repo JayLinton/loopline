@@ -199,6 +199,24 @@ function newDraft(id){
  return {id,protocol:p?.protocol||'openai',responses:p?.responses===true,label:p?.label||'',endpoint:p?.endpoint||'',token:'',
   media:{...p?.media},customMedia:{...p?.customMedia},limits:{...p?.limits},customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
 }
+// Compare editable settings only. Probes, loading state and directory results are transient.
+function providerSettings(d){
+ return JSON.stringify([d.label.trim(),baseUrl(d.endpoint),!!d.token,d.protocol,d.protocol==='openai'&&d.responses,
+  ordered(d.selected),d.aliases,d.customMedia,d.customEfforts])
+}
+function guardProviderExit(frame,leave){
+ if($('providerConfirm')?.open)return
+ if(!frame||providerSettings(frame.draft)===frame.initial)return leave()
+ if(frame.draft.busy){
+  cancelFetch(frame.draft)
+  if(frame===stack.at(-1))refreshDraft(frame.draft)
+ }
+ const dialog=showDeleteDialog('provider',frame.id,tr('放弃未保存的修改？'),tr('退出后，本次修改将丢失。'),
+  'keepEditing','discardProvider',tr('放弃修改'),app,tr('继续编辑'))
+ dialog.addEventListener('close',()=>{
+  if(dialog.returnValue==='discard'&&stack.includes(frame))leave()
+ },{once:true})
+}
 function draftSummary(d){
  const preview=ordered(d.selected).map(k=>`<button class="picked row" data-do="detail:${k}">${modelLogo(d.models[k],20)}<span class="name">${safe(displayName(d,k))}</span>${next()}</button>`).join('')
  return group(line('probe','radio',d.probing?tr('测试中…'):tr('测试连接'),d.result||'','','link probe')+line('fetchModels','rotate-cw',d.busy&&!d.probing?tr('正在获取…'):tr('获取模型'),'','','link fetch')+
@@ -368,8 +386,7 @@ function commitProvider(index,p,change,reset=false){
   if(index>=0)stack.splice(index+1,stack.length-index-2)
   else stack.splice(0,stack.length-1,{name:'providers'})
   back()
- }else if(stack.length===1)closeAll()
- else back()
+ }else leaveSheet()
  return true
 }
 function saveProvider(d){

@@ -94,6 +94,7 @@ function restore(){
  }
 }
 window.moriBack=()=>{
+ if($('providerConfirm')?.open){$('providerConfirm').close();return true}
  if($('discardConfirm')?.open){$('discardConfirm').close();return true}
  if($('shareConfirm')){$('shareConfirm').close();return true}
  if(selectionRoot){clearSelection();return true}

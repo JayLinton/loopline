@@ -142,14 +142,14 @@ function confirmDiscard(c){
   '「'+c.title+'」及其附件和收藏将在回收站保留 '+retention+' 天。'
  showDeleteDialog('discard',c.id,tr('删除这段对话？'),message,'cancelDiscard','deleteOK:'+c.id,tr('删除对话'),app)
 }
-function showDeleteDialog(key,id,title,message,cancel,confirm,label,parent){
+function showDeleteDialog(key,id,title,message,cancel,confirm,label,parent,cancelLabel=tr('取消')){
  const dialog=document.createElement('dialog')
  dialog.id=key+'Confirm'
  dialog.className='confirmBox'
  dialog.setAttribute('aria-labelledby',key+'Title')
  dialog.setAttribute('aria-describedby',key+'Message')
  dialog.innerHTML='<h2 id="'+key+'Title">'+safe(title)+'</h2><p id="'+key+'Message">'+safe(message)+'</p>'+
-  '<div><button data-do="'+cancel+'" autofocus>'+tr('取消')+'</button><button data-do="'+confirm+'" class="danger">'+safe(label)+'</button></div>'
+  '<div><button data-do="'+cancel+'" autofocus>'+safe(cancelLabel)+'</button><button data-do="'+confirm+'" class="danger">'+safe(label)+'</button></div>'
  dialog.onclose=()=>dialog.remove()
  dialog.onclick=e=>{
   if(e.target!==dialog)return
@@ -159,6 +159,7 @@ function showDeleteDialog(key,id,title,message,cancel,confirm,label,parent){
  dialog.dataset.target=id
  parent.append(dialog)
  dialog.showModal()
+ return dialog
 }
 function purge(){
  const dialog=$('purgeConfirm')

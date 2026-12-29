@@ -26,7 +26,10 @@ function push(name,id,anchor){
  if(overlay.hidden)focusBefore=document.activeElement
  else stack.at(-1).scroll=sheet.querySelector('.sheetBody')?.scrollTop
  const frame={name,id,anchor}
- if(name==='provider')frame.draft=anchor?.preset??newDraft(id)
+ if(name==='provider'){
+  frame.draft=anchor?.preset??newDraft(id)
+  frame.initial=providerSettings(frame.draft)
+ }
  if(name==='detail'){
   const prev=stack.at(-1)
   frame.draft=prev.draft
@@ -54,6 +57,14 @@ function back(){
  if($('notesDrawer'))return hideNotes()
  if(stack.at(-1)?.name==='backup'&&transferring)return notify(tr('正在处理备份'))
  if(stack.at(-1)?.name==='confirmImport')Mori.finishImport(false)
+ const frame=stack.at(-1)
+ if(frame?.name==='provider')return guardProviderExit(frame,leaveSheet)
+ leaveSheet()
+}
+function dismissSheet(){
+ guardProviderExit(stack.find(frame=>frame.name==='provider'),closeAll)
+}
+function leaveSheet(){
  if(stack[0]?.name==='settings')navigatePage('back',popSheet)
  else popSheet()
 }

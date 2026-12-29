@@ -3,6 +3,10 @@ const resolveLanguage=()=>languageMode==='auto'?Mori.systemLanguage():languageMo
 let language=resolveLanguage()
 const english={
  "启动时打开":"Open on launch",
+ "放弃未保存的修改？":"Discard unsaved changes?",
+ "退出后，本次修改将丢失。":"You’ll lose your changes to this provider.",
+ "继续编辑":"Keep editing",
+ "放弃修改":"Discard changes",
  "欢迎页":"Welcome screen",
  "上次对话":"Last chat",
  "卸载会清除本机对话，请先将加密备份保存至下载目录或网盘。":"Uninstalling deletes local chats. Save an encrypted backup to Downloads or cloud storage first.",

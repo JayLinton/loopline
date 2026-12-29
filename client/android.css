@@ -222,7 +222,7 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 .prose blockquote,.thought{border-left:2px solid var(--line);padding:0 0 0 14px;color:var(--quiet)}
 .prose :first-child{margin-top:0}
 .prose :last-child{margin-bottom:0}
-.prose a{color:var(--accent);text-underline-offset:3px}
+.prose a{color:var(--accent);text-decoration:none}
 .prose hr{border:none;border-top:1px solid var(--line);margin:20px 0}
 .table-scroll{overflow:auto}
 .prose table{font-size:.9em;border-collapse:collapse;width:100%;text-align:left}

@@ -1,24 +1,12 @@
 {
-  "version": "0.22.4",
+  "version": "0.22.5",
   "date": "2026-12-29",
   "zh": [
-    "优化 · 调整冷启动绘制流程，首帧显示后再加载侧栏历史列表。",
-    "优化 · 在对话偏好中用下拉菜单选择启动时打开欢迎页或上次对话。",
-    "优化 · 优先使用本地模型目录补全显示名称、输入输出能力与思考档位，在后台更新目录。",
-    "优化 · 恢复全宽接口协议选择器，精简 OpenAI 下的 Responses API 开关。",
-    "优化 · 在备份页提示卸载时的数据风险。",
-    "修复 · 重新编辑消息后从原位置分支发送，避免带上旧回答和后续对话。取消编辑可恢复原草稿及附件。",
-    "修复 · 明确要求联网查询时，向 Responses 接口发送必须调用搜索工具的请求。",
-    "移除 · 回复下方的联网搜索状态和来源列表，保留正文中的链接。"
+    "新增 · 添加或修改服务商时，退出前确认是否放弃未保存的修改。",
+    "优化 · 正文链接保留蓝色，去掉下划线。"
   ],
   "en": [
-    "Changed · Defer sidebar history rendering until after the first frame on cold starts.",
-    "Changed · Choose the welcome screen or the last chat from a dropdown in Chat preferences.",
-    "Changed · Fill in missing model names, modalities and reasoning levels locally while refreshing the directory in the background.",
-    "Changed · Restore the full-width protocol selector and simplify the Responses API switch under OpenAI.",
-    "Changed · Warn about data loss on uninstall in Backup and restore.",
-    "Fixed · Resend edited messages in a branch from the original turn, excluding the old answer and later messages. Canceling restores the previous draft and attachments.",
-    "Fixed · Require the search tool for explicit web queries in Responses requests.",
-    "Removed · Search status and source lists below replies. Links in the answer remain available."
+    "Added · Confirm before discarding unsaved changes when adding or editing a provider.",
+    "Changed · Keep links in replies blue without underlining them."
   ]
 }
