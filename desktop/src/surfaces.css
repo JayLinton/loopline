@@ -358,11 +358,11 @@ footer {
   pointer-events: auto;
 }
 #reading {
-  scroll-padding-bottom: var(--dock);
+  scroll-padding-bottom: calc(var(--dock) + 24px);
   overflow-anchor: none;
 }
 #thread {
-  padding: 20px 0 calc(var(--dock) + 18px);
+  padding: 20px 0 calc(var(--dock) + 38px);
   width: min(760px, 100% - 76px);
   line-height: 1.78;
 }
@@ -589,7 +589,7 @@ footer {
   margin: 0;
 }
 .answerbar {
-  margin-top: 14px;
+  margin-top: 18px;
 }
 .answerbar small {
   font-variant-numeric: tabular-nums;

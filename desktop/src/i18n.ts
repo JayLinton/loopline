@@ -257,6 +257,14 @@ const dictionary: Record<string, string> = {
   收起侧栏: "Collapse sidebar",
   收藏: "Bookmarks",
   全选: "Select all",
+  取消全选: "Deselect all",
+  只更改当前搜索结果: "Only affects matching models",
+  "获取模型后支持全选，也可只选择搜索结果。":
+    "Select all models or just those matching a search.",
+  "窗口行为并入通用设置。调整侧栏字重、菜单、悬停提示和回复间距，开源许可改为单项展开。":
+    "Window options are now in General. Refined sidebar type, menus, tooltips and reply spacing. Licenses expand one at a time.",
+  "移除单文件下载，保留安装版和免安装 ZIP。":
+    "Downloads now include the installer and standalone ZIP. The single EXE is no longer distributed.",
   移入回收站: "Move to trash",
   确认删除: "Delete",
   对话选项: "Chat options",

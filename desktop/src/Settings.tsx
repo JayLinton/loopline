@@ -1,6 +1,6 @@
 import { tr, syncLanguage } from "./i18n";
 import { Shortcuts, WindowsSettings } from "./Desktop";
-import { Palette, AppWindow } from "lucide-react";
+import { Palette } from "lucide-react";
 import { Usage, Storage, Trash, type Gate } from "./Management";
 import { About } from "./About";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -476,7 +476,7 @@ function ModelList({
                 role="checkbox"
                 aria-checked={checked}
                 className="item"
-                title={meta(provider, m).name || m}
+                data-tip={meta(provider, m).name || m}
                 onClick={() => toggle(m)}
               >
                 <Logo name={m} size={18} />
@@ -488,7 +488,7 @@ function ModelList({
               </button>
               <button
                 className="ib"
-                title={tr("模型详情")}
+                data-tip={tr("模型详情")}
                 aria-label={tr("模型详情 ") + m}
                 onClick={() => inspect(m)}
               >
@@ -515,7 +515,6 @@ const tabs = [
   ["appearance", "外观", Palette],
   ["preferences", "对话偏好", MessageCircle],
   ["services", "模型服务商", Layers],
-  ["windows", "窗口行为", AppWindow],
   ["shortcuts", "键盘快捷键", Keyboard],
   ["usage", "用量统计", ChartNoAxesColumn],
   ["trash", "回收站", Trash2],
@@ -664,6 +663,17 @@ function ProviderEditor({ original }: { original: Provider }) {
         .includes(text.toLowerCase()),
     );
   const custom = text && !catalog.includes(text);
+  const selected = new Set(edit.models);
+  const allVisible =
+    options.length > 0 && options.every((id) => selected.has(id));
+  function toggleVisible() {
+    const next = new Set(edit.models);
+    for (const id of options) {
+      if (allVisible) next.delete(id);
+      else next.add(id);
+    }
+    patch({ models: Array.from(next) });
+  }
 
   return (
     <>
@@ -746,7 +756,7 @@ function ProviderEditor({ original }: { original: Provider }) {
                 {edit.models.length}
                 <span className="grow" />
                 <button
-                  title={tr("请求模型列表，不产生对话")}
+                  data-tip={tr("请求模型列表，不产生对话")}
                   onClick={() => submit("test")}
                 >
                   {busy === "test" && (
@@ -761,14 +771,26 @@ function ProviderEditor({ original }: { original: Provider }) {
                   {tr("获取模型")}
                 </button>
               </div>
-              <label className="query">
-                <Search size={17} />
-                <input
-                  placeholder={tr("搜索或手动输入模型 ID")}
-                  value={q}
-                  onChange={(e) => search(e.target.value)}
-                />
-              </label>
+              <div className="catalogSearch">
+                <label className="query">
+                  <Search size={17} />
+                  <input
+                    placeholder={tr("搜索或手动输入模型 ID")}
+                    value={q}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                </label>
+                {catalog.length > 0 && (
+                  <button
+                    className="selectModels"
+                    disabled={!options.length}
+                    onClick={toggleVisible}
+                    data-tip={text ? tr("只更改当前搜索结果") : undefined}
+                  >
+                    {allVisible ? tr("取消全选") : tr("全选")}
+                  </button>
+                )}
+              </div>
               {custom && (
                 <button
                   className="item manual"
@@ -839,14 +861,12 @@ function Settings({
   const [filter, filterBy] = useState("");
   const words: Record<string, string> = {
     general:
-      "语言 跟随系统 简体中文 English 默认模型 启动时打开 上次对话 欢迎页 language system startup model",
+      "语言 跟随系统 简体中文 English 默认模型 启动时打开 上次对话 欢迎页 language system startup model 窗口行为 关闭到托盘 保持后台运行 开机自动启动 开机启动 主窗口置顶 全局快捷键唤起快速提问 windows window behavior tray launch quick global top background",
     appearance:
       "深色 浅色 主题 正文字号 正文宽度 紧凑 标准 宽屏 theme font width compact wide light dark",
     preferences:
       "Token 计数 上下文压缩策略 本地摘录 保留最近 记录 自动隔离 每次询问 始终携带 跨服务商上下文 context compression isolation",
     services: "协议 API Key 密钥 模型 连接 providers",
-    windows:
-      "快速提问 全局快捷键 关闭到托盘 开机启动 开机自动启动 主窗口置顶 后台运行 tray launch startup quick global top background",
     shortcuts: "快捷键 冲突 快速提问 hotkey",
     about: "更新 日志 开源许可 官网 官方网站 GitHub updates licenses website",
     usage: "热力图 token tokens",
@@ -958,14 +978,13 @@ function Settings({
           <Storage ask={ask} />
         ) : page === "trash" ? (
           <Trash ask={ask} />
-        ) : page === "windows" ? (
-          <WindowsSettings />
         ) : page === "general" ||
           page === "appearance" ||
           page === "preferences" ? (
           <>
             <h2>{tr(tabs.find((t) => t[0] === page)![1])}</h2>
             <General page={page} />
+            {page === "general" && <WindowsSettings />}
           </>
         ) : page === "about" ? (
           <About />
@@ -1225,7 +1244,7 @@ function Backup() {
         </button>
         <button
           disabled={busy || generating}
-          title={generating ? tr("请等待生成结束再恢复备份") : undefined}
+          data-tip={generating ? tr("请等待生成结束再恢复备份") : undefined}
           onClick={() => go(false)}
         >
           {tr("从文件恢复")}

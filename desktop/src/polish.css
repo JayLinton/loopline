@@ -65,7 +65,7 @@
 }
 #sidebar .tools button {
   font-size: 14px;
-  font-weight: 610;
+  font-weight: 400;
 }
 .batchbar,
 .editBtns,
@@ -428,5 +428,134 @@ main .dropArea {
   #modal.settings .segment button {
     padding: 0 8px;
     min-width: 54px;
+  }
+}
+
+/* The undecorated main window has no DWM outline. Keep a quiet edge on light desktops. */
+:root:not(.settingsWindow, .maximized) #layout::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.windowGroup {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 25px 0 2px;
+}
+.catalogSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.catalogSearch .query {
+  flex: 1;
+  min-width: 0;
+}
+.catalogSearch .query input {
+  min-width: 0;
+}
+.selectModels {
+  font-size: 13px;
+  color: var(--blue);
+  padding: 8px 10px;
+  border-radius: 10px;
+  flex: none;
+}
+.selectModels:hover:not(:disabled) {
+  background: var(--aqua);
+}
+#pop.modelmenu .query {
+  height: 34px;
+  flex: none;
+  gap: 7px;
+  padding: 0 12px;
+  background: var(--hover);
+  border-radius: 17px;
+}
+#pop.modelmenu .query input {
+  padding: 0;
+  height: 100%;
+  font-size: 13px;
+  min-width: 0;
+}
+#pop.modelmenu .query:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 14%, transparent);
+}
+#pop.modelmenu {
+  padding: 9px;
+}
+#modelList {
+  margin-top: 5px;
+}
+#controlHint {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 420;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: var(--glass);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  max-width: min(330px, 100vw - 16px);
+  max-height: min(160px, 100vh - 16px);
+  overflow: hidden;
+  box-shadow:
+    0 4px 20px #16182c14,
+    0 0 0 1px var(--line),
+    var(--rim);
+  backdrop-filter: blur(18px);
+  animation: appear 0.14s var(--ease);
+}
+#controlHint[hidden] {
+  display: none;
+}
+:root {
+  --menu-tint: rgba(252, 253, 255, 0.74);
+  --menu-light: #ffffffdb;
+  --menu-depth: 0 10px 36px #131d3417, 0 2px 7px #131d3409;
+}
+:root.dark {
+  --menu-tint: rgba(38, 39, 44, 0.76);
+  --menu-light: #ffffff21;
+  --menu-depth: 0 10px 38px #0004, 0 2px 6px #0001;
+}
+#pop,
+.messageMenu,
+.quickList,
+.filter .choices,
+.effortPanel,
+#find {
+  border: 0;
+  background:
+    linear-gradient(145deg, #ffffff0d, transparent 55%), var(--menu-tint);
+  backdrop-filter: blur(26px) saturate(152%);
+  box-shadow:
+    inset 0 1px 1px var(--menu-light),
+    inset 0 0 0 1px var(--menu-light),
+    0 0 0 0.7px var(--line),
+    var(--menu-depth);
+}
+@media (prefers-reduced-motion: reduce) {
+  #controlHint {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  #pop,
+  .messageMenu,
+  .quickList,
+  .filter .choices,
+  .effortPanel,
+  #find,
+  #controlHint {
+    background: var(--paper);
+    backdrop-filter: none;
   }
 }

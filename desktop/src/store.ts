@@ -54,7 +54,6 @@ type Modal =
   | "shortcuts"
   | "appearance"
   | "preferences"
-  | "windows"
   | "general"
   | "trash"
   | "usage"

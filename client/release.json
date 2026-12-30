@@ -1,10 +1,14 @@
 {
-  "version": "0.23.1",
+  "version": "0.23.2",
   "date": "2026-12-30",
   "zh": [
-    "移除 · 移除关于页的「数据与隐私」入口。"
+    "优化 · 点按侧栏搜索框展开全屏搜索，查看消息摘要和日期。",
+    "优化 · 增加回复操作栏与输入框之间的留白。",
+    "修复 · 对话导航的当前位置标记现在与刻度对齐，拖动时可预览问题。"
   ],
   "en": [
-    "Removed · Removed the Data and privacy entry from About."
+    "Changed · Expand the sidebar search field to see matching messages and dates in a full-screen view.",
+    "Changed · Added space between reply actions and the composer.",
+    "Fixed · Aligned the chat navigation indicator with its ticks and refined question previews while dragging."
   ]
 }

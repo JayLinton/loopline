@@ -5,7 +5,7 @@
 <h1 align="center">Loopline</h1>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-<p align="center"><strong>在 Windows 和 Android 上，用自己的 API Key 和不同模型对话。</strong></p>
+<p align="center"><strong>轻量的 Windows 与 Android AI 客户端。用自己的 API Key，在同一段对话里切换模型。</strong></p>
 
 <p align="center">
   <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.1"><img alt="Windows 0.5.3" src="https://img.shields.io/badge/Windows-0.5.3-365c92?style=flat-square"></a>
@@ -22,6 +22,12 @@
 
 ## 为什么选 Loopline
 
+**写到一半，随手问一句。** 在 Windows 设置里开启全局快捷键，按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>，就能在文档上方打开快速提问窗口。改完一句话就接着写，想追问时再把对话转到主窗口。[在官网试试快速提问](https://loopline.thelinai.com/#ask-heading)。
+
+**下载轻巧，融入系统。** Windows 安装包 **6.4 MiB**，Android APK **649 KiB**。两端分别使用系统 WebView2 和 Android WebView，无需额外打包浏览器内核。电脑上有独立的原生窗口和系统托盘，手机上能从相册选图、在后台继续生成回答。
+
+**为不同屏幕安排阅读空间。** 电脑上可以调节正文宽度，手机上透过磨砂菜单仍能看见对话。切换深浅色时，正文、代码块和公式也会跟着变。
+
 **换模型，保留原来的答案。** 从任意一条消息新建分支，再切换模型继续问。重新生成后可以逐版对照，喜欢的回答可以单独收藏。模型按服务商分组，同名模型也能分清来自哪个接口。
 
 **把长对话读下去。** 用对话目录回到某个问题，或搜索关键词跳到原句。向上翻阅时，新内容不会把你拉回底部。代码支持语法高亮与换行，公式在本地渲染，表格可以导出 CSV。
@@ -32,7 +38,7 @@
 
 | 平台 | 选择安装包 | 使用环境 |
 | --- | --- | --- |
-| [Windows 0.5.3](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip) · [单文件 EXE](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64.exe) | x64，需 WebView2 |
+| [Windows 0.5.3](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip) | x64，需 WebView2 |
 | [Android 0.23.1](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.23.1.apk) | Android 9 及以上 |
 
 Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与安装版共用当前 Windows 账户的本地数据。升级前请先从托盘完全退出旧版。
@@ -44,7 +50,7 @@ Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与�
 ## Windows 上的工作方式
 
 - **同时等几个回答**　不同对话可以并行生成。侧栏标出生成状态和已完成的未读回复，右键管理对话，按住 Ctrl 多选，拖动调整组内顺序。
-- **随手问一句**　点击侧栏底部的闪电按钮打开独立提问窗口。在「窗口行为」启用全局快捷键后，按 `Ctrl + Alt + Space` 即可唤出。快捷键可以自定义。
+- **自定义快捷键**　在设置中为快速提问等操作换键，冲突时会收到提示，也可以一键恢复默认。
 - **直接处理素材**　拖入文件、粘贴截图后标注，或展开编辑长文本。正文宽度可选紧凑、标准和宽屏。
 
 [Windows 使用说明、快捷键和构建步骤](desktop/README.md)

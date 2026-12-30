@@ -1,6 +1,6 @@
 {
   "productName": "Loopline",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "identifier": "com.loopline.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -19,6 +19,7 @@
         "minHeight": 580,
         "center": true,
         "decorations": false,
+        "shadow": false,
         "dragDropEnabled": false,
         "fullscreen": false,
         "maximized": false

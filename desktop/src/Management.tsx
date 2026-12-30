@@ -74,7 +74,7 @@ function Filter({
             <button
               key={id}
               className="item"
-              title={text}
+              data-tip={text}
               onClick={() => {
                 change(id);
                 setOpen(false);
@@ -246,7 +246,7 @@ export function Usage() {
                 +month === +new Date(now.getFullYear(), now.getMonth(), 1) &&
                 i + 1 > now.getDate()
               }
-              title={g.length + tr(" 次回答")}
+              data-tip={g.length + tr(" 次回答")}
               aria-pressed={i + 1 === day}
               data-level={Math.min(4, Math.ceil(Math.log2(g.length + 1)))}
               onClick={() => focus(day === i + 1 ? 0 : i + 1)}

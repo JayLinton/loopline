@@ -181,7 +181,7 @@ export function MenuView({
                       options.map((m) => (
                         <button
                           key={m}
-                          title={m}
+                          data-tip={m}
                           className={
                             "item " +
                             (current && selected.model === m ? "selected" : "")
@@ -252,7 +252,7 @@ export function MenuView({
                   disabled
                   aria-checked={false}
                   aria-label={tr("当前模型或接口未启用原生联网")}
-                  title={tr("当前模型或接口未启用原生联网")}
+                  data-tip={tr("当前模型或接口未启用原生联网")}
                 >
                   <i />
                 </button>
@@ -361,7 +361,12 @@ export function Sidebar({
         <img src="/assets/loopline.svg" alt="" width="37" />
         <strong>Loopline</strong>
         <span className="grow" data-tauri-drag-region />
-        <button className="ib" title={tr("收起侧栏")} onClick={fold}>
+        <button
+          className="ib"
+          aria-label={tr("收起侧栏")}
+          data-tip={tr("收起侧栏")}
+          onClick={fold}
+        >
           <PanelLeft size={19} />
         </button>
       </header>
@@ -384,7 +389,8 @@ export function Sidebar({
       {batch && (
         <div className="batchbar">
           <button
-            title={tr("全选")}
+            aria-label={tr("全选")}
+            data-tip={tr("全选")}
             onClick={() => {
               confirming(false);
               set({
@@ -396,7 +402,8 @@ export function Sidebar({
             <ListChecks size={16} /> {batch.length}
           </button>
           <button
-            title={tr("置顶")}
+            aria-label={tr("置顶")}
+            data-tip={tr("置顶")}
             disabled={!batch.length}
             onClick={() => {
               chats
@@ -410,7 +417,8 @@ export function Sidebar({
           <button
             className="danger"
             disabled={!batch.length}
-            title={tr("移入回收站")}
+            aria-label={tr("移入回收站")}
+            data-tip={tr("移入回收站")}
             onClick={() => {
               if (confirm) {
                 confirming(false);
@@ -421,7 +429,8 @@ export function Sidebar({
             {confirm ? tr("确认删除") : <Trash2 size={15} />}
           </button>
           <button
-            title={tr("取消")}
+            aria-label={tr("取消")}
+            data-tip={tr("取消")}
             onClick={() => {
               set({ batch: null });
               confirming(false);
@@ -534,7 +543,8 @@ export function Sidebar({
                       </button>
                       <button
                         className="ib"
-                        title={tr("对话选项")}
+                        aria-label={tr("对话选项")}
+                        data-tip={tr("对话选项")}
                         data-popup
                         onClick={(e) => pop("options", e.currentTarget, c)}
                       >
@@ -549,14 +559,15 @@ export function Sidebar({
       </section>
       <div id="bottom">
         <button
-          title={tr("设置 · ") + keys.settings}
+          data-tip={tr("设置 · ") + keys.settings}
           onClick={() => modal("general")}
         >
           <Cog size={19} />
           {tr("设置")}
         </button>
         <button
-          title={tr("快速提问 · ") + keys.quick}
+          aria-label={tr("快速提问 · ") + keys.quick}
+          data-tip={tr("快速提问 · ") + keys.quick}
           className="ib quickBtn"
           onClick={() => void invoke("quick")}
         >
@@ -565,7 +576,8 @@ export function Sidebar({
         <button
           id="theme"
           className="ib"
-          title={dark ? tr("切换至浅色模式") : tr("切换至深色模式")}
+          aria-label={dark ? tr("切换至浅色模式") : tr("切换至深色模式")}
+          data-tip={dark ? tr("切换至浅色模式") : tr("切换至深色模式")}
           onClick={() => {
             localStorage.theme = dark ? "light" : "dark";
             set({ theme: localStorage.theme });

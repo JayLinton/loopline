@@ -5,7 +5,7 @@
 <h1 align="center">Loopline</h1>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-<p align="center"><strong>Bring your own API keys. Chat with multiple models on Windows and Android.</strong></p>
+<p align="center"><strong>A lightweight AI client for Windows and Android. Bring your keys and switch models in one conversation.</strong></p>
 
 <p align="center">
   <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.1"><img alt="Windows 0.5.3" src="https://img.shields.io/badge/Windows-0.5.3-365c92?style=flat-square"></a>
@@ -22,6 +22,12 @@
 
 ## Why Loopline?
 
+**Ask a question without leaving your document.** Enable the global shortcut on Windows and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> to open Quick question over your work. Get a quick edit, then return to writing or open the conversation in the main window. [Try the interactive demo](https://loopline.thelinai.com/#ask-heading).
+
+**Small downloads, built-in system features.** The Windows installer is **6.4 MiB** and the Android APK is **649 KiB**. Loopline uses WebView2 and Android System WebView instead of bundling a browser engine. Windows has native app windows and tray controls. On Android, pick photos from your gallery and keep a reply running in the background.
+
+**A layout that fits the screen.** Set your reading width on desktop. On mobile, translucent menus keep the conversation in view. Light and dark themes carry through from message text to code blocks and formulas.
+
 **Try a different model without losing an answer.** Branch from a message and continue with another model. Compare regenerated answers and bookmark a specific version. The picker groups models by provider so you can tell identical names apart.
 
 **Find your place in a long chat.** Jump to a question from the outline or search for a phrase. Scroll up while a reply streams and keep your place. Read highlighted code with line wrapping, render equations locally and export tables to CSV.
@@ -32,10 +38,10 @@
 
 | Platform | Downloads | Requirements |
 | --- | --- | --- |
-| [Windows 0.5.3](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [Installer](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe) · [Standalone ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip) · [Single EXE](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64.exe) | x64 with WebView2 |
+| [Windows 0.5.3](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [Installer](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe) · [Standalone ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip) | x64 with WebView2 |
 | [Android 0.23.1](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [Download APK](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.23.1.apk) | Android 9 or later |
 
-Windows builds are unsigned. Extract the ZIP and launch `Loopline.exe`. All three builds share the same local profile for your Windows account. Quit the previous version from the tray before upgrading.
+Windows builds are unsigned. Extract the ZIP and launch `Loopline.exe`. Both builds share the same local profile for your Windows account. Quit the previous version from the tray before upgrading.
 
 1. Open **Settings → Model providers** and choose one of 18 presets or specify a custom endpoint.
 2. Enter your API key, fetch the model list, select the models you use and save. You can also enter a model ID manually.
@@ -44,7 +50,7 @@ Windows builds are unsigned. Extract the ZIP and launch `Loopline.exe`. All thre
 ## On Windows
 
 - **Run several chats at once.** The sidebar marks ongoing and unread replies. Right-click for actions, Ctrl-click to select multiple chats and drag to reorder within a group.
-- **Ask a quick question.** Click the lightning bolt in the sidebar to open a separate window. Enable the global shortcut in window settings to bring it up with `Ctrl + Alt + Space`. Shortcuts are customizable.
+- **Customize shortcuts.** Rebind Quick question and other actions in Settings. Loopline flags conflicts and can restore the defaults.
 - **Work with screenshots and files.** Drop in a file, paste and annotate a screenshot, or expand the editor for long prompts. Choose from three reading widths.
 
 [Windows guide, shortcuts and build instructions in Chinese](desktop/README.md)

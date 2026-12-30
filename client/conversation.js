@@ -174,20 +174,27 @@ function highlightText(s,q){
  }
  return out+safe(s.slice(start))
 }
-function searchResults(list,q){
+function searchResults(list,q,history=false){
  if(!q)return ''
  const rows=[]
  for(const c of list){
   const title=highlightText(c.title,q)
   let matched=false
+  const when=c.updated||Date.now(),group=dayGroup(when)
+  const date=group===tr('今天')||group===tr('昨天')?group:new Date(when).toLocaleDateString(language,{month:'short',day:'numeric'})
+  function row(action,description){
+   const heading='<strong>'+title+'</strong>'
+   if(!history)return '<button class="hit" data-do="'+action+'">'+heading+description+'</button>'
+   return '<button class="hit historyHit" data-do="'+action+'"><i>'+svg('message-square',17)+'</i><div>'+heading+description+'</div><time>'+safe(date)+'</time></button>'
+  }
   c.messages.forEach((m,i)=>{
    const at=m.text.toLowerCase().indexOf(q)
    if(at<0)return
    matched=true
    const excerpt=(at>20?'…':'')+m.text.slice(Math.max(0,at-20),at+q.length+45)
-   rows.push('<button class="hit" data-do="hit:'+c.id+':'+i+'"><strong>'+title+'</strong><span>'+highlightText(excerpt,q)+'</span></button>')
+   rows.push(row('hit:'+c.id+':'+i,'<span>'+highlightText(excerpt,q)+'</span>'))
   })
-  if(!matched&&c.title.toLowerCase().includes(q))rows.push('<button class="hit" data-do="chat:'+c.id+'"><strong>'+title+'</strong></button>')
+  if(!matched&&c.title.toLowerCase().includes(q))rows.push(row('chat:'+c.id,''))
  }
  return rows.join('')||'<p class="hint">'+tr('没有匹配的对话')+'</p>'
 }

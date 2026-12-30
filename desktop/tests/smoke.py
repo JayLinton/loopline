@@ -149,6 +149,8 @@ def about_check():
  p.keyboard.press('Escape');finished()
  click('开源许可');child('开源许可');css('.aboutBody details summary')
  assert 'MIT' in p.locator('.aboutBody details').first.inner_text()
+ p.locator('.aboutBody summary').nth(1).click()
+ assert p.locator('.aboutBody details[open]').count()==1 and p.locator('.aboutBody details').nth(1).get_attribute('open') is not None
  snap('licenses');css('.panelClose');finished()
  assert '数据与隐私' not in p.locator('.about').inner_text()
  p.evaluate("""() => {
@@ -199,7 +201,12 @@ def test():
  p.keyboard.press('Escape');css('.guard button')
  assert p.get_by_placeholder('服务商名称').input_value()=='Loopline 测试'
  click('测试连接');p.get_by_text('模型列表接口可用',exact=False).wait_for()
- click('获取模型');click('gpt-5.2');click('deepseek-chat');click('text-only');snap('pick');click('保存');finished()
+ click('获取模型');click('全选')
+ assert p.locator('.modelLine [aria-checked="true"]').count()==3
+ p.locator('.catalogSearch input').fill('text-only');click('取消全选')
+ p.locator('.catalogSearch input').fill('')
+ assert p.locator('.modelLine [aria-checked="true"]').count()==2
+ click('全选');snap('pick');click('保存');finished()
  p.locator('.service').wait_for();snap('services-added')
  assert p.locator('.presetGrid .preset').count()==18
  assert p.locator('.preset img').evaluate_all('els=>els.every(el=>el.naturalWidth>0)')
@@ -214,10 +221,15 @@ def test():
  p.locator('.presetGrid').get_by_text('火山方舟',exact=True).click();child('添加服务商')
  assert p.get_by_placeholder('服务商名称').input_value()=='火山方舟'
  css('.panelClose');finished();css('.close')
- css('#model');snap('models');css('#modelList .provider');assert not p.locator('#modelList .item').count()
- css('#modelList .provider');css('#modelList [title="text-only"]')
+ css('#model');snap('models')
+ assert p.locator('#pop .query').bounding_box()['height']==34
+ p.locator('#modelList .item').first.hover()
+ p.locator('#controlHint').wait_for()
+ assert not p.locator('#modelList .item[title]').count()
+ snap('model-glass');css('#modelList .provider');assert not p.locator('#modelList .item').count()
+ css('#modelList .provider');css('#modelList [data-tip="text-only"]')
  assert not p.locator('#effort').count()
- css('#model');css('#modelList [title="gpt-5.2"]')
+ css('#model');css('#modelList [data-tip="gpt-5.2"]')
  assert p.locator('#effort').inner_text()=='Medium'
  css('#effort');p.wait_for_timeout(300)
  assert p.locator('.effortPanel').evaluate('el=>el.getBoundingClientRect().top>document.querySelector("#composer").getBoundingClientRect().bottom && el.getBoundingClientRect().bottom<=innerHeight')
@@ -243,16 +255,16 @@ def test():
  assert p.locator('#effort').inner_text()=='High'
  p.keyboard.press('Escape')
  css('#theme');css('#effort');snap('effort-dark');p.keyboard.press('Escape');css('#theme')
- css('#model');css('#modelList [title="deepseek-chat"]')
+ css('#model');css('#modelList [data-tip="deepseek-chat"]')
  assert p.locator('#effort').inner_text()=='High'
  css('#effort');p.wait_for_timeout(300)
  assert rail.locator('i').count()==2
  p.mouse.click(box['x'],y)
  assert p.locator('#effort').inner_text()=='Low'
  p.keyboard.press('Escape')
- css('#model');css('#modelList [title="gpt-5.2"]')
+ css('#model');css('#modelList [data-tip="gpt-5.2"]')
  assert p.locator('#effort').inner_text()=='High'
- css('#model');css('#modelList [title="deepseek-chat"]')
+ css('#model');css('#modelList [data-tip="deepseek-chat"]')
  assert p.locator('#effort').inner_text()=='Low'
  print("PASS effort controls")
  css('#plus');snap('tools');assert '模型服务商' not in p.locator('#pop').inner_text();p.keyboard.press('Escape')
@@ -284,7 +296,7 @@ def test():
  p.keyboard.press('Control+,');p.locator('.settingSearch').wait_for();snap('general');click('外观');p.locator('.themes').wait_for();snap('appearance');click('紧凑')
  assert p.locator('#layout').get_attribute('data-width')=='compact'
  click('标准');click('通用');click('English');p.get_by_text('Appearance',exact=True).wait_for();snap('english')
- click('简体中文');p.locator('.settingSearch input').fill('托盘');click('窗口行为');snap('window-settings')
+ click('简体中文');p.locator('.settingSearch input').fill('托盘');p.locator('nav').get_by_text('通用',exact=True).click();assert p.locator('.windowGroup').inner_text()=='窗口行为';snap('window-settings')
  click('键盘快捷键');css('.keyBind');p.keyboard.press('Control+k')
  assert p.locator('.error').last.inner_text().startswith('快捷键冲突')
  p.keyboard.press('Control+Shift+n');p.wait_for_function('()=>document.querySelector(".keyBind").innerText.includes("N")')
@@ -315,10 +327,10 @@ def test():
  assert p.locator('.variants').count() and p.locator('.saved').count()
  click('设置');click('用量统计');assert p.locator('.statCards strong').first.inner_text()=='2';css('.close')
  css('#theme');snap('dark')
- css('#model');css('#modelList [title="gpt-5.2"]');css('#effort');snap('effort-chat')
+ css('#model');css('#modelList [data-tip="gpt-5.2"]');css('#effort');snap('effort-chat')
  assert p.locator('.effortHeader output').inner_text()=='High'
  p.mouse.click(120,400);p.locator('.effortPanel').wait_for(state='hidden')
- css('#model');css('#modelList [title="deepseek-chat"]')
+ css('#model');css('#modelList [data-tip="deepseek-chat"]')
  p.set_viewport_size({'width':860,'height':580});snap('narrow')
  assert p.evaluate('()=>document.documentElement.scrollWidth<=innerWidth')
  css('#effort');snap('effort-narrow')
@@ -434,7 +446,7 @@ def test():
  p.keyboard.press('Escape')
  print('PASS drag sorting and multi-selection')
  click('设置');click('对话偏好');click('始终携带')
- click('窗口行为')
+ p.locator('nav').get_by_text('通用',exact=True).click()
  tray=p.locator('[role=switch]').first
  assert tray.get_attribute('aria-checked')=='false'
  tray.click()
@@ -443,7 +455,7 @@ def test():
  assert proc.poll() is None
  other=subprocess.Popen([str(root/'smoke.exe')])
  other.wait(timeout=6);p.wait_for_timeout(400)
- click('设置');click('窗口行为');tray.click()
+ click('设置');p.locator('nav').get_by_text('通用',exact=True).click();tray.click()
  p.wait_for_function("()=>localStorage.tray==='false'")
  css('.close')
  print('PASS tray hide, single-instance restore, and disable')

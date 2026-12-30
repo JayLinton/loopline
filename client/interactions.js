@@ -76,21 +76,30 @@ function bindGallery(start){
  load();paint()
 }
 let railItems=[],railFrame=0,railTimeout
+// Compress long threads visually while keeping every question selectable.
+function railPosition(index){
+ const last=railItems.length-1,steps=Math.min(23,last)
+ return Math.round(index*steps/last)*100/steps+'%'
+}
 function buildRail(){
  const rail=$('rail')
  railItems=Array.from($('thread').querySelectorAll('article.me'))
+ rail.classList.remove('hold','moving')
  rail.hidden=railItems.length<3
+ $('thread').classList.toggle('hasRail',!rail.hidden)
  if(rail.hidden)return
  rail.innerHTML='<div class="marks"></div><output hidden></output>'
  const ticks=rail.querySelector('.marks'),preview=rail.querySelector('output')
  const n=Math.min(24,railItems.length)
- ticks.innerHTML='<i></i>'.repeat(n)
+ rail.style.setProperty('--length',Math.min(184,Math.max(48,(n-1)*13))+'px')
+ ticks.innerHTML=Array.from({length:n},(_,i)=>'<i style="top:'+i*100/(n-1)+'%"></i>').join('')
  rail.setAttribute('role','slider');rail.setAttribute('aria-label',tr('对话导航'));rail.tabIndex=0
  rail.setAttribute('aria-valuemin','1');rail.setAttribute('aria-valuemax',railItems.length)
  let chosen=0
  function jumpTo(k){
   railItems[k]?.scrollIntoView({block:'start',behavior:'instant'})
   followingLatest=bottomGap()<4
+  refreshRail()
  }
  function locate(e){
   const r=ticks.getBoundingClientRect()
@@ -98,8 +107,10 @@ function buildRail(){
   chosen=Math.round(t*(railItems.length-1))
   const m=active.messages[+railItems[chosen].dataset.msg]
   preview.textContent=(chosen+1)+'  '+(m.text||m.file?.name||tr('图片')).slice(0,80)
-  preview.style.top=(t*100)+'%';preview.hidden=false
-  ticks.style.setProperty('--pos',t*100+'%')
+  const pos=railPosition(chosen)
+  preview.style.top=pos;preview.hidden=false
+  ticks.style.setProperty('--pos',pos)
+  rail.setAttribute('aria-valuenow',chosen+1)
  }
  rail.onpointerdown=e=>{e.stopPropagation();rail.setPointerCapture(e.pointerId);rail.classList.add('hold');locate(e)}
  rail.onpointermove=e=>{if(rail.hasPointerCapture(e.pointerId))locate(e)}
@@ -118,9 +129,10 @@ function refreshRail(){
   railFrame=0
   if(rail.hidden||rail.classList.contains('hold'))return
   let l=0,r=railItems.length
-  while(l<r){const k=(l+r)>>1;if(railItems[k].getBoundingClientRect().top<innerHeight*.34)l=k+1;else r=k}
+  const line=safeTop+65+Math.max(0,visibleHeight()-safeTop-65-document.querySelector('footer').offsetHeight)*.24
+  while(l<r){const k=(l+r)>>1;if(railItems[k].getBoundingClientRect().top<line)l=k+1;else r=k}
   const at=bottomGap()<4?railItems.length-1:Math.max(0,l-1)
-  rail.firstChild.style.setProperty('--pos',at*100/(railItems.length-1)+'%')
+  rail.firstChild.style.setProperty('--pos',railPosition(at))
   rail.setAttribute('aria-valuenow',at+1);rail.classList.add('moving')
   clearTimeout(railTimeout);railTimeout=setTimeout(()=>rail.classList.remove('moving'),1050)
  })

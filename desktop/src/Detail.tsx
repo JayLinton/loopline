@@ -49,7 +49,7 @@ export function Detail({
   return (
     <div className="details">
       <h2>
-        <button className="ib" title={tr("返回服务商")} onClick={back}>
+        <button className="ib" aria-label={tr("返回服务商")} data-tip={tr("返回服务商")} onClick={back}>
           <ChevronLeft size={19} />
         </button>
         {tr("模型详情")}

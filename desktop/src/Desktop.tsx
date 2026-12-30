@@ -226,7 +226,7 @@ export function WindowsSettings() {
   }
   return (
     <>
-      <h2>{tr("窗口行为")}</h2>
+      <h3 className="windowGroup">{tr("窗口行为")}</h3>
       {[
         ["tray", tr("关闭到托盘，保持后台运行")],
         ["startup", tr("开机自动启动")],
@@ -329,7 +329,8 @@ export function Quick() {
           </button>
           <button
             className="ib"
-            title={tr("在主窗口打开")}
+            aria-label={tr("在主窗口打开")}
+            data-tip={tr("在主窗口打开")}
             onClick={async () => {
               await invoke("show_main", {
                 chat: live ? null : app.active || null,

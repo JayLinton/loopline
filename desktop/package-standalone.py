@@ -7,8 +7,10 @@ root = Path(__file__).resolve().parent
 manifest = json.loads((root / "package.json").read_text(encoding="utf-8"))
 version = manifest["version"]
 stem = f"Loopline-{version}-x64"
-exe = root / "releases" / (stem + ".exe")
-archive = exe.with_name(stem + "-standalone.zip")
+exe = root / "src-tauri/target/release/loopline.exe"
+output_dir = root / "releases"
+output_dir.mkdir(exist_ok=True)
+archive = output_dir / (stem + "-standalone.zip")
 files = {"Loopline.exe": exe, "licenses/Geist.txt": root / "public/assets/geist-LICENSE",
          "licenses/Lobe-Icons.txt": root / "public/assets/lobe-LICENSE"}
 for library in manifest["dependencies"]:

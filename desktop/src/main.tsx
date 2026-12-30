@@ -1,4 +1,5 @@
 import { tr } from "./i18n";
+import "./hints";
 import { Quick, keys, shortcut, startDesktop } from "./Desktop";
 import { MessageMenu, Expanded, ImageEditor } from "./Editors";
 
@@ -92,7 +93,7 @@ function Caption() {
         <button
           key={s}
           id={["winMin", "winMax", "winClose"][i]}
-          title={s}
+          data-tip={s}
           aria-label={s}
           onClick={() =>
             [
@@ -112,7 +113,7 @@ function icon(label: string, child: ReactNode, action: () => void, extra = "") {
   return (
     <button
       className={"ib " + extra}
-      title={label}
+      data-tip={label}
       aria-label={label}
       onClick={action}
     >
@@ -289,7 +290,7 @@ const Message = memo(function Message({
             <span className="grow" />
             {tokens && !!a.text && (
               <small
-                title={
+                data-tip={
                   a.tokens == null
                     ? tr("按文本估算")
                     : tr("服务商返回的输出 Token")
@@ -816,7 +817,7 @@ function App() {
               id="model"
               aria-expanded={menu?.kind === "model"}
               data-popup
-              title={model || tr("添加服务商")}
+              data-tip={model || tr("添加服务商")}
               onClick={(e) =>
                 p ? pop("model", e.currentTarget) : modal("services")
               }
@@ -844,7 +845,8 @@ function App() {
                 <button
                   className="ib"
                   data-popup
-                  title={tr("更多操作")}
+                  aria-label={tr("更多操作")}
+                  data-tip={tr("更多操作")}
                   onClick={(e) => pop("options", e.currentTarget, c)}
                 >
                   <Ellipsis size={19} />
@@ -913,7 +915,11 @@ function App() {
           <footer>
             <div className="measure">
               {c && !bottom && (
-                <button id="latest" title={tr("回到最新消息")} onClick={latest}>
+                <button
+                  id="latest"
+                  data-tip={tr("回到最新消息")}
+                  onClick={latest}
+                >
                   <ArrowDown size={19} />
                 </button>
               )}
@@ -954,7 +960,8 @@ function App() {
                 {(draft.length > 100 || draft.includes("\n")) && (
                   <button
                     className="ib expandDraft"
-                    title={tr("展开编辑")}
+                    aria-label={tr("展开编辑")}
+                    data-tip={tr("展开编辑")}
                     onClick={() => expand(true)}
                   >
                     <Maximize2 size={16} />
@@ -996,7 +1003,7 @@ function App() {
                   <button
                     id="plus"
                     data-popup
-                    title={tr("附件与工具 · ") + keys.attach}
+                    data-tip={tr("附件与工具 · ") + keys.attach}
                     aria-label={tr("附件与工具")}
                     aria-expanded={menu?.kind === "tools"}
                     onClick={(e) => pop("tools", e.currentTarget)}

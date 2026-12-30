@@ -1,10 +1,10 @@
-# Loopline Desktop · 0.5.3
+# Loopline Desktop · 0.5.4
 
 适用于 Windows x64 的本地 BYOK 桌面客户端。使用 Tauri 2、React 19、TypeScript 和 Rust，界面运行在系统 WebView2 中。
 
 ## 开始使用
 
-在 `releases` 中运行 `Loopline-0.5.3-x64.exe`，或用 `Loopline-0.5.3-x64-setup.exe` 安装。也可解压 `Loopline-0.5.3-x64-standalone.zip` 后运行其中的 `Loopline.exe`。ZIP 附带使用说明和主要开源许可，程序与单文件版相同。请先退出已运行的旧版，避免单实例机制将旧窗口调回前台。
+使用 `Loopline-0.5.4-x64-setup.exe` 安装，或完整解压 `Loopline-0.5.4-x64-standalone.zip` 后运行其中的 `Loopline.exe`。ZIP 附带使用说明和主要开源许可。请先从托盘完全退出旧版。
 
 1. 点击「连接模型」或「设置 → 模型服务商」，选择官方模板或自定义服务商，在独立窗口中添加。编辑已有服务商同样打开独立窗口，关闭前会提示是否放弃未保存的修改。填写包含版本路径的基础地址和 API Key。仅本机回环地址可用 HTTP。
 2. 用「测试连接」验证模型列表接口和响应时间。此操作不生成回答，部分兼容网关仅支持手动填写模型 ID。

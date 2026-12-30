@@ -29,7 +29,7 @@ function Reader({ title, children }: { title: string; children: ReactNode }) {
     <Dialog.Root>
       <Dialog.Trigger
         className="ib"
-        title={tr("放大") + title}
+        data-tip={tr("放大") + title}
         aria-label={tr("放大") + title}
       >
         <Expand size={15} />
@@ -69,7 +69,7 @@ function Snippet({
         >
           <button
             className="ib"
-            title={tr("自动换行")}
+            data-tip={tr("自动换行")}
             aria-label={tr("自动换行")}
             aria-pressed={wrap}
             onClick={() => setWrap(!wrap)}
@@ -78,7 +78,7 @@ function Snippet({
           </button>
           <button
             className="ib"
-            title={tr("复制代码")}
+            data-tip={tr("复制代码")}
             aria-label={tr("复制代码")}
             onClick={() => copy(content)}
           >
@@ -117,7 +117,7 @@ function DataGrid({
         <span className="grow" />
         <button
           className="ib"
-          title={tr("导出 CSV")}
+          data-tip={tr("导出 CSV")}
           aria-label={tr("导出 CSV")}
           onClick={download}
         >
@@ -125,7 +125,7 @@ function DataGrid({
         </button>
         <button
           className="ib"
-          title={tr("复制表格")}
+          data-tip={tr("复制表格")}
           aria-label={tr("复制表格")}
           onClick={() =>
             ref.current &&
@@ -162,7 +162,7 @@ function WebLink({ href, children }: { href: string; children: ReactNode }) {
     return <span>{children}</span>;
   return (
     <Dialog.Root open={open} onOpenChange={show}>
-      <Dialog.Trigger className="link" title={url.href}>
+      <Dialog.Trigger className="link" data-tip={url.href}>
         {children}
       </Dialog.Trigger>
       <Dialog.Portal>

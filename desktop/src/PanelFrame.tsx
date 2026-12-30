@@ -89,7 +89,7 @@ export function PanelFrame({
             className="ib panelClose"
             onClick={() => close(false)}
             aria-label={tr("关闭窗口")}
-            title={tr("关闭窗口")}
+            data-tip={tr("关闭窗口")}
           >
             <X size={18} />
           </button>

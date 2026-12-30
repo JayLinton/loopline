@@ -45,7 +45,7 @@ function Thumbnail({
     }
   }
   return (
-    <div className="file" title={file.name}>
+    <div className="file" data-tip={file.name}>
       <button className="attachment" onClick={preview} disabled={!isImage}>
         {src ? (
           <img src={src} alt="" />

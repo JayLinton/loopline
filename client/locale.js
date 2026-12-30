@@ -291,6 +291,7 @@ const english={"对话导航": "Conversation timeline", "读取对话失败": "C
  "退出预览": "Close preview",
  "照片预览": "Photo preview",
  "返回": "Back",
+ "清除搜索": "Clear search",
  "保存": "Save",
  "确认选择": "Confirm",
  "未选择": "None",

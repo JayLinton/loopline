@@ -101,6 +101,8 @@ function handle(action){
   scheduleSave()
   break
  }
+ case 'exitFind':setChatSearch(false);break
+ case 'clearFind':$('find').value='';$('find').oninput();$('find').focus();break
  case 'sidebar':sidebar(!isSideOpen());break
  case 'back':back();break
  case 'dismiss':dismissSheet();break
@@ -540,7 +542,7 @@ app.addEventListener('pointerdown',e=>{
  const isHandle=e.target.closest('.grab,.nav,.notesHandle')&&!e.target.closest('button,.page')
  const horizontal=e.target.closest('pre,.table-scroll')
  const open=isSideOpen()
- const side=overlay.hidden&&mobile.matches&&(open
+ const side=overlay.hidden&&!app.classList.contains('searching')&&mobile.matches&&(open
   ?!(e.target===document.activeElement&&e.target.matches('input')&&e.target.value)
   :!e.target.closest('textarea,input')&&(!horizontal||horizontal.scrollWidth<=horizontal.clientWidth))
  gesture={pointer:e.pointerId,started:e.timeStamp,
@@ -614,6 +616,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
   if(selectionRoot)return clearSelection()
   if(!overlay.hidden)back()
+  else if(app.classList.contains('searching')){e.preventDefault();setChatSearch(false)}
   else if(mobile.matches&&isSideOpen())sidebar(false)
   else if(editing)cancelEdit()
   else if(job)stop()
@@ -649,6 +652,7 @@ window.moriSystemChanged=()=>{
  }
 }
 mobile.addEventListener('change',()=>{
+ setChatSearch(false)
  app.classList.remove('collapsed','drawer')
  renderSide();sidebar(!mobile.matches)
  if(!overlay.hidden){$('main').inert=true;$('side').inert=true}

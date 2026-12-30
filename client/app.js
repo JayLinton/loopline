@@ -231,7 +231,7 @@ function renderBar(){
 }
 function renderList(){
  const q=$('find').value.trim().toLowerCase()
- if(q){$('chats').innerHTML=searchResults(chats,q);return}
+ if(q){$('chats').innerHTML=searchResults(chats,q,true);return}
  let list=''
  for(const [key,label] of Object.entries({pinned:'置顶',today:'今天',yesterday:'昨天',week:'过去 7 天',older:'更早'})){
   const group=tr(label)
@@ -242,11 +242,33 @@ function renderList(){
  }
  $('chats').innerHTML=list||'<p class="hint">'+(q?tr('没有匹配的对话'):tr('还没有对话'))+'</p>'
 }
+function setChatSearch(on,refresh=true){
+ if(app.classList.contains('searching')===on)return
+ app.classList.toggle('searching',on)
+ if(!on){
+  $('find').blur()
+  $('find').value=''
+  $('clearFind').hidden=true
+  if(refresh)renderList()
+ }
+ $('chats').scrollTop=0
+}
 function renderSide(withList=true){
+ const query=$('find')?.value||''
  $('brand').innerHTML=monogram
  $('fold').innerHTML=button('sidebar','panel-left',tr('收起侧栏'),20)
- $('sideTools').innerHTML=`<label class="search">${svg('search',17)}<input type="search" id="find" placeholder="${tr('搜索对话')}" aria-label="${tr('搜索对话')}"></label><button class="sideaction" data-do="new">${svg('square-pen',19)}${tr('新建对话')}</button><button class="sideaction" data-do="saved">${svg('bookmark',19)}${tr('收藏')}</button>`
- $('find').oninput=renderList
+ $('sideTools').innerHTML=`<div class="searchLine">${button('exitFind','chevron-left',tr('返回'),21,'exitFind')}<div class="search">${svg('search',17)}<input type="search" id="find" enterkeyhint="search" placeholder="${tr('搜索对话')}" aria-label="${tr('搜索对话')}">${button('clearFind','x',tr('清除搜索'),13,'clearFind','id="clearFind" hidden')}</div></div><button class="sideaction" data-do="new">${svg('square-pen',19)}${tr('新建对话')}</button><button class="sideaction" data-do="saved">${svg('bookmark',19)}${tr('收藏')}</button>`
+ const find=$('find')
+ find.value=query
+ $('clearFind').hidden=!query
+ find.onfocus=()=>setChatSearch(true)
+ find.oninput=()=>{
+  $('clearFind').hidden=!find.value
+  $('chats').scrollTop=0
+  renderList()
+ }
+ find.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)find.blur()}
+ $('sideTools').querySelector('.search').onclick=e=>{if(!e.target.closest('button'))find.focus()}
  if(withList)renderList()
  sideFooter()
 }
@@ -278,6 +300,7 @@ function applyLook(){
  sideFooter()
 }
 function sidebar(on){
+ if(!on)setChatSearch(false)
  if(on&&!$('chats').hasChildNodes())renderList()
  if(mobile.matches)document.activeElement?.blur()
  drawerMotion.reset(on)
@@ -289,6 +312,7 @@ function choose(c,initial=false){
  if(c.toJSON){try{void c.messages}catch{return}}
  editing=null
  active=c
+ setChatSearch(false,false)
  if(mobile.matches)sidebar(false)
  if(!overlay.hidden)closeAll()
  $('find').value=''

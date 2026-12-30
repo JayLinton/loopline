@@ -87,6 +87,20 @@ export function Changes() {
         <strong>Loopline {version}</strong>
         <span>{tr("构建于 2026 年 12 月 30 日")}</span>
       </div>
+      <h4>{tr("新增")}</h4>
+      <p>{tr("获取模型后支持全选，也可只选择搜索结果。")}</p>
+      <h4>{tr("优化")}</h4>
+      <p>
+        {tr(
+          "窗口行为并入通用设置。调整侧栏字重、菜单、悬停提示和回复间距，开源许可改为单项展开。",
+        )}
+      </p>
+      <h4>{tr("移除")}</h4>
+      <p>{tr("移除单文件下载，保留安装版和免安装 ZIP。")}</p>
+      <div className="releaseHeading">
+        <strong>Loopline 0.5.3</strong>
+        <span>{tr("构建于 2026 年 12 月 30 日")}</span>
+      </div>
       <h4>{tr("修复")}</h4>
       <p>{tr("快速提问窗口的圆角和阴影与其他窗口保持一致。")}</p>
       <h4>{tr("移除")}</h4>
@@ -186,7 +200,7 @@ export function About() {
       <div className="aboutBrand">
         <img width="76" height="76" alt="" src="/assets/loopline.svg" />
         <strong>Loopline</strong>
-        <button title={tr("复制版本号")} onClick={() => copy(version)}>
+        <button data-tip={tr("复制版本号")} onClick={() => copy(version)}>
           Windows x64 · {version}
         </button>
       </div>

@@ -53,7 +53,7 @@ export function EffortControl({ model, steps }: Props) {
         id="effort"
         ref={trigger}
         data-level={current}
-        title={title}
+        data-tip={title}
         aria-label={title}
       >
         {effortNames[current]}

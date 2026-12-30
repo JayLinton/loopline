@@ -23,7 +23,7 @@ const notices = [
 ];
 export default function Licenses() {
   return notices.map(([name, license, body]) => (
-    <details key={name}>
+    <details name="licenses" key={name}>
       <summary>
         {name}
         <span>{license}</span>
