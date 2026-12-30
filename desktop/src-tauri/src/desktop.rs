@@ -89,21 +89,23 @@ pub async fn quick(app: AppHandle) -> Res<()> {
         let _ = w.emit("ask-focus", ());
         return Ok(());
     }
+    let extra = crate::panels::FRAME_EXTRA;
     let mut builder =
         WebviewWindowBuilder::new(&app, "quick", WebviewUrl::App("index.html".into()))
             .title("Loopline · Quick")
             .decorations(false)
-            .inner_size(636., 365.)
-            .min_inner_size(425., 225.)
+            .transparent(true)
+            .visible(false)
+            .inner_size(636. + extra, 365. + extra)
+            .min_inner_size(425. + extra, 225. + extra)
             .always_on_top(true)
             .center()
-            .shadow(true)
+            .shadow(false)
             .disable_drag_drop_handler();
     if let Some(args) = app.config().app.windows[0].additional_browser_args.as_ref() {
         builder = builder.additional_browser_args(args);
     }
-    let w = builder.build().map_err(|e| e.to_string())?;
-    let _ = w.set_focus();
+    builder.build().map_err(|e| e.to_string())?;
     Ok(())
 }
 #[tauri::command]

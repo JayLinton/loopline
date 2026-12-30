@@ -2,7 +2,7 @@ import { tr, syncLanguage } from "./i18n";
 import { Shortcuts, WindowsSettings } from "./Desktop";
 import { Palette, AppWindow } from "lucide-react";
 import { Usage, Storage, Trash, type Gate } from "./Management";
-import { About, type AboutPage } from "./About";
+import { About } from "./About";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PanelFrame } from "./PanelFrame";
 import { Detail } from "./Detail";
@@ -848,7 +848,7 @@ function Settings({
     windows:
       "快速提问 全局快捷键 关闭到托盘 开机启动 开机自动启动 主窗口置顶 后台运行 tray launch startup quick global top background",
     shortcuts: "快捷键 冲突 快速提问 hotkey",
-    about: "更新 日志 开源许可 隐私 GitHub updates licenses",
+    about: "更新 日志 开源许可 官网 官方网站 GitHub updates licenses website",
     usage: "热力图 token tokens",
     trash: "删除 保留 retention",
     storage: "缓存 占用 cache",
@@ -859,7 +859,6 @@ function Settings({
       .toLowerCase()
       .includes(filter.trim().toLowerCase()),
   );
-  const [aboutPage, setAboutPage] = useState<AboutPage | null>(null);
   const { providers, modal: page, jobs } = useApp();
   const directory = useDirectory();
   const [updating, sync] = useState(false);
@@ -911,11 +910,7 @@ function Settings({
       opening.current = false;
     }
   }
-  closer.current = (escape) => {
-    if (escape && page === "about" && aboutPage) {
-      setAboutPage(null);
-      return;
-    }
+  closer.current = () => {
     if (gate) ask(null);
     else modal(null);
   };
@@ -945,7 +940,6 @@ function Settings({
             className={"item " + (page === id ? "sel" : "")}
             key={id}
             onClick={() => {
-              setAboutPage(null);
               filterBy("");
               modal(id);
             }}
@@ -974,7 +968,7 @@ function Settings({
             <General page={page} />
           </>
         ) : page === "about" ? (
-          <About page={aboutPage} setPage={setAboutPage} />
+          <About />
         ) : page === "shortcuts" ? (
           <Shortcuts />
         ) : (

@@ -23,7 +23,7 @@ export function useMaximizedClass() {
 
 // The transparent gutter belongs to the window, so resizing should start
 // at the visible frame too, not just at the invisible native edge.
-function ResizeGutter() {
+export function ResizeGutter() {
   useMaximizedClass();
   const edges = [
     ["NorthWest", "nwse"],

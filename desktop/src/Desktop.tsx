@@ -1,3 +1,4 @@
+import { ResizeGutter, usePanelWindow } from "./PanelFrame";
 import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -249,6 +250,7 @@ export function WindowsSettings() {
   );
 }
 export function Quick() {
+  usePanelWindow();
   const app = useApp(),
     input = useRef<HTMLTextAreaElement>(null);
   const [draft, write] = useState(""),
@@ -270,12 +272,6 @@ export function Quick() {
     )
       set({ providers, selected: defaultChoice(providers) });
     else set({ providers });
-    document.documentElement.classList.toggle(
-      "dark",
-      localStorage.theme === "dark" ||
-        ((!localStorage.theme || localStorage.theme === "auto") &&
-          matchMedia("(prefers-color-scheme:dark)").matches),
-    );
     input.current?.focus();
   };
   useEffect(() => {
@@ -311,102 +307,107 @@ export function Quick() {
     await emitTo("main", "quick-saved", id);
   }
   return (
-    <div id="quick">
-      <header data-tauri-drag-region>
-        <img src="/assets/loopline.svg" width="26" />
-        <b>Loopline</b>
-        <span className="grow" data-tauri-drag-region />
-        <button
-          className="choice"
-          disabled={live}
-          onClick={() => expand(!list)}
-        >
-          {meta(
-            app.providers.find((p) => p.id === app.selected.provider),
-            app.selected.model,
-          ).name ||
-            nickname(app.selected.model) ||
-            tr("选择模型")}
-          <ChevronDown size={14} />
-        </button>
-        <button
-          className="ib"
-          title={tr("在主窗口打开")}
-          onClick={async () => {
-            await invoke("show_main", {
-              chat: live ? null : app.active || null,
-            });
-            close();
-          }}
-          disabled={live}
-        >
-          <ArrowUpRight size={18} />
-        </button>
-        <button className="ib" onClick={close}>
-          <X size={17} />
-        </button>
-      </header>
-      {list && (
-        <div className="quickList">
-          {app.providers.map((p) => (
-            <section key={p.id}>
-              <small>{p.name}</small>
-              {p.models.map((model) => (
-                <button
-                  key={model}
-                  className="item"
-                  onClick={() => {
-                    set({ selected: { provider: p.id, model } });
-                    expand(false);
-                  }}
-                >
-                  {meta(p, model).name || nickname(model)}
-                </button>
-              ))}
-            </section>
-          ))}
-        </div>
-      )}
-      <div className="quickBody">
-        {!app.providers.length ? (
-          tr("请先在主窗口添加服务商")
-        ) : chat ? (
-          <>
-            <small>{chat.title}</small>
-            <p>
-              {answer?.text || answer?.thought || (live ? tr("正在生成…") : "")}
-            </p>
-            <span className="error">{answer?.error}</span>
-          </>
-        ) : (
-          <b>{tr("快速提问")}</b>
+    <>
+      <ResizeGutter />
+      <div id="quick" className="panelWindow">
+        <header data-tauri-drag-region>
+          <img src="/assets/loopline.svg" width="26" />
+          <b>Loopline</b>
+          <span className="grow" data-tauri-drag-region />
+          <button
+            className="choice"
+            disabled={live}
+            onClick={() => expand(!list)}
+          >
+            {meta(
+              app.providers.find((p) => p.id === app.selected.provider),
+              app.selected.model,
+            ).name ||
+              nickname(app.selected.model) ||
+              tr("选择模型")}
+            <ChevronDown size={14} />
+          </button>
+          <button
+            className="ib"
+            title={tr("在主窗口打开")}
+            onClick={async () => {
+              await invoke("show_main", {
+                chat: live ? null : app.active || null,
+              });
+              close();
+            }}
+            disabled={live}
+          >
+            <ArrowUpRight size={18} />
+          </button>
+          <button className="ib" aria-label={tr("关闭窗口")} onClick={close}>
+            <X size={17} />
+          </button>
+        </header>
+        {list && (
+          <div className="quickList">
+            {app.providers.map((p) => (
+              <section key={p.id}>
+                <small>{p.name}</small>
+                {p.models.map((model) => (
+                  <button
+                    key={model}
+                    className="item"
+                    onClick={() => {
+                      set({ selected: { provider: p.id, model } });
+                      expand(false);
+                    }}
+                  >
+                    {meta(p, model).name || nickname(model)}
+                  </button>
+                ))}
+              </section>
+            ))}
+          </div>
         )}
+        <div className="quickBody">
+          {!app.providers.length ? (
+            tr("请先在主窗口添加服务商")
+          ) : chat ? (
+            <>
+              <small>{chat.title}</small>
+              <p>
+                {answer?.text ||
+                  answer?.thought ||
+                  (live ? tr("正在生成…") : "")}
+              </p>
+              <span className="error">{answer?.error}</span>
+            </>
+          ) : (
+            <b>{tr("快速提问")}</b>
+          )}
+        </div>
+        <div className="quickBar">
+          <textarea
+            ref={input}
+            placeholder={tr("每次提问开启独立对话")}
+            value={draft}
+            onChange={(e) => write(e.target.value)}
+            onKeyDown={(e) => {
+              if (shortcut(e.nativeEvent) === keys.newline) {
+                e.preventDefault();
+                document.execCommand("insertText", false, "\n");
+              } else if (shortcut(e.nativeEvent) === keys.send && !live) {
+                e.preventDefault();
+                void submit();
+              }
+            }}
+          />
+          <button
+            className="ib"
+            disabled={!live && (!app.selected.model || !draft.trim())}
+            onClick={submit}
+          >
+            {live ? <Square size={15} /> : <ArrowUp size={20} />}
+          </button>
+        </div>
+        {app.toast && <div id="toast">{app.toast}</div>}
       </div>
-      <div className="quickBar">
-        <textarea
-          ref={input}
-          placeholder={tr("每次提问开启独立对话")}
-          value={draft}
-          onChange={(e) => write(e.target.value)}
-          onKeyDown={(e) => {
-            if (shortcut(e.nativeEvent) === keys.newline) {
-              e.preventDefault();
-              document.execCommand("insertText", false, "\n");
-            } else if (shortcut(e.nativeEvent) === keys.send && !live) {
-              e.preventDefault();
-              void submit();
-            }
-          }}
-        />
-        <button
-          className="ib"
-          disabled={!live && (!app.selected.model || !draft.trim())}
-          onClick={submit}
-        >
-          {live ? <Square size={15} /> : <ArrowUp size={20} />}
-        </button>
-      </div>
-      {app.toast && <div id="toast">{app.toast}</div>}
-    </div>
+    </>
   );
 }

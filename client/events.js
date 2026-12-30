@@ -144,6 +144,7 @@ function handle(action){
  case 'changes':showNotes();break
  case 'hideNotes':hideNotes();break
  case 'allNotes':Mori.openRepository('changes');break
+ case 'website':Mori.link('https://loopline.thelinai.com',false);break
  case 'github':Mori.openRepository(a);break
  case 'openRelease':if(/^[vV]?\d+\.\d+\.\d+$/.test(latest?.tag))Mori.link('https://github.com/JayLinton/loopline/releases/tag/'+latest.tag,false);else Mori.openRepository('changes');break
  case 'clearCache':confirmCache();break

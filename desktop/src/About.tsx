@@ -1,5 +1,5 @@
 import { tr } from "./i18n";
-import { useState, useRef, useLayoutEffect } from "react";
+import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowUpRight,
@@ -7,9 +7,8 @@ import {
   CircleArrowUp,
   FileText,
   History,
-  KeyRound,
+  Globe,
   LoaderCircle,
-  ChevronLeft,
 } from "lucide-react";
 import { version } from "../package.json";
 import { copy, toast } from "./store";
@@ -89,6 +88,14 @@ export function Changes() {
         <span>{tr("构建于 2026 年 12 月 30 日")}</span>
       </div>
       <h4>{tr("修复")}</h4>
+      <p>{tr("快速提问窗口的圆角和阴影与其他窗口保持一致。")}</p>
+      <h4>{tr("移除")}</h4>
+      <p>{tr("移除关于页的「数据与隐私」入口。")}</p>
+      <div className="releaseHeading">
+        <strong>Loopline 0.5.2</strong>
+        <span>{tr("构建于 2026 年 12 月 30 日")}</span>
+      </div>
+      <h4>{tr("修复")}</h4>
       <p>
         {tr(
           "修复添加和编辑服务商窗口的直角边框，确认弹窗的遮罩也与窗口圆角对齐。",
@@ -160,117 +167,46 @@ export function Changes() {
     </>
   );
 }
-function Privacy() {
-  return (
-    <>
-      <h4>{tr("本机存储")}</h4>
-      <p>
-        {tr(
-          "对话、附件和服务商记录保存在本机 SQLite 数据库中，使用 AES-256-GCM 加密。主密钥由 Windows 凭据管理器保管。窗口和偏好设置单独保存。",
-        )}
-      </p>
-      <h4>{tr("发送给模型的内容")}</h4>
-      <p>
-        {tr(
-          "提问时，所选服务商会收到本次问题、附件和上下文。默认携带其他服务商的历史消息，你可以在「对话偏好」中改为每次询问或自动隔离。",
-        )}
-      </p>
-      <h4>{tr("目录与更新")}</h4>
-      <p>
-        {tr(
-          "刷新模型目录会访问 ModelInfo，手动检查更新会访问 GitHub。这些请求不包含对话内容或 API Key。",
-        )}
-      </p>
-      <h4>{tr("迁移与备份")}</h4>
-      <p>
-        {tr(
-          "更换电脑前请先导出加密备份。备份默认不包含 API Key，恢复后需重新填写。请自行保管备份密码。",
-        )}
-      </p>
-    </>
-  );
-}
-export type AboutPage = string;
 function openInfo(kind: "licenses" | "changes") {
   void invoke("open_panel", { kind }).catch((e) => toast(String(e)));
 }
-export function About({
-  page,
-  setPage,
-}: {
-  page: AboutPage | null;
-  setPage: (page: AboutPage | null) => void;
-}) {
-  const trigger = useRef<HTMLButtonElement | null>(null);
-  const back = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    if (page) back.current?.focus({ preventScroll: true });
-    else trigger.current?.focus({ preventScroll: true });
-  }, [page]);
-  function row(label: AboutPage, Icon: typeof History) {
+export function About() {
+  function row(label: string, Icon: typeof History, onClick: () => void) {
     return (
-      <button
-        onClick={(e) => {
-          if (label === tr("开源许可")) return openInfo("licenses");
-          if (label === tr("更新日志")) return openInfo("changes");
-          trigger.current = e.currentTarget;
-          setPage(label);
-        }}
-      >
+      <button onClick={onClick}>
         <Icon size={19} />
         {label}
         <span className="grow" />
-        {label === tr("数据与隐私") ? (
-          <ChevronRight size={16} />
-        ) : (
-          <ArrowUpRight size={16} />
-        )}
+        <ArrowUpRight size={16} />
       </button>
     );
   }
   return (
-    <>
-      <div className="about" hidden={!!page}>
-        <div className="aboutBrand">
-          <img width="76" height="76" alt="" src="/assets/loopline.svg" />
-          <strong>Loopline</strong>
-          <button title={tr("复制版本号")} onClick={() => copy(version)}>
-            Windows x64 · {version}
-          </button>
-        </div>
-        <div className="aboutRows">
-          <CheckUpdate />
-          {row(tr("更新日志"), History)}
-          <button onClick={() => openLink(repo)}>
-            <img alt="" width="19" height="19" src="/assets/github.svg" />
-            GitHub
-            <span className="grow" />
-            <ArrowUpRight size={16} />
-          </button>
-        </div>
-        <div className="aboutRows">
-          {row(tr("数据与隐私"), KeyRound)}
-          {row(tr("开源许可"), FileText)}
-        </div>
+    <div className="about">
+      <div className="aboutBrand">
+        <img width="76" height="76" alt="" src="/assets/loopline.svg" />
+        <strong>Loopline</strong>
+        <button title={tr("复制版本号")} onClick={() => copy(version)}>
+          Windows x64 · {version}
+        </button>
       </div>
-      {page && (
-        <div className="aboutDetail">
-          <h2>
-            <button
-              className="ib"
-              ref={back}
-              aria-label={tr("返回关于页")}
-              onClick={() => setPage(null)}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            {page}
-          </h2>
-          <div className="aboutBody">
-            <Privacy />
-          </div>
-        </div>
-      )}
-    </>
+      <div className="aboutRows">
+        <CheckUpdate />
+        {row(tr("更新日志"), History, () => openInfo("changes"))}
+      </div>
+      <div className="aboutRows">
+        {row(tr("官网"), Globe, () =>
+          openLink("https://loopline.thelinai.com"),
+        )}
+        <button onClick={() => openLink(repo)}>
+          <img alt="" width="19" height="19" src="/assets/github.svg" />
+          GitHub
+          <span className="grow" />
+          <ArrowUpRight size={16} />
+        </button>
+
+        {row(tr("开源许可"), FileText, () => openInfo("licenses"))}
+      </div>
+    </div>
   );
 }

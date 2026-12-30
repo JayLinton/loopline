@@ -128,11 +128,8 @@ function preferences(){
 const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT'],['ModelInfo','CC BY 4.0']]
 function about(){
  return `<div class="aboutBrand">${monogram}<h2>Loopline</h2><button data-do="copyVersion" aria-label="${tr('复制版本信息')}">Android · ${appVersion}</button></div>`+
- group(updateRow()+line('changes','history',tr('更新日志'))+line('github','github','GitHub'))+
- group(line('privacy','key-round',tr('数据与隐私'))+line('licenses','file-text',tr('开源许可')))
-}
-function details(items){
- return items.map(([title,body])=>`<section class="detail"><h3>${safe(title)}</h3><p>${safe(body)}</p></section>`).join('')
+ group(updateRow()+line('changes','history',tr('更新日志')))+
+ group(line('website','globe',tr('官网'))+line('github','github','GitHub')+line('licenses','file-text',tr('开源许可')))
 }
 function appearance(){
  return `<div class="appear">${looks().map(([key,label])=>`<button aria-pressed="${theme===key}" data-do="look:${key}"><div class="sample ${key}"><i></i><b></b><b></b><em></em></div><span>${label}</span><span class="circle">${theme===key?svg('check',13):''}</span></button>`).join('')}</div>`+
@@ -275,13 +272,6 @@ function drawSheet(){
  case 'trash':title=tr('回收站');contents=trashPage();break
  case 'preferences':title=tr('对话偏好');contents=preferences();break
  case 'storage':title=tr('存储空间');contents='<div id="disk"></div>';break
- case 'privacy':
-  title=tr('数据与隐私')
-  contents=details([[tr('本机存储'),tr('API 密钥、聊天记录和图片加密保存在本机，密钥由 Android Keystore 保护。卸载应用或清除应用数据后无法恢复。')],
-   [tr('发送与接收'),tr('默认携带历史消息和附件，可在对话偏好中更改跨服务商策略。启用联网后，服务商可能向搜索引擎发送查询。')],
-   [tr('在线模型目录'),tr('缺少思考档位或输入输出能力时，应用下载公共模型目录，在本机匹配模型。不会向目录发送 API 密钥、服务商地址、模型名称或聊天内容。')],
-   [tr('删除数据'),tr('删除服务商会移除其 API 密钥，保留历史对话。删除对话后，图片和收藏随对话保留在回收站，直到过期或永久删除。服务商对已接收数据的处理取决于其隐私政策。')]])
-  break
  case 'licenses':
   title=tr('开源许可')
   contents=group(credits.map(([label,type],i)=>line('license:'+i,'',label,type)).join(''))

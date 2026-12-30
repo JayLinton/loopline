@@ -182,6 +182,19 @@ mod tests {
         }
     }
     #[test]
+    fn shared_release_uses_windows_asset_version() {
+        let mut shared = release("v0.23.1", "Loopline-0.23.1.apk");
+        shared.assets.push(Asset {
+            name: "Loopline-0.5.3-x64-setup.exe".into(),
+        });
+        let current = Version::parse("0.5.2").unwrap();
+        let result = latest(vec![shared], &current).unwrap();
+        assert_eq!(result.tag, "v0.23.1");
+        assert_eq!(result.version, "0.5.3");
+        assert!(result.newer);
+    }
+
+    #[test]
     fn only_stable_windows_x64() {
         let mut draft = release("desktop-v2", "Loopline-2.0.0-x64.exe");
         draft.draft = true;

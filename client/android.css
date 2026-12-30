@@ -333,10 +333,7 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 #sheet.page.settings h3{font-size:14px;margin:19px 0 7px 13px;font-weight:500}
 #sheet.page.settings h3:first-child{margin-top:0}
 #sheet.page.settings .row:active,#sheet.page.about .row:active{transform:none;background:var(--wash)}
-#sheet.page .detail,.licenseText{padding:18px;background:rgb(var(--cloud));border-radius:17px;line-height:1.7}
-#sheet.page .detail h3{font-size:16px;color:var(--ink);font-weight:600;margin:0 0 5px}
-.detail+.detail{margin-top:14px}
-.detail p{font-size:15px;opacity:.8;overflow-wrap:anywhere}
+.licenseText{padding:18px;background:rgb(var(--cloud));border-radius:17px;line-height:1.7}
 .licenseText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
 #sheet.page.about .sheetBody{padding-top:0}
 #sheet.page.settings .value{min-width:0;max-width:49%}

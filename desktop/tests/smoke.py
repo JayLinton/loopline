@@ -150,10 +150,20 @@ def about_check():
  click('开源许可');child('开源许可');css('.aboutBody details summary')
  assert 'MIT' in p.locator('.aboutBody details').first.inner_text()
  snap('licenses');css('.panelClose');finished()
- click('数据与隐私')
- assert p.locator('.aboutDetail h2').inner_text()=='数据与隐私'
- p.keyboard.press('Escape');p.locator('.aboutBrand').wait_for()
- assert p.evaluate("()=>document.activeElement.innerText") == '数据与隐私'
+ assert '数据与隐私' not in p.locator('.about').inner_text()
+ p.evaluate("""() => {
+  const original=window.fetch
+  window.fetch=(url,opts)=>{
+   if (String(url).endsWith('/open_link')) {
+     window.site=JSON.parse(opts.body).href
+     window.fetch=original
+     return Promise.resolve(new Response('null',{headers:{'Content-Type':'application/json','Tauri-Response':'ok'}}))
+   }
+   return original(url,opts)
+  }
+ }""")
+ click('官网')
+ assert p.evaluate('window.site')=='https://loopline.thelinai.com'
  print('PASS about navigation')
  css('.checkUpdate')
  p.wait_for_function("()=>!!document.querySelector('.checkUpdate [role=status]')?.textContent",timeout=19000)
@@ -371,10 +381,18 @@ def test():
   if quick:break
   p.wait_for_timeout(100)
  assert quick
+ quick.wait_for_selector('html.settingsWindow #quick')
+ assert quick.locator('.resizeEdge').count()==8
+ assert quick.evaluate("""() => {
+  const el=document.querySelector('#quick'), rect=el.getBoundingClientRect()
+  return getComputedStyle(el).borderRadius==='26px' && rect.x===16 && rect.y===16 &&
+    rect.width===innerWidth-32 && rect.height===innerHeight-32 &&
+    [document.documentElement,document.body].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)')
+ }""")
  quick.locator('textarea').fill('quick question')
  quick.locator('textarea').press('Enter')
  quick.locator('.quickBody p').filter(has_text='正常').wait_for(timeout=6000)
- quick.screenshot(path=str(root/'quick.png'))
+ quick.screenshot(path=str(root/'quick.png'),omit_background=True)
  quick.keyboard.press('Escape')
  p.get_by_text('quick question',exact=True).first.wait_for()
  print('PASS draft recovery & native quick window')

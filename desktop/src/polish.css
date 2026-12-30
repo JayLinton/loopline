@@ -338,15 +338,13 @@ main .dropArea {
   opacity: 0.45;
 }
 #quick {
-  display: flex;
-  flex-direction: column;
-  background: var(--paper);
-  height: 100dvh;
+  position: relative;
   padding: 15px 19px;
   gap: 12px;
   color: var(--ink);
 }
 #quick header {
+  padding: 0;
   height: 34px;
   flex-shrink: 0;
 }
@@ -361,6 +359,7 @@ main .dropArea {
   overflow: hidden;
 }
 .quickList {
+  position: absolute;
   top: 54px;
   right: 71px;
   width: min(305px, 73vw);

@@ -70,16 +70,6 @@
 .dark .aboutRows img {
   filter: invert(1);
 }
-.aboutDetail {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  animation: aboutEnter 0.2s var(--ease);
-}
-.aboutDetail h2 {
-  flex: none;
-}
 .aboutBody {
   overflow: auto;
   overscroll-behavior: contain;
@@ -137,12 +127,6 @@
 .aboutBody details + details {
   border-top: 1px solid var(--line);
 }
-@keyframes aboutEnter {
-  from {
-    opacity: 0;
-    transform: translateX(8px);
-  }
-}
 .settings .keymap > div {
   height: 48px;
   font-size: 14px;
@@ -170,11 +154,6 @@
   }
   .aboutRows > button {
     height: 45px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .aboutDetail {
-    animation: none;
   }
 }
 .panelWindow {

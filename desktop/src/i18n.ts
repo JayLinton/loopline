@@ -33,23 +33,15 @@ const dictionary: Record<string, string> = {
   "修复聊天工具与窗口控制按钮上下错位的问题。":
     "Aligned chat controls and window buttons.",
   "在 GitHub 查看全部更新日志": "All releases on GitHub",
-  本机存储: "Local storage",
-  "对话、附件和服务商记录保存在本机 SQLite 数据库中，使用 AES-256-GCM 加密。主密钥由 Windows 凭据管理器保管。窗口和偏好设置单独保存。":
-    "Chats, attachments and provider records are encrypted in SQLite using AES-256-GCM. Windows Credential Manager protects the master key. Window preferences are separate.",
-  发送给模型的内容: "What is sent",
-  "提问时，所选服务商会收到本次问题、附件和上下文。默认携带其他服务商的历史消息，你可以在「对话偏好」中改为每次询问或自动隔离。":
-    "The selected provider receives your question, attachments and context. History from other providers is included by default. Change this under Chat preferences.",
-  目录与更新: "Catalog and updates",
-  "刷新模型目录会访问 ModelInfo，手动检查更新会访问 GitHub。这些请求不包含对话内容或 API Key。":
-    "Refreshing the catalog contacts ModelInfo. Checking updates contacts GitHub. Neither request includes conversations or API keys.",
-  迁移与备份: "Moving and backing up",
-  "更换电脑前请先导出加密备份。备份默认不包含 API Key，恢复后需重新填写。请自行保管备份密码。":
-    "Export an encrypted backup before changing computers. API keys are excluded by default. Keep the backup password safe.",
-  数据与隐私: "Data and privacy",
+  官网: "Website",
+  移除: "Removed",
+  "移除关于页的「数据与隐私」入口。":
+    "Removed the Data and privacy entry from About.",
+  "快速提问窗口的圆角和阴影与其他窗口保持一致。":
+    "The quick question window now uses the same rounded corners and shadow as other windows.",
   更新日志: "Release notes",
   开源许可: "Open-source licenses",
   复制版本号: "Copy version",
-  返回关于页: "Back to About",
   文本: "Text",
   图片: "Image",
   文档: "Document",

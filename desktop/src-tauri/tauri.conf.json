@@ -1,6 +1,6 @@
 {
   "productName": "Loopline",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "identifier": "com.loopline.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -40,7 +40,7 @@
         },
         {
           "identifier": "settings-panel-resize",
-          "windows": ["provider", "changes", "licenses"],
+          "windows": ["provider", "changes", "licenses", "quick"],
           "permissions": ["core:window:allow-start-resize-dragging"]
         },
         {

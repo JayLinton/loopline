@@ -6,6 +6,9 @@ fn error(e: tauri::Error) -> String {
     e.to_string()
 }
 
+// Two 16px transparent edges around the visible window (about.css).
+pub const FRAME_EXTRA: f64 = 32.;
+
 #[tauri::command]
 pub async fn open_panel(
     window: WebviewWindow,
@@ -48,7 +51,7 @@ pub async fn open_panel(
     };
     let url = WebviewUrl::App(path.into());
     // Keep the original content size inside the transparent shadow gutter in about.css.
-    let extra = 32.;
+    let extra = FRAME_EXTRA;
     let mut builder = WebviewWindowBuilder::new(window.app_handle(), &kind, url)
         .parent(&window)
         .map_err(error)?
@@ -113,7 +116,10 @@ pub async fn open_panel(
 
 #[tauri::command]
 pub fn show_panel(window: WebviewWindow) -> Res<()> {
-    if !matches!(window.label(), "provider" | "changes" | "licenses") {
+    if !matches!(
+        window.label(),
+        "provider" | "changes" | "licenses" | "quick"
+    ) {
         return Err("未知窗口".into());
     }
     window.show().map_err(error)?;

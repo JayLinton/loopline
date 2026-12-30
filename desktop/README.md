@@ -1,10 +1,10 @@
-# Loopline Desktop · 0.5.2
+# Loopline Desktop · 0.5.3
 
 适用于 Windows x64 的本地 BYOK 桌面客户端。使用 Tauri 2、React 19、TypeScript 和 Rust，界面运行在系统 WebView2 中。
 
 ## 开始使用
 
-在 `releases` 中运行 `Loopline-0.5.2-x64.exe`，或用 `Loopline-0.5.2-x64-setup.exe` 安装。也可解压 `Loopline-0.5.2-x64-standalone.zip` 后运行其中的 `Loopline.exe`。ZIP 附带使用说明和主要开源许可，程序与单文件版相同。请先退出已运行的旧版，避免单实例机制将旧窗口调回前台。
+在 `releases` 中运行 `Loopline-0.5.3-x64.exe`，或用 `Loopline-0.5.3-x64-setup.exe` 安装。也可解压 `Loopline-0.5.3-x64-standalone.zip` 后运行其中的 `Loopline.exe`。ZIP 附带使用说明和主要开源许可，程序与单文件版相同。请先退出已运行的旧版，避免单实例机制将旧窗口调回前台。
 
 1. 点击「连接模型」或「设置 → 模型服务商」，选择官方模板或自定义服务商，在独立窗口中添加。编辑已有服务商同样打开独立窗口，关闭前会提示是否放弃未保存的修改。填写包含版本路径的基础地址和 API Key。仅本机回环地址可用 HTTP。
 2. 用「测试连接」验证模型列表接口和响应时间。此操作不生成回答，部分兼容网关仅支持手动填写模型 ID。
@@ -58,6 +58,6 @@ cargo test --release --manifest-path src-tauri/Cargo.toml
 
 安装 Python 和 Playwright 后，在项目目录运行 `./tests/run.ps1`。脚本会构建专用测试程序，使用独立的应用标识、数据库和本地模拟模型服务。测试会清空专用测试账户内的对话、回收站和服务商，请勿在测试窗口填写真实数据。
 
-在「设置 → 关于 Loopline」可手动检查 Windows x64 更新。发现新版后可打开对应的 GitHub Release 页面，自行下载安装。更新日志和开源许可分别在独立窗口中显示。「数据与隐私」在设置右侧打开，点击返回或按 Esc 即可返回关于页。
+在「设置 → 关于 Loopline」可手动检查 Windows x64 更新。发现新版后可打开对应的 GitHub Release 页面，自行下载安装。更新日志和开源许可分别在独立窗口中显示。点击「官网」可在默认浏览器中打开 [Loopline 官网](https://loopline.thelinai.com)。
 
 可通过加密备份在 Windows 和 Android 之间手动迁移。目前不自动同步数据库，平台专有偏好不随跨端迁移。
