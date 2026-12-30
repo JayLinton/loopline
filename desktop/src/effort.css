@@ -1,0 +1,213 @@
+/* Android client/android.css – the desktop popover anchors to the composer. */
+#effort,
+.effortPanel {
+  --wash: #34394b0b;
+  --accent: #3068c1;
+  --chosen: rgba(26, 25, 37, 0.075);
+  --cloud: 255 255 255;
+  --edge: #ffffffdb;
+  --quiet: #77787d;
+  --muted: #919198;
+  --ease: cubic-bezier(0.2, 0.8, 0.24, 1);
+}
+.dark #effort,
+.dark .effortPanel {
+  --wash: #ffffff10;
+  --accent: #8dbcff;
+  --chosen: #ffffff18;
+  --cloud: 38 39 43;
+  --edge: #ffffff1d;
+  --quiet: #a4a5ad;
+}
+#effort {
+  background: var(--wash);
+  border-radius: 21px;
+  height: 39px;
+  min-width: 84px;
+  padding: 0 15px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+#effort:not([data-level="none"]) {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+#effort:hover:not(:disabled) {
+  background: var(--chosen);
+}
+.effortShade {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  background: rgba(22, 28, 40, 0.09);
+  backdrop-filter: blur(1.5px);
+}
+.effortPanel {
+  position: fixed;
+  z-index: 39;
+  width: min(358px, 100vw - 34px);
+  padding: 16px 20px 12px;
+  line-height: 1.45;
+  border-radius: 25px;
+  outline: none;
+  background: rgb(var(--cloud) / 0.83);
+  box-shadow:
+    0 12px 48px #0a132725,
+    0 2px 9px #0a132706,
+    inset 0 0 0 1px var(--edge);
+  backdrop-filter: blur(26px) saturate(1.35);
+  animation: effortExpand 0.21s var(--ease);
+}
+.effortPanel[data-side="bottom"] {
+  --entry-offset: -10px;
+}
+@keyframes effortExpand {
+  from {
+    opacity: 0;
+    transform: translateY(var(--entry-offset, 10px)) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .effortPanel {
+    animation: none;
+  }
+}
+.effortHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.effortHeader h2 {
+  font-size: 15px;
+  font-weight: 550;
+}
+.effortTrack {
+  height: 50px;
+  position: relative;
+  touch-action: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  user-select: none;
+  padding: 0 17px;
+  margin-top: 6px;
+}
+.effortTrack input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  margin: 0;
+}
+.effortTrack .rail {
+  width: 100%;
+  height: 34px;
+  position: relative;
+}
+.effortTrack .rail::before {
+  content: "";
+  position: absolute;
+  inset: 0 -17px;
+  background: var(--chosen);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 2px #13152308;
+}
+.effortTrack .rail i {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  margin-left: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.65;
+}
+
+.effortTrack .energy {
+  position: absolute;
+  inset: 0 auto 0 -17px;
+  width: calc(34px + var(--pos));
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(
+    110deg,
+    #22252e,
+    #324569 23%,
+    #5777b9 56%,
+    #96afff 84%,
+    #7695e5
+  );
+}
+.effortTrack .energy::before,
+.effortTrack .energy canvas {
+  position: absolute;
+  inset: 0;
+  content: "";
+  width: 360px;
+  height: 100%;
+  animation: starFlow 14s ease-in-out infinite alternate;
+}
+.effortTrack .energy::before {
+  width: 140%;
+  background:
+    radial-gradient(ellipse at 64% 52%, #c9e4ff85, transparent 37%),
+    linear-gradient(171deg, transparent 40%, #a2c5ff35 52%, transparent 64%);
+  animation-duration: 5s;
+}
+@keyframes starFlow {
+  from {
+    transform: translateX(-12%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.effortTrack .thumb {
+  position: absolute;
+  left: var(--pos);
+  top: 3px;
+  margin-left: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(165deg, #fff, #f8faff);
+  box-shadow:
+    0 1px 4px #0c1f4b40,
+    inset 0 0 0 1px #ffffffbf;
+  transform: scale(
+    calc(1 + var(--stretch, 0)),
+    calc(1 - var(--stretch, 0) * 0.45)
+  );
+  transition: transform 0.14s var(--ease);
+}
+.effortTrack:has(:focus-visible) .rail::before {
+  outline: 2px solid var(--accent);
+}
+.effortTrack:not(.dragging) :is(.thumb, .energy) {
+  transition:
+    left 0.31s cubic-bezier(0.23, 1.32, 0.3, 1),
+    width 0.31s cubic-bezier(0.23, 1.32, 0.3, 1),
+    transform 0.25s var(--ease);
+}
+.effortHeader output {
+  color: var(--quiet);
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .effortTrack .energy::before,
+  .effortTrack .energy canvas {
+    animation: none;
+  }
+  .effortTrack .rail :is(.energy, .thumb) {
+    transition: none !important;
+    transform: none;
+  }
+}

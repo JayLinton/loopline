@@ -85,9 +85,12 @@ def click(act):
     js(f"""document.querySelector('[data-do="{act}"]:not(:disabled)').click()""")
 def disable_search():
     click('attach')
-    click('toggle:web')
+    if js("canSearch(active.model)"):
+        click('toggle:web')
+    else:
+        assert js('sheet.querySelector(`[data-do="toggle:web"]`).disabled')
     click('dismiss')
-    assert js('!active.web && !$("searchOn")')
+    assert js('(!canSearch(active.model)||!active.web) && !$("searchOn")')
 def strength(mode):
     assert js('!sheet.querySelector(".effortLabels") && !modelSteps().includes("auto")')
     assert js(f'modelSteps().includes("{mode}")')

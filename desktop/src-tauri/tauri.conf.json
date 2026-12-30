@@ -1,0 +1,71 @@
+{
+  "productName": "Loopline",
+  "version": "0.5.2",
+  "identifier": "com.loopline.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:4919",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Loopline",
+        "width": 1260,
+        "height": 804,
+        "minWidth": 860,
+        "minHeight": 580,
+        "center": true,
+        "decorations": false,
+        "dragDropEnabled": false,
+        "fullscreen": false,
+        "maximized": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+      "capabilities": [
+        {
+          "identifier": "settings-panels",
+          "windows": ["provider", "changes", "licenses", "quick"],
+          "permissions": [
+            "core:default",
+            "core:window:allow-start-dragging",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-destroy",
+            "core:window:allow-close"
+          ]
+        },
+        {
+          "identifier": "settings-panel-resize",
+          "windows": ["provider", "changes", "licenses"],
+          "permissions": ["core:window:allow-start-resize-dragging"]
+        },
+        {
+          "identifier": "main-window",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:default",
+            "core:window:allow-start-dragging",
+            "core:window:allow-minimize",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-close"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}

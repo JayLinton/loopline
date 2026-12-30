@@ -1,3 +1,7 @@
+let compression='extract'
+function compressionHelp(){
+ return tr(compression==='off'?'保留完整上下文，接近上限时提醒。':compression==='recent'?'达到 85% 后仅发送最近的对话，原消息保留。':'达到 85% 后摘录早期消息的开头与结尾，不额外计费。')
+}
 let haptics=true,sharing='always'
 const sharingLabels={always:'始终携带',ask:'每次询问',isolate:'自动隔离'}
 function originFor(id){
@@ -95,14 +99,15 @@ function contextStats(c,end=c.messages.length,draft=false,isolate=sharing==='iso
 // Extract short excerpts locally. Never mutate the transcript or request a second completion.
 function outbound(c,at,isolate=sharing==='isolate'){
  const {list,limit,ratio}=contextStats(c,at,false,isolate)
- if(c.compress===false||ratio<.85||list.length<2)return list
+ if(compression==='off'||c.compress===false||ratio<.85||list.length<2)return list
  const tail=[list.pop()]
  let size=estimate(tail[0])
  while(list.length&&size+estimate(list.at(-1))<=limit*.55){
   size+=estimate(list.at(-1))
   tail.unshift(list.pop())
  }
- if(!list.length)return tail
+ if(tail[0].role!=='me'&&tail.length>1)tail.shift()
+ if(!list.length||compression==='recent')return tail
  const budget=Math.floor(Math.min(limit*.16,limit*.82-size))
  if(budget<80)return tail
  const head=tr('早期对话摘录（省略图片）')
@@ -110,7 +115,7 @@ function outbound(c,at,isolate=sharing==='isolate'){
  let foreign=false
  let used=estimate({text:head})
  for(const m of list.reverse()){
-  const line=(m.role==='me'?'Q: ':'A: ')+m.text.slice(0,Math.min(180,budget-used)).replace(/\s+/g,' ')
+  const line=(m.role==='me'?'Q: ':'A: ')+(m.text.length>180?m.text.slice(0,96)+' … '+m.text.slice(-80):m.text).slice(0,budget-used).replace(/\s+/g,' ')
   const cost=estimate({text:line})
   if(used+cost>budget)break
   if(m.origin!==originFor(c.model))foreign=true
@@ -128,7 +133,7 @@ function updateUsage(){
  if(!active.model){meter.hidden=true;return}
  const s=contextStats(active,active.messages.length,true)
  meter.hidden=s.ratio<.8
- meter.textContent=tr('上下文约 ')+Math.round(s.ratio*100)+'%'+(s.ratio>=.85&&active.compress!==false?' · '+tr('自动压缩'):'')
+ meter.textContent=tr('上下文约 ')+Math.round(s.ratio*100)+'%'+(s.ratio>=.85&&compression!=='off'&&active.compress!==false?' · '+tr('自动压缩'):'')
 }
 function usagePercent(ratio){
  return ratio>0&&ratio<.01?'<1%':Math.round(ratio*100)+'%'
@@ -146,7 +151,7 @@ function contextOptions(){
   <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${pct.toFixed(2)}"><i style="width:${pct}%;min-width:${used?5:0}px"></i></div>
   <div><small>${used.toLocaleString()} / ${limit.toLocaleString()} tokens</small><small>${source}</small></div>
  </div>`+
-  toggle('compress','layers-2',tr('自动压缩'),active.compress!==false),'',tr('达到 85% 时自动摘录早期文字，省略早期图片。原消息保留。'))+
+  (compression==='off'?'':toggle('compress','layers-2',tr('自动压缩'),active.compress!==false)),'',compressionHelp())+
   group(line('boundary:'+active.messages.length,'scan-line',tr('清除上下文'),'','','red')+(active.start?line('boundary:0','undo-2',tr('恢复全部上下文')):''))
 }
 function setStart(n){

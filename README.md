@@ -5,77 +5,89 @@
 <h1 align="center">Loopline</h1>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-<p align="center"><strong>带上自己的 API Key，在 Android 上和不同的模型对话。</strong></p>
+<p align="center"><strong>在 Windows 和 Android 上，用自己的 API Key 和不同模型对话。</strong></p>
+
 <p align="center">
-  <a href="https://github.com/JayLinton/loopline/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JayLinton/loopline?label=APK&style=flat-square&color=c94a29"></a>
-  <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-222529?style=flat-square&logo=android">
-  <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-526d93?style=flat-square">
+  <a href="https://github.com/JayLinton/loopline/releases/tag/windows-v0.5.2"><img alt="Windows 0.5.2" src="https://img.shields.io/badge/Windows-0.5.2-365c92?style=flat-square"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.0"><img alt="Android 0.23.0" src="https://img.shields.io/badge/Android-0.23.0-28705b?style=flat-square&logo=android&logoColor=white"></a>
+  <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-565e73?style=flat-square">
   <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
-  <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=357866"></a>
+  <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=c94a29"></a>
   <a href="https://github.com/JayLinton/loopline/commits/master"><img alt="Last commit" src="https://img.shields.io/github/last-commit/JayLinton/loopline?style=flat-square&color=595b76"></a>
 </p>
 
-<p align="center"><a href="https://github.com/JayLinton/loopline/releases/latest"><strong>下载 Android 安装包</strong></a>　·　<a href="#开始聊天">开始聊天</a>　·　<a href="client/README.md">自行构建</a></p>
+<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/windows-v0.5.2/Loopline-0.5.2-x64-setup.exe"><strong>下载 Windows 安装版</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/windows-v0.5.2/Loopline-0.5.2-x64-standalone.zip">免安装 ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.0/Loopline-0.23.0.apk"><strong>下载 Android APK</strong></a></p>
 
-![Loopline 浅色对话、深色思考滑杆与按服务商分组的模型菜单](docs/overview.png)
+![Loopline 的 Windows 代码阅读界面与 Android 思考强度滑块](docs/loopline-platforms.png)
 
 ## 为什么选 Loopline
 
-**常用模型，一点就到。** 用自己的 API Key 连接 18 个官方预设或自定义服务商，无需注册 Loopline 账号。相同模型按服务商分组，切换时能看清用的是哪条线路。平时只展开当前分组，思考档位按模型记住。
+**换模型，保留原来的答案。** 从任意一条消息新建分支，再切换模型继续问。重新生成后可以逐版对照，喜欢的回答可以单独收藏。模型按服务商分组，同名模型也能分清来自哪个接口。
 
-**旧答案随时能找回。** 重新生成后，点回答下方的左右箭头比较版本。侧栏能搜全部对话，回答下方的 **更多 → 对话内搜索** 可以直接跳到高亮的原句。模型还在写时，往上翻就能停在想读的地方。
+**把长对话读下去。** 用对话目录回到某个问题，或搜索关键词跳到原句。向上翻阅时，新内容不会把你拉回底部。代码支持语法高亮与换行，公式在本地渲染，表格可以导出 CSV。
 
-**在手机上也能读懂长回答。** 公式和代码高亮在本机渲染。代码能换行，表格能复制到电子表格或导出 CSV，两者都支持全屏查看。Android 安装包不到 1 MiB。
+**自己决定发送哪些历史。** 选一条消息作为上下文起点，或只保留最近几轮。切换服务商时默认携带历史，也可以在「对话偏好」中选择每次询问或自动隔离。聊天记录加密保存在本机，无需注册 Loopline 账号。
 
-**自己决定哪些内容随对话发送。** 长按一条消息选择 **从这里开始上下文**，或在 **＋ → 上下文** 清除、恢复历史范围。本机仍保留原文。加密备份也可以排除服务商密钥。
+## 下载与开始使用
 
-## 一段对话，多种走法
+| 平台 | 选择安装包 | 使用环境 |
+| --- | --- | --- |
+| [Windows 0.5.2](https://github.com/JayLinton/loopline/releases/tag/windows-v0.5.2) | [安装版](https://github.com/JayLinton/loopline/releases/download/windows-v0.5.2/Loopline-0.5.2-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/windows-v0.5.2/Loopline-0.5.2-x64-standalone.zip) · [单文件 EXE](https://github.com/JayLinton/loopline/releases/download/windows-v0.5.2/Loopline-0.5.2-x64.exe) | x64，需 WebView2 |
+| [Android 0.23.0](https://github.com/JayLinton/loopline/releases/tag/v0.23.0) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.23.0/Loopline-0.23.0.apk) | Android 9 及以上 |
 
-写到一半，想看看另一个模型会怎么回答？长按消息，选择 **从这里新建分支**，再点顶部的模型名切换。原来的对话留在原处，新的思路可以单独聊下去。
+Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与安装版共用当前 Windows 账户的本地数据。升级前请先从托盘完全退出旧版。
 
-| 想做什么 | 在 Loopline 里 |
-| --- | --- |
-| 让新对话用常用模型 | 在 **设置 → 默认模型** 中选好模型。聊天顶部的切换只影响当前对话 |
-| 区分不同渠道的同名模型 | 按服务商分组，单独改显示名，保留原始请求 ID |
-| 读一段长回答 | 展开服务商返回的思考摘要，阅读 Markdown 表格与代码，直接选取或引用原文 |
-| 把图片带进对话 | 直接拍照或选择相册图片，发送给支持视觉输入的模型 |
-| 暂时离开聊天 | 启用后台生成，通过 Android 前台服务继续接收回复 |
-| 换一台手机 | 导出带密码的加密备份，在另一台设备上恢复 |
+1. 在 **设置 → 模型服务商** 选择 18 个官方预设之一，或填写自定义地址。
+2. 输入 API Key，点击 **获取模型**，勾选需要的模型并保存。也可以手动输入模型 ID。
+3. 在聊天顶部选择模型。支持 OpenAI Chat Completions、Responses、Anthropic 和 Gemini 原生接口。联网搜索和文件输入取决于模型、服务商及账户权限，费用由服务商收取。
 
-## 开始聊天
+## Windows 上的工作方式
 
-1. 在 [Releases](https://github.com/JayLinton/loopline/releases/latest) 下载并安装 `.apk`。需要 Android 9 或更高版本，建议更新系统 WebView。
-2. 点 **添加服务商**，从 18 个官方预设中选择，或手动填写接口地址。支持 OpenAI、Anthropic 和 Gemini。选择 OpenAI 后，开启 **Responses API** 可让普通对话也使用 `/responses`。
-3. 输入自己的 API Key，点 **获取模型**。勾选要使用的模型，确认选择并保存。服务商按你的账户和用量计费。
+- **同时等几个回答**　不同对话可以并行生成。侧栏标出生成状态和已完成的未读回复，右键管理对话，按住 Ctrl 多选，拖动调整组内顺序。
+- **随手问一句**　点击侧栏底部的闪电按钮打开独立提问窗口。在「窗口行为」启用全局快捷键后，按 `Ctrl + Alt + Space` 即可唤出。快捷键可以自定义。
+- **直接处理素材**　拖入文件、粘贴截图后标注，或展开编辑长文本。正文宽度可选紧凑、标准和宽屏。
 
-在 **设置 → 对话偏好 → 启动时打开** 选择欢迎页或上次对话。默认恢复上次对话。点模型菜单中的服务商名称，可以手动收起当前模型所在的分组。
+[Windows 使用说明、快捷键和构建步骤](desktop/README.md)
+
+## Android 上的工作方式
+
+从相册选图后，左右滑动切换、双指缩放、下滑关闭。长按消息可以选取文字、引用或新建分支。开启后台生成后，切换到其他应用时可以继续接收回答。
+
+![Android 对话、思考强度与模型切换示例](docs/overview.png)
 
 ## 思考档位，按模型来
 
 服务商优先提供真实档位和输入输出能力。模型详情用应用内下拉多选设置各项。点 **重置** 会清除覆盖并恢复自动识别，思考档位按模型保存。
 
-> 目录记录只供参考，实际支持范围以服务商为准。截图来自 Android 模拟器，使用演示对话和示例配置。
+> 目录记录只供参考，实际支持范围以服务商为准。截图来自 Windows 测试版和 Android 模拟器，使用演示对话和示例配置。
 
 **模型能力** 分开设置输入和输出类型。服务商未提供的资料由公共模型目录补全，菜单中的勾选项也可以手动调整。能力标签只记录模型信息，实际能发送的附件类型仍取决于客户端和接口。
 
-## 用量与存储
+## Android 用量与存储
 
 - **用量统计** 按月显示成功回复次数、活跃天数和输入输出 Token。轻点顶部的服务商或模型，在原地展开菜单。查看全部服务商时，模型下方会标明所属服务商。点热力图中的日期查看当天用量。总量从 0.16.0 开始记录，按服务商和模型筛选从 0.17.0 开始。回复右侧的 Token 数可以在 **设置 → 对话偏好** 中关闭，≈ 表示估算。重新生成成功会计入，复制分支不会。服务商未提供完整用量时会标出估算次数，费用以服务商账单为准。
 - **回收站** 默认保留 30 天，点 **保留天数**，在底部抽屉选择 7、14、30、90 天或填写 1 至 365 天。缩短保留期会立即删除项目时，确认前会显示数量。恢复对话会同时还原图片、收藏和回答版本。移除的待发图片可恢复到新草稿。应用关闭时到期的项目在下次启动清理，已导出的备份不受影响。
 - **存储空间** 显示 Android 统计的应用、用户数据和缓存大小。清理网页、模型目录和版本缓存会保留对话、回收站、密钥和设置。
 
-## 数据去哪了
+## Android 数据与隐私
 
 - API 密钥、聊天记录和图片加密保存在设备上。Loopline 无需单独注册，当前没有云同步。
 - **设置 → 对话偏好 → 跨服务商上下文** 默认始终携带历史和附件。选择「每次询问」后，每次请求涉及其他服务商记录时都可单独决定。「自动隔离」仅使用当前服务商的历史和新输入，原对话保留。
-- **＋ → 文件** 支持 PDF、UTF-8 TXT 和 Markdown，每条消息一个文件，单文件上限 4 MiB。**联网搜索** 新对话默认开启，可在 **＋** 菜单关闭。开启时使用服务商原生工具，可能额外计费。引用来源随回答保存。兼容接口需要支持对应能力，联网需要 Responses、Anthropic 或 Gemini 原生工具。Chat Completions 仅用于关闭联网搜索后的请求。
+- **＋ → 文件** 支持 PDF、UTF-8 TXT 和 Markdown，每条消息一个文件，上限 10 MiB，每次请求文档合计最多 32 MiB。联网开关按模型能力启用，可在模型详情中修正。服务商可能对原生搜索额外收费。
 - 从旧版升级后，本机数据自动迁移到 SQLite。消息、附件、服务商和密钥按记录加密，迁移通过回读校验后才移除旧文件。
-- 上下文占用为估算值，未获知窗口大小时按 32K 计算。达到 80% 时提醒，默认在 85% 时本地摘录较早的文字、略去早期图片。可以关闭自动压缩。
+- 上下文占用为估算值，未获知窗口大小时按 32K 计算。达到 80% 时提醒，默认在 85% 时本地摘录较早的文字、略去早期图片。也可以选择只保留最近几轮，或关闭自动压缩。
 - 目录站点仅收到公共目录下载请求。应用不会向它发送密钥、接口地址、模型名称或对话。检查更新或打开更新日志时会访问 GitHub。
-- 备份包含回收站、用量统计，默认也包含 API 密钥。勾选 **不包含 API Key** 后，恢复时需重新填写密钥。此选项不会清理你写进消息正文的敏感内容。请妥善保管备份文件及密码，卸载前先备份。恢复会覆盖设备上的当前数据。
+- 备份默认不含 API Key，可排除图片和附件。敏感正文仍会保留。卸载前请导出加密备份并妥善保管密码。可导入 Windows 备份，恢复时选择合并或覆盖。
+
+## 在手机和电脑之间迁移
+
+在原设备的 **备份与恢复** 中导出加密的 `.loopline` 文件，传到另一台设备后导入并输入备份密码。默认不包含 API Key，也可以排除附件。两端通过文件手动迁移，没有云同步。Windows 会追加记录，重复导入可能产生副本。Android 可选择合并或覆盖。
 
 ## 开发与致谢
 
-客户端由 Java、Android WebView 和本地 HTML、CSS、JavaScript 构建。详见 [构建与回归测试](client/README.md#开发)。
+- [Windows](desktop/README.md#开发与测试) 使用 Tauri 2、React、TypeScript 和 Rust。在 `desktop/` 运行 `npm ci` 和 `npm run tauri build`。
+- [Android](client/README.md#开发) 使用 Java、Android WebView 和本地 HTML、CSS、JavaScript。
 
 感谢 [Lucide](assets/lucide-LICENSE)、[Lobe Icons](assets/lobe-LICENSE)、[markdown-it](client/vendor/markdown-it/LICENSE)、[KaTeX](client/vendor/katex/LICENSE) 和 [highlight.js](client/vendor/highlight/LICENSE)。
+
+桌面字体使用 [Geist](desktop/public/assets/geist-LICENSE)。两端内置的精简模型目录来自 [Owlbay 与贡献者的 ModelInfo 数据](client/vendor/modelinfo-LICENSE)。

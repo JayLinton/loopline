@@ -25,6 +25,7 @@ function navigatePage(direction,render){
 function push(name,id,anchor){
  if(overlay.hidden)focusBefore=document.activeElement
  else stack.at(-1).scroll=sheet.querySelector('.sheetBody')?.scrollTop
+ if(name==='backup'){skipKeys=true;skipMedia=false}
  const frame={name,id,anchor}
  if(name==='provider'){
   frame.draft=anchor?.preset??newDraft(id)
@@ -36,6 +37,7 @@ function push(name,id,anchor){
   ensureDirectory(frame.draft)
   frame.custom=frame.draft.customEfforts[id]??null
   frame.media=frame.draft.customMedia[id]??null
+  frame.searchMode=({true:'yes',false:'no'})[frame.draft.customSearch?.[id]]||'auto'
   if(prev.name==='selection'){
    prev.query=$('findModels').value
    prev.listTop=$('available').scrollTop
@@ -56,7 +58,7 @@ function back(){
  if($('purgeConfirm')?.open)return $('purgeConfirm').close()
  if($('notesDrawer'))return hideNotes()
  if(stack.at(-1)?.name==='backup'&&transferring)return notify(tr('正在处理备份'))
- if(stack.at(-1)?.name==='confirmImport')Mori.finishImport(false)
+ if(stack.at(-1)?.name==='confirmImport'){reviewBackup=null;Mori.finishImport(false)}
  const frame=stack.at(-1)
  if(frame?.name==='provider')return guardProviderExit(frame,leaveSheet)
  leaveSheet()
@@ -119,6 +121,7 @@ function preferences(){
   toggle('background','radio',tr('后台生成'),background),tr('发送与生成'))+
  group(toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+
   toggle('tokens','chart-column',tr('显示回复 Token 数'),showTokens),tr('回复显示'))+
+ group('<div class="inset">'+segment('compression',[['extract',tr('本地摘录')],['recent',tr('保留最近')],['off',tr('关闭')]],compression)+'</div>',tr('上下文压缩策略'),compressionHelp())+
  sharingOptions()+
  group(toggle('haptics','smartphone',tr('设置触感反馈'),haptics),tr('交互'))
 }
@@ -264,7 +267,7 @@ function drawSheet(){
  case 'appearance':title=tr('外观与字号');contents=appearance();break
  case 'confirmImport':
   title=tr('确认恢复')
-  contents=group(line('confirmRestore','upload',tr('覆盖并恢复'),'','','red')+line('back','x',tr('取消'),'',''),tr('备份内有 ')+id,tr('恢复会替换本机所有对话、密钥和设置，无法撤销。'))
+  contents=group(line('mergeBackup','plus',tr('合并并跳过重复对话'),'','','link')+line('confirmRestore','upload',tr('覆盖并恢复'),'','','red')+line('back','x',tr('取消'),'',''),tr('备份内有 ')+id,tr('合并保留本机设置。覆盖会替换全部本机数据，无法撤销。'))
   break
  case 'backup':title=tr('备份与恢复');contents=backupForm();break
  case 'about':title=tr('关于');contents=about();break
@@ -310,11 +313,11 @@ function drawSheet(){
   title=tr('添加到对话')
   contents='<div class="attachmentActions">'+[['camera','camera','相机'],['upload','images','相册'],['document','file-text','文件']]
    .map(([action,icon,label])=>'<button data-do="'+action+'">'+svg(icon,24)+tr(label)+'</button>').join('')+'</div>'+
-   group(toggle('web','globe',tr('联网搜索'),active.web)+line('context','layers-2',tr('上下文'),contextPercent()),'',tr('文件上限 4 MiB。联网由当前服务商提供，可能额外计费。'))
+   group(searchToggle()+line('context','layers-2',tr('上下文'),contextPercent()),'',canSearch(active.model)?tr('文件上限 10 MiB。联网由当前服务商提供，可能额外计费。'):tr('当前模型或接口未启用原生联网。'))
   break
  case 'zoom':
   title=tr('查看图片')
-  contents=`<button data-do="dismiss" aria-label="${tr('退出预览')}"><img alt="${tr('照片预览')}" src="${msg.pic}"></button>`
+  contents='<div id="viewer"><output></output></div>'
  }
  const page=stack[0].name==='settings'||name==='reader'
  const leading=page||stack.length>1?button('back','chevron-left',tr('返回'),23):save?'<button data-do="dismiss" class="link">'+tr('取消')+'</button>':'<span></span>'
@@ -331,6 +334,7 @@ function drawSheet(){
  $('effort').setAttribute('aria-expanded',String(name==='effort'))
  sheet.setAttribute('aria-label',title)
  sheet.innerHTML=name==='zoom'?trailing+contents:(dropdown||name==='effort'?'':header)+'<div class="sheetBody">'+contents+'</div>'+footer
+ if(name==='zoom')bindGallery(+id)
  if(dropdown)placeModels()
  if(name==='message'||name==='options'){
   sheet.innerHTML='<div class="sheetBody">'+contents+'</div>'

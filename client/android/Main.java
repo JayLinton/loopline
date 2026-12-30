@@ -142,10 +142,11 @@ public final class Main extends Activity {
             archiveResult("error","无法打开文件选择器");
         }
     }
+    private boolean omitMedia;
     private void transfer(Uri uri,boolean export,char[] pass){
         try{
             if(export){
-                JSONObject snapshot=vault.snapshot();
+                JSONObject snapshot=vault.snapshot(omitMedia);
                 if(omitKeys)snapshot.put("credentials",new JSONObject());
                 {
                     JSONArray providers=new JSONObject(snapshot.getString("state")).getJSONArray("providers");
@@ -156,8 +157,15 @@ public final class Main extends Activity {
                         }
                     }
                 }
-                byte[] data=Archive.pack(snapshot,pass);
-                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(data);}
+                File temp=File.createTempFile("backup-", ".encrypted",getCacheDir());
+                try{
+                    try(OutputStream out=new BufferedOutputStream(new FileOutputStream(temp))){Archive.pack(snapshot,pass,out);}
+                    try(InputStream in=new FileInputStream(temp);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                        byte[] buffer=new byte[32768];
+                        for(int n;(n=in.read(buffer))!=-1;)out.write(buffer,0,n);
+                    }
+                }finally{temp.delete();}
+                getSharedPreferences("ui",MODE_PRIVATE).edit().putLong("backup",System.currentTimeMillis()).apply();
                 archiveResult("success","备份已保存");
             }else{
                 try(InputStream input=getContentResolver().openInputStream(uri)){
@@ -165,7 +173,7 @@ public final class Main extends Activity {
                 }
                 archiveResult("review",candidate.getString("state"));
             }
-        }catch(Exception e){
+        }catch(Exception|OutOfMemoryError e){
             candidate=null;
             archiveResult("error",export?"备份失败，请检查空间及文件大小":"密码不正确、文件损坏或格式不受支持");
         }finally{java.util.Arrays.fill(pass,(char)0);}
@@ -246,12 +254,19 @@ public final class Main extends Activity {
                     if(picker!=null)picker.onReceiveValue(null);
                     picker=cb;
                     if(params.isCaptureEnabled()){takePhoto();return true;}
-                    Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                    Intent intent=android.os.Build.VERSION.SDK_INT>=33
+                        ?new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+                        :new Intent(Intent.ACTION_PICK).setDataAndType(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image/*");
                     for(String mime:params.getAcceptTypes())if(mime.contains("application/pdf")){
-                        intent.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","text/plain","text/markdown","text/x-markdown"});
+                        intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","text/plain","text/markdown","text/x-markdown"});
                         break;
                     }
-                    try{startActivityForResult(intent,10);}catch(Exception e){picker=null;cb.onReceiveValue(null);}
+                    try{startActivityForResult(intent,10);}catch(Exception e){
+                        try{
+                            if(Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction()))throw e;
+                            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),10);
+                        }catch(Exception unavailable){picker=null;cb.onReceiveValue(null);}
+                    }
                     return true;
                 }
             });
@@ -351,8 +366,27 @@ public final class Main extends Activity {
                 catch(Exception e){pendingCsv=null;feedback("无法打开文件选择器");}
             });
         }
-        @JavascriptInterface public void backup(boolean export,String secret,boolean skip){
+        @JavascriptInterface public long lastBackup(){return getSharedPreferences("ui",MODE_PRIVATE).getLong("backup",0);}
+        @JavascriptInterface public long backupBytes(boolean media,boolean keys){return vault.size(media,keys);}
+        @JavascriptInterface public void backup(boolean export,String secret,boolean skip,boolean media){
+            omitMedia=media;
             runOnUiThread(()->{omitKeys=skip;document(export,secret);});
+        }
+        @JavascriptInterface public boolean mergeImport(String json,String mapping){
+            JSONObject next=candidate;candidate=null;
+            if(next==null)return false;
+            try{
+                JSONObject credentials=vault.credentialCopy();
+                JSONObject imported=next.getJSONObject("credentials");
+                JSONArray targets=new JSONArray(mapping);
+                for(int i=0;i<targets.length();i++){
+                    String id=String.valueOf(targets.getInt(i));
+                    if(!credentials.has(id)&&imported.has(String.valueOf(i))&&targets.getInt(i)>=0)
+                        credentials.put(id,imported.getJSONObject(String.valueOf(i)).put("id",id));
+                }
+                vault.replace(json,credentials);
+                return true;
+            }catch(Exception|OutOfMemoryError e){return false;}
         }
         @JavascriptInterface public boolean finishImport(boolean commit){
             JSONObject next=candidate;candidate=null;
@@ -360,7 +394,7 @@ public final class Main extends Activity {
             try{
                 vault.replace(next.getString("state"),next.getJSONObject("credentials"));
                 return true;
-            }catch(Exception e){return false;}
+            }catch(Exception|OutOfMemoryError e){return false;}
         }
         @JavascriptInterface public void notifications(){
             runOnUiThread(()->{
@@ -437,6 +471,9 @@ public final class Main extends Activity {
             try{return vault.draft(chat,text);}catch(Exception e){return false;}
         }
         @JavascriptInterface public boolean hasVault(){return vault!=null;}
+        @JavascriptInterface public String thread(long id){
+            try{return vault.messages(id);}catch(Exception e){return "";}
+        }
         @JavascriptInterface public String load(){return vault.load();}
         @JavascriptInterface public boolean save(String state,String change){
             try{vault.write(state,change);return true;}catch(Exception e){return false;}

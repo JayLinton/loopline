@@ -1,0 +1,202 @@
+.filters {
+  gap: 10px;
+}
+.filter {
+  position: relative;
+  min-width: 0;
+  max-width: 52%;
+}
+.filterValue {
+  max-width: 100%;
+  border-radius: 20px;
+  background: var(--chip);
+  font-size: 13px;
+  padding: 8px 14px;
+  gap: 9px;
+}
+.filterValue[aria-expanded="true"] {
+  color: var(--blue);
+}
+.filter .choices {
+  position: absolute;
+  min-width: 190px;
+  width: max-content;
+  max-width: 280px;
+  top: calc(100% + 6px);
+  background: var(--glass);
+  box-shadow: var(--popup);
+  backdrop-filter: blur(24px);
+  z-index: 2;
+  animation: reveal 0.18s var(--ease);
+}
+.choices .item {
+  height: 35px;
+  font-size: 13px;
+}
+.statCards {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 20px 0;
+  background: var(--side);
+  padding: 20px 4px;
+  border-radius: 18px;
+  gap: 14px 0;
+}
+.statCards > div {
+  flex: 1;
+  padding-inline: 18px;
+  display: grid;
+  gap: 4px;
+}
+.statCards > div + div {
+  border-left: 1px solid var(--edge);
+}
+.statCards strong,
+.storageHero strong {
+  font-size: 24px;
+  font-weight: 580;
+  letter-spacing: -0.7px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.panelHeading {
+  margin: 16px 0 9px;
+}
+.panelHeading b {
+  font-size: 14px;
+  font-weight: 560;
+}
+.calendar .panelHeading {
+  margin-left: -8px;
+}
+.heatmap {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  text-align: center;
+}
+.heatmap button {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  color: var(--sub);
+  height: clamp(25px, 4.3vh, 38px);
+  background: var(--side);
+}
+.heatmap button[data-level="1"] {
+  background: color-mix(in srgb, var(--red) 17%, var(--side));
+  color: var(--ink);
+}
+.heatmap button[data-level="2"] {
+  background: color-mix(in srgb, var(--red) 32%, var(--side));
+  color: var(--ink);
+}
+.heatmap button[data-level="3"] {
+  background: #e58162;
+  color: #351c15;
+}
+.heatmap button[data-level="4"] {
+  background: #bf4428;
+  color: white;
+}
+.heatmap button[aria-pressed="true"],
+.heatmap button:hover:not(:disabled) {
+  outline: 1.5px solid var(--red);
+  outline-offset: -1px;
+}
+.heatmap button:disabled {
+  opacity: 0.35;
+}
+.storageHero {
+  color: var(--sub);
+  margin: 30px 0 9px;
+}
+.storageHero strong {
+  margin-left: auto;
+  color: var(--ink);
+}
+.meter {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  background: var(--chip);
+  border-radius: 9px;
+  margin-bottom: 20px;
+}
+.storageRows > .setting > i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+.meter i:first-child,
+.storageRows > div:first-child i {
+  background: #dc704d;
+}
+.meter i:nth-child(2),
+.storageRows > div:nth-child(2) i {
+  background: #5e8bdb;
+}
+.meter i:nth-child(3),
+.storageRows > div:nth-child(3) i {
+  background: #54ad99;
+}
+.meter i:nth-child(4),
+.storageRows > div:nth-child(4) i {
+  background: #d5ac66;
+}
+.storageRows .setting > span:last-of-type {
+  font-size: 13px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.storageRows .choice,
+.retention .choice,
+.binRow .choice {
+  color: var(--blue);
+  background: var(--aqua);
+  border-radius: 20px;
+  padding: 6px 13px;
+}
+.retention {
+  background: var(--side);
+  border-radius: 16px;
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+.retention input {
+  background: var(--key);
+  width: 60px;
+  text-align: center;
+  border-radius: 9px;
+  padding: 6px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.retention input:focus {
+  box-shadow: 0 0 0 2px var(--aqua);
+}
+.binRow small {
+  display: block;
+  margin-top: 3px;
+}
+.panelHeading .danger,
+.binRow .danger {
+  color: var(--red);
+}
+@media (max-height: 680px) {
+  .statCards {
+    margin: 10px 0;
+    padding: 10px;
+  }
+  .statCards strong {
+    font-size: 21px;
+  }
+  .calendar .panelHeading {
+    margin-block: 4px;
+  }
+  .heatmap {
+    gap: 4px;
+  }
+  .settings .statsPage h2 {
+    margin-bottom: 12px;
+  }
+}

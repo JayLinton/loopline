@@ -1,12 +1,14 @@
 {
-  "version": "0.22.6",
-  "date": "2026-12-29",
+  "version": "0.23.0",
+  "date": "2026-12-30",
   "zh": [
-    "修复 · 正文中的纯文本网址和单独用反引号包裹的网址现在可点击，显示为无下划线的蓝色链接。",
-    "修复 · 确认弹窗打开时不再自动给「继续编辑」等按钮加上蓝色边框。"
+    "新增 · 对话导航、图片手势浏览与上下文压缩策略。",
+    "优化 · 按需读取历史记录，改进备份、联网能力判断与流式渲染。",
+    "修复 · 相册优先打开照片选择器。"
   ],
   "en": [
-    "Fixed · Plain URLs and standalone URLs in backticks now appear as clickable blue links without underlines.",
-    "Fixed · Opening a confirmation dialog no longer puts a blue outline around buttons such as Keep editing."
+    "Added · Conversation navigation, photo gestures and context compression preferences.",
+    "Changed · Load history on demand and improve backups, search capability checks and streaming.",
+    "Fixed · Open the photo picker for gallery attachments."
   ]
 }

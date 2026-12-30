@@ -1,0 +1,304 @@
+.about {
+  width: min(478px, 100%);
+  margin: 14px auto 0;
+  display: grid;
+  gap: 16px;
+}
+.aboutBrand {
+  display: grid;
+  justify-items: center;
+  margin-bottom: 10px;
+}
+.aboutBrand img {
+  padding: 10px;
+  background: white;
+  border-radius: 20px;
+  box-shadow:
+    0 4px 14px #17172c0b,
+    0 0 0 1px var(--line);
+  margin-bottom: 12px;
+}
+.aboutBrand strong {
+  font-size: 26px;
+  font-weight: 690;
+  letter-spacing: -0.85px;
+}
+.aboutBrand button {
+  font-size: 13px;
+  padding: 3px 9px;
+  color: var(--muted);
+}
+.aboutRows {
+  background: var(--side);
+  border-radius: 18px;
+  padding: 3px 0;
+  overflow: hidden;
+}
+.aboutRows > button {
+  width: 100%;
+  height: 51px;
+  padding: 0 18px;
+  gap: 13px;
+  position: relative;
+  border-radius: 0;
+}
+.aboutRows > button:active {
+  transform: none;
+}
+.aboutRows > button + button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 18px;
+  height: 1px;
+  background: var(--line);
+}
+.aboutRows button > svg:first-child {
+  color: var(--sub);
+}
+.aboutRows button > svg:last-child,
+.aboutRows [role="status"] {
+  color: var(--muted);
+}
+.aboutRows [role="status"] {
+  display: flex;
+  font-size: 13px;
+}
+.aboutRows [role="status"].highlight {
+  color: var(--blue);
+}
+.dark .aboutRows img {
+  filter: invert(1);
+}
+.aboutDetail {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  animation: aboutEnter 0.2s var(--ease);
+}
+.aboutDetail h2 {
+  flex: none;
+}
+.aboutBody {
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+  padding: 0 8px 12px 0;
+}
+.releaseHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.releaseHeading:not(:first-child) {
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.aboutBody h4 {
+  font-size: 14px;
+  margin: 18px 0 5px;
+  font-weight: 600;
+}
+.aboutBody h4:first-child {
+  margin-top: 0;
+}
+.aboutBody p,
+.aboutBody pre {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.releaseHeading strong {
+  font-weight: 560;
+  font-size: 16px;
+}
+.releaseHeading span,
+.aboutBody summary span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.allReleases {
+  padding: 6px 8px;
+  margin: 18px 0 0 -8px;
+  color: var(--blue);
+}
+.aboutBody summary {
+  padding: 10px 0;
+}
+.aboutBody pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  margin: 6px 0 14px;
+}
+.aboutBody details + details {
+  border-top: 1px solid var(--line);
+}
+@keyframes aboutEnter {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+.settings .keymap > div {
+  height: 48px;
+  font-size: 14px;
+}
+.settings .keymap > div + div {
+  border-top: 1px solid var(--line);
+}
+.settings .keymap kbd {
+  background: var(--chip);
+  border: 1px solid var(--line);
+  padding: 3px 8px;
+}
+@media (max-height: 660px) {
+  .about {
+    margin-top: 0;
+    gap: 12px;
+  }
+  .aboutBrand {
+    margin: 0;
+  }
+  .aboutBrand img {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 5px;
+  }
+  .aboutRows > button {
+    height: 45px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aboutDetail {
+    animation: none;
+  }
+}
+.panelWindow {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--paper);
+}
+/* The native window is transparent. Keep all four corners clear in both themes. */
+:root.settingsWindow,
+.settingsWindow body {
+  background: transparent;
+}
+.settingsWindow:not(.maximized) #root {
+  /* Match the 32 logical pixels added to each dimension in panels.rs. */
+  --gutter: 16px;
+  display: grid;
+  grid-template:
+    var(--gutter) minmax(0, 1fr) var(--gutter) / var(--gutter)
+    minmax(0, 1fr) var(--gutter);
+  height: 100dvh;
+}
+.settingsWindow:not(.maximized) .panelWindow {
+  grid-area: 2 / 2;
+  height: auto;
+  overflow: hidden;
+  border-radius: var(--settings-radius);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 3px 10px #16192b1c,
+    0 1px 3px #16192b0d;
+}
+.settingsWindow.dark:not(.maximized) .panelWindow {
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 3px 10px #0005,
+    0 1px 3px #0002;
+}
+.settingsWindow:not(.maximized) #root > .guard {
+  inset: var(--gutter);
+  border-radius: var(--settings-radius);
+  overflow: hidden;
+}
+.settingsWindow.maximized .resizeEdge {
+  display: none;
+}
+.panelWindow > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 22px 16px 30px;
+  user-select: none;
+}
+.panelWindow h1,
+.panelWindow h2,
+.guard .confirm h2 {
+  font-size: 19px;
+  font-weight: 620;
+  letter-spacing: -0.3px;
+}
+.panelWindow h2,
+.guard .confirm h2 {
+  margin: 0 0 20px;
+}
+.panelWindow .panelClose {
+  background: var(--chip);
+  width: 31px;
+  height: 31px;
+}
+.panelWindow .panelClose:hover {
+  background: var(--selected);
+}
+.panelWindow > section,
+.panelWindow > .aboutBody {
+  flex: 1;
+  padding: 7px 26px 22px 30px;
+  scrollbar-gutter: stable;
+  animation: none;
+}
+.panelWindow .aboutBody summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+}
+.panelWindow .aboutBody summary span {
+  margin-left: auto;
+}
+.panelWindow .aboutBody summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.4px solid var(--muted);
+  border-bottom: 1.4px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.18s var(--ease);
+  margin: 0 5px 2px 2px;
+}
+.panelWindow details[open] summary::after {
+  transform: rotate(-135deg);
+}
+.panelWindow .panelFooter {
+  flex: none;
+  padding: 12px 30px 22px;
+}
+.panelFooter .confirmbar {
+  margin: 0;
+}
+.panelWindow .error {
+  margin: 0 0 10px;
+}
+.panelWindow > section {
+  padding-bottom: 0;
+}
+.panelWindow .details {
+  padding-bottom: 18px;
+}
+.panelWindow .catalog {
+  margin-bottom: 8px;
+}
+.panelWindow .model-id {
+  margin-top: -9px;
+}
+.panelWindow .formline .segment button {
+  font-size: 13px;
+}

@@ -1,7 +1,7 @@
 let languageMode='auto'
 const resolveLanguage=()=>languageMode==='auto'?Mori.systemLanguage():languageMode
 let language=resolveLanguage()
-const english={
+const english={"对话导航": "Conversation timeline", "读取对话失败": "Could not load chat", "开启": "On", "跟随模型": "Use model default", "联网能力": "Web search support", "仅在接口支持原生联网时开启。": "Enable only if the endpoint supports native search.", "当前模型或接口未启用原生联网。": "Native search is unavailable for this model or endpoint.", "本地摘录": "Excerpts", "保留最近": "Recent only", "上下文压缩策略": "Context compression", "保留完整上下文，接近上限时提醒。": "Keep the full context and warn near the limit.", "达到 85% 后仅发送最近的对话，原消息保留。": "At 85% send only recent messages. The transcript stays intact.", "达到 85% 后摘录早期消息的开头与结尾，不额外计费。": "At 85% keep excerpts from the start and end of older messages at no additional cost.", "不包含图片与附件": "Exclude photos and attachments", "合并并跳过重复对话": "Merge and skip duplicate chats", "合并保留本机设置。覆盖会替换全部本机数据，无法撤销。": "Merge keeps local preferences. Replace permanently overwrites all local data.", "预计大小约 ": "Estimated size ", "上限 128 MiB": "128 MiB limit", "上次备份": "Last backup", "暂无": "None yet",
  "启动时打开":"Open on launch",
  "放弃未保存的修改？":"Discard unsaved changes?",
  "退出后，本次修改将丢失。":"You’ll lose your changes to this provider.",
@@ -24,11 +24,11 @@ const english={
  "联网搜索":"Web search",
  "重置":"Reset",
  "请检查 API 地址，并确认服务商支持 /responses":"Check the API base URL and confirm your provider supports /responses.",
- "文件上限 4 MiB。联网由当前服务商提供，可能额外计费。":"4 MiB per file. Your provider may charge extra for web search.",
- "文件需非空且不超过 4 MiB":"Choose a nonempty file up to 4 MiB",
+ "文件上限 10 MiB。联网由当前服务商提供，可能额外计费。":"10 MiB per file. Your provider may charge extra for web search.",
+ "文件需非空且不超过 10 MiB":"Choose a nonempty file up to 10 MiB",
  "请选择 PDF 或 UTF-8 编码的 TXT、MD 文件":"Select a PDF or a UTF-8 TXT or MD file",
  "模型详情中已关闭文档输入":"Document input is disabled in model details",
- "上下文文件超过 8 MiB，请缩短上下文":"Files exceed 8 MiB. Shorten your context.",
+ "上下文文件超过 32 MiB，请缩短上下文":"Files exceed 32 MiB. Shorten your context.",
  "正在编辑消息":"Editing message",
  "取消编辑":"Cancel editing",
  "请确认当前接口与模型支持所选文件或联网工具":"Check that the endpoint and model support these files or web search",

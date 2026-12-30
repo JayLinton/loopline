@@ -177,6 +177,7 @@ function syncDock(){
 }
 const toBottom=(smooth=false)=>scrollArea.scrollTo({top:scrollArea.scrollHeight,behavior:smooth?'smooth':'instant'})
 function scrolling(){
+ refreshRail()
  if(app.classList.contains('keyboardMoving'))return
  const gap=bottomGap()
  $('main').classList.toggle('flatBackdrop',scrollArea.scrollHeight<=scrollArea.clientHeight+1)
@@ -198,7 +199,7 @@ function message(m,i){
  const waiting=job?.msg===m
  const who=m.model && m.model!==active.model?`<div class="by">${modelLogo(modelId(m.model),16)}${safe(fullModelName(m.model))}</div>`:''
  return `<article data-msg="${i}" class="${m.role}">${m.role==='me'?
- (m.file?fileTag(m.file):'')+(m.pic?`<button data-do="zoom:${i}" aria-label="${tr('放大照片')}" class="photo"><img src="${m.pic}" alt="${tr('对话中的照片')}"></button>`:'')+(m.text?`<div class="bubble" tabindex="0">${safe(m.text)}</div>`:''):
+ (m.file?fileTag(m.file):'')+(m.pic?`<button data-do="zoom:${i}" aria-label="${tr('放大照片')}" class="photo"><img loading="lazy" decoding="async" src="${m.pic}" alt="${tr('对话中的照片')}"></button>`:'')+(m.text?`<div class="bubble" tabindex="0">${safe(m.text)}</div>`:''):
  who+`<div class="reply">${replyBody(m,i)}</div>${waiting?'':versionsBar(m,i)+actionBar(m,i)}`}</article>`
 }
 function renderThread(bottom=false){
@@ -211,6 +212,7 @@ function renderThread(bottom=false){
   if(next)next.insertAdjacentHTML('beforebegin',boundaryMark())
   else $('thread').insertAdjacentHTML('beforeend',boundaryMark())
  }
+ buildRail()
  updateUsage()
  const origin=active.parent&&chats.find(c=>c.id===active.parent)
  if(origin)$('thread').insertAdjacentHTML('afterbegin',`<button class="origin" data-do="chat:${origin.id}">${svg('git-branch',15)}<span>${tr('返回原对话 · ')}${safe(origin.title)}</span></button>`)
@@ -233,7 +235,7 @@ function renderList(){
  let list=''
  for(const [key,label] of Object.entries({pinned:'置顶',today:'今天',yesterday:'昨天',week:'过去 7 天',older:'更早'})){
   const group=tr(label)
-  const rows=chats.filter(c=>(c.messages.length||c.parent)&&(c.pinned?tr('置顶'):dayGroup(c.updated))===group)
+  const rows=chats.filter(c=>(messageCount(c)||c.parent||c.draft||c.pic||c.file)&&(c.pinned?tr('置顶'):dayGroup(c.updated||Date.now()))===group)
   if(!rows.length)continue
   const open=!folded.has(key)
   list+=`<h3><button data-do="fold:${key}" aria-expanded="${open}" aria-controls="bucket-${key}">${group}${svg('chevron-down',14)}</button></h3><div id="bucket-${key}" ${open?'':'hidden'}>`+rows.map(c=>`<div class="chatitem ${c===active?'selected':''}"><button data-do="chat:${c.id}" class="title" title="${safe(c.title)}">${safe(c.title)}</button>${button('options:'+c.id,'ellipsis',tr('管理对话'),18)}</div>`).join('')+'</div>'
@@ -284,6 +286,7 @@ function sidebar(on){
  $('main').inert=mobile.matches&&on
 }
 function choose(c,initial=false){
+ if(c.toJSON){try{void c.messages}catch{return}}
  editing=null
  active=c
  if(mobile.matches)sidebar(false)
@@ -297,7 +300,7 @@ function choose(c,initial=false){
  $('chats').scrollTop=0
 }
 function createChat(initial=false){
- const blank=chats.find(c=>!c.parent&&!c.messages.length&&!c.draft&&!c.pic&&!c.file)
+ const blank=chats.find(c=>!c.parent&&!messageCount(c)&&!c.draft&&!c.pic&&!c.file)
  if(blank){blank.model=preferred;blank.web=true;return choose(blank,initial)}
  const c=conversation(++uid,tr('新对话'),tr('今天'),'','',preferred)
  chats.unshift(c)

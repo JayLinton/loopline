@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
-import org.json.JSONObject;
+import org.json.*;
 
 final class Vault {
     private static final String ALIAS = "mori.private.v1";
@@ -36,8 +36,8 @@ final class Vault {
         try{
             db.execSQL("CREATE TABLE IF NOT EXISTS records (id TEXT NOT NULL, part INTEGER NOT NULL, value BLOB NOT NULL, PRIMARY KEY(id,part)) WITHOUT ROWID");
             if(db.getVersion()==1){
-                records=read();
-                state=records.decode();
+                records=read(" WHERE id NOT GLOB '*message/*'");
+                state=records.decode(true);
                 credentials=records.secrets();
             }else if(db.getVersion()!=0)throw new IOException("Unknown storage version");
             else if(file.getBaseFile().exists()||new File(dir,"mori.bin.bak").exists()){
@@ -66,9 +66,10 @@ final class Vault {
         System.arraycopy(bytes,0,result,12,bytes.length);
         return result;
     }
-    private Records read() throws Exception {
+    private Records read() throws Exception {return read("");}
+    private Records read(String filter) throws Exception {
         Records out=new Records();
-        try(Cursor c=db.rawQuery("SELECT id,part,value FROM records ORDER BY id,part",null)){
+        try(Cursor c=db.rawQuery("SELECT id,part,value FROM records"+filter+" ORDER BY id,part",null)){
             ByteArrayOutputStream buffer=new ByteArrayOutputStream();
             String last=null;
             int n=0;
@@ -85,7 +86,7 @@ final class Vault {
             }
             if(last!=null)out.rows.put(last,buffer.toString("UTF-8"));
         }
-        if(!out.rows.containsKey("settings"))throw new IOException("Missing state");
+        if(!filter.startsWith(" WHERE id GLOB")&&!out.rows.containsKey("settings"))throw new IOException("Missing state");
         return out;
     }
     private void store(String id,String value) throws Exception {
@@ -100,7 +101,7 @@ final class Vault {
     }
     synchronized String load(){
         if(state==null){
-            try{state=records.decode();}
+            try{state=records.decode(true);}
             catch(Exception e){throw new IllegalStateException(e);}
         }
         return state;
@@ -136,20 +137,55 @@ final class Vault {
         }
         save(next,copy,false);
     }
-    synchronized JSONObject snapshot() throws Exception {
-        return new JSONObject().put("state",load()).put("credentials",new JSONObject(credentials.toString()));
+    synchronized String messages(long id) throws Exception {
+        int n=new JSONObject(records.rows.get("chat/"+id)).getInt("messages");
+        if(n==0)return "[]";
+        Records subset=read(" WHERE id GLOB 'message/"+id+"/*' OR id GLOB 'photo/message/"+id+"/*' OR id GLOB 'file/message/"+id+"/*'");
+        String body=subset.messages(id,n).toString();
+        records.rows.putAll(subset.rows);
+        return body;
+    }
+    synchronized JSONObject credentialCopy() throws Exception {return new JSONObject(credentials.toString());}
+    synchronized long size(boolean omitMedia,boolean omitKeys){
+        String sql="SELECT sum(length(value)) FROM records WHERE 1=1"+(omitMedia?" AND id NOT GLOB 'file/*' AND id NOT GLOB 'photo/*'":"")+(omitKeys?" AND id NOT GLOB 'key/*'":"");
+        try(Cursor c=db.rawQuery(sql,null)){return c.moveToFirst()?c.getLong(0):0;}
+    }
+    synchronized JSONObject snapshot(boolean omitMedia) throws Exception {
+        Records full=omitMedia?read(" WHERE id NOT GLOB 'photo/*' AND id NOT GLOB 'file/*'"):read();
+        if(omitMedia){
+            for(Map.Entry<String,String> row:full.rows.entrySet()){
+                if(!row.getKey().startsWith("message/")&&!row.getKey().startsWith("chat/"))continue;
+                JSONObject obj=new JSONObject(row.getValue());
+                obj.remove("file");
+                obj.remove("fileOnly");
+                obj.remove("imageOnly");
+                row.setValue(obj.toString());
+            }
+        }
+        return new JSONObject().put("state",full.decode()).put("credentials",new JSONObject(credentials.toString()));
     }
     synchronized void replace(String next,JSONObject copy) throws Exception {
         save(next,copy,true);
     }
     private void save(String next,JSONObject copy,boolean verify) throws Exception {
-        Records updated=Records.encode(next,copy);
+        Records updated=Records.encode(next,copy,verify?null:records);
+        // Numeric message counts are untouched conversations. Preserve unopened rows.
         if(!verify&&records.rows.equals(updated.rows)){state=next;return;}
         db.beginTransaction();
         try{
-            for(String id:records.rows.keySet())if(!updated.rows.containsKey(id))store(id,null);
+            if(verify)db.execSQL("DELETE FROM records");
+            else for(String id:records.rows.keySet()){
+                if(updated.rows.containsKey(id))continue;
+                if(id.startsWith("chat/")){
+                    String prefix="message/"+id.substring(5)+"/*";
+                    db.execSQL("DELETE FROM records WHERE id GLOB ? OR id GLOB ? OR id GLOB ?",new Object[]{prefix,"photo/"+prefix,"file/"+prefix});
+                }
+                int off=id.indexOf("message/");
+                if(off>=0&&updated.retained.contains(id.substring(off+8,id.indexOf('/',off+8))))continue;
+                store(id,null);
+            }
             for(Map.Entry<String,String> row:updated.rows.entrySet()){
-                if(!row.getValue().equals(records.rows.get(row.getKey())))store(row.getKey(),row.getValue());
+                if(verify||!row.getValue().equals(records.rows.get(row.getKey())))store(row.getKey(),row.getValue());
             }
             if(verify){
                 Records check=read();

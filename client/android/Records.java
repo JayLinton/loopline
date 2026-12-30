@@ -7,6 +7,7 @@ import org.json.*;
 // Stable chat IDs keep message rows unchanged when a chat moves in the sidebar or to Trash.
 final class Records {
     final Map<String,String> rows=new HashMap<>();
+    final Set<String> retained=new HashSet<>();
     private void put(String key,String value) throws IOException {
         if(rows.put(key,value)!=null)throw new IOException("Duplicate row");
     }
@@ -34,6 +35,9 @@ final class Records {
         return obj;
     }
     static Records encode(String state,JSONObject credentials) throws Exception {
+        return encode(state,credentials,null);
+    }
+    static Records encode(String state,JSONObject credentials,Records prior) throws Exception {
         Records out=new Records();
         JSONObject root=new JSONObject(state);
         JSONArray providers=root.getJSONArray("providers");
@@ -46,6 +50,12 @@ final class Records {
                 JSONObject c=chats.getJSONObject(i);
                 long id=c.getLong("id");
                 ids.put(id);
+                if(prior!=null && c.opt("messages") instanceof Number){
+                    if(new JSONObject(prior.get("chat/"+id)).getInt("messages")!=c.getInt("messages"))throw new IOException("Stale thread");
+                    out.retained.add(String.valueOf(id));
+                    out.split("chat/"+id,c);
+                    continue;
+                }
                 JSONArray messages=c.getJSONArray("messages");
                 for(int j=0;j<messages.length();j++)out.split("message/"+id+"/"+j,messages.getJSONObject(j));
                 c.put("messages",messages.length());
@@ -75,7 +85,13 @@ final class Records {
         }
         return result;
     }
-    String decode() throws Exception {
+    JSONArray messages(long id,int n) throws Exception {
+        JSONArray items=new JSONArray();
+        for(int j=0;j<n;j++)items.put(join("message/"+id+"/"+j));
+        return items;
+    }
+    String decode() throws Exception {return decode(false);}
+    String decode(boolean headers) throws Exception {
         if(rows.isEmpty())return "";
         JSONObject root=new JSONObject(get("settings"));
         JSONArray providers=new JSONArray();
@@ -88,10 +104,8 @@ final class Records {
             for(int i=0;i<ids.length();i++){
                 long id=ids.getLong(i);
                 JSONObject c=join("chat/"+id);
-                JSONArray messages=new JSONArray();
-                int n=c.getInt("messages");
-                for(int j=0;j<n;j++)messages.put(join("message/"+id+"/"+j));
-                chats.put(c.put("messages",messages));
+                if(!headers)c.put("messages",messages(id,c.getInt("messages")));
+                chats.put(c);
             }
             root.put(bucket,chats);
         }

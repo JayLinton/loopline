@@ -1,7 +1,7 @@
-const fileLimit=4*1024*1024
+const fileLimit=10*1024*1024
 const fileMimes={pdf:'application/pdf',txt:'text/plain',md:'text/markdown'}
 function validFile(f){
- if(!f||typeof f.name!=='string'||f.name.length>128||/[\\/\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(f.name))return false
+ if(!f||typeof f.name!=='string'||f.name.length>255||/[\\/\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(f.name))return false
  const ext=f.name.split('.').pop().toLowerCase()
  if(!Object.hasOwn(fileMimes,ext)||fileMimes[ext]!==f.mime||typeof f.data!=='string'||
    !Number.isInteger(f.size)||f.size<1||f.size>fileLimit||f.data.length!==4*Math.ceil(f.size/3))return false
@@ -44,7 +44,7 @@ $('documentInput').onchange=async e=>{
  const selected=e.target.files[0],target=draftFor(active)
  e.target.value=''
  if(!selected)return
- if(!selected.size||selected.size>fileLimit)return notify(tr('文件需非空且不超过 4 MiB'))
+ if(!selected.size||selected.size>fileLimit)return notify(tr('文件需非空且不超过 10 MiB'))
  const name=selected.name.replace(/[\\/\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'_').slice(-128)
  const mime=fileMimes[name.split('.').pop().toLowerCase()]
  const reader=new FileReader()

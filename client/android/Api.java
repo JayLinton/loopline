@@ -198,7 +198,7 @@ final class Api {
                 if(!gemini&&(!(value instanceof String)||((String)value).trim().isEmpty()))value=m.opt("name");
                 String name=value instanceof String?((String)value).trim():"";
                 JSONObject entry=new JSONObject().put("id",model).put("name",name);
-                for(String key:new String[]{"modalities","input_modalities","output_modalities","architecture","inputTokenLimit","context_length","context_window","max_input_tokens","capabilities","reasoning_effort","supported_reasoning_efforts",
+                for(String key:new String[]{"web_search","webSearch","supports_web_search","tools","modalities","input_modalities","output_modalities","architecture","inputTokenLimit","context_length","context_window","max_input_tokens","capabilities","reasoning_effort","supported_reasoning_efforts",
                         "reasoning_efforts","reasoning_effort_levels","supported_reasoning_levels",
                         "supportedThinkingLevels","thinkingLevels","thinking","supported_parameters","supportedReasoningEfforts"}){
                     if(!m.isNull(key))entry.put(key,m.get(key));

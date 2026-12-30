@@ -77,6 +77,7 @@ def test():
     page('settings')
     page('backup')
     shot('backup08')
+    if js('skipKeys'):click('toggle:skipKeys')
     pwd='test-only-passphrase'
     fill('backupPass',pwd)
     fill('confirmPass',pwd)

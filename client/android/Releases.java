@@ -3,7 +3,7 @@ package app.mori.mobile;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-import org.json.JSONObject;
+import org.json.*;
 import android.util.AtomicFile;
 
 final class Releases {
@@ -16,7 +16,7 @@ final class Releases {
         c.setRequestProperty("User-Agent","Loopline-Android");
         return c;
     }
-    private static JSONObject read(HttpURLConnection c) throws Exception {
+    private static String raw(HttpURLConnection c) throws Exception {
         try(InputStreamReader reader=new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8)){
             StringBuilder json=new StringBuilder();
             char[] buf=new char[4096];
@@ -24,7 +24,7 @@ final class Releases {
                 if(json.length()+n>2000000)throw new IOException();
                 json.append(buf,0,n);
             }
-            return new JSONObject(json.toString());
+            return json.toString();
         }
     }
     private static String version(String tag) throws IOException {
@@ -32,11 +32,22 @@ final class Releases {
         return tag.replaceFirst("^[vV]","");
     }
     private static JSONObject fetch(String repo) throws Exception {
-        HttpURLConnection c=open("https://api.github.com/repos/"+repo+"/releases/latest");
+        HttpURLConnection c=open("https://api.github.com/repos/"+repo+"/releases?per_page=50");
         try{
             c.setRequestProperty("Accept","application/vnd.github+json");
-            JSONObject data=read(c);
-            return new JSONObject().put("version",version(data.getString("tag_name"))).put("date",data.optString("published_at","")).put("body",data.optString("body",""));
+            JSONArray releases=new JSONArray(raw(c));
+            for(int i=0;i<releases.length();i++){
+                JSONObject data=releases.getJSONObject(i);
+                if(data.optBoolean("draft")||data.optBoolean("prerelease"))continue;
+                String tag=data.optString("tag_name","");
+                if(!tag.matches("[vV]?[0-9]{1,9}([.][0-9]{1,9}){2}"))continue;
+                JSONArray assets=data.optJSONArray("assets");
+                for(int a=0;assets!=null&&a<assets.length();a++){
+                    if(assets.getJSONObject(a).optString("name").toLowerCase(java.util.Locale.ROOT).endsWith(".apk"))
+                        return new JSONObject().put("version",version(tag)).put("tag",tag).put("date",data.optString("published_at","")).put("body",data.optString("body",""));
+                }
+            }
+            throw new IOException("No Android package");
         }finally{c.disconnect();}
     }
     private static JSONObject fallback(String repo) throws Exception {
@@ -51,13 +62,13 @@ final class Releases {
             tag=location.substring((base+"tag/").length());
         }finally{c.disconnect();}
         String v=version(tag);
-        JSONObject result=new JSONObject().put("version",v);
+
         c=open("https://raw.githubusercontent.com/"+repo+"/"+tag+"/client/release.json");
         try{
-            JSONObject data=read(c);
-            if(v.equals(data.optString("version"))&&data.has("zh")&&data.has("en"))return data;
+            JSONObject data=new JSONObject(raw(c));
+            if(v.equals(data.optString("version"))&&data.has("zh")&&data.has("en"))return data.put("tag",tag);
         }catch(Exception ignored){}finally{c.disconnect();}
-        return result;
+        throw new IOException("No Android release metadata");
     }
     static synchronized String latest(String repo,File dir){
         AtomicFile file=new AtomicFile(new File(dir,"release.json"));

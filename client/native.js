@@ -33,7 +33,7 @@ function persist(change=null){
  clearTimeout(draftTimer)
  timer=draftTimer=null
  const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,trash,retention,activity,
-  startup,sharing,showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
+  startup,compression,sharing,showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
  if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
  notify(tr('本地保存失败，请检查存储空间'))
  return false
@@ -51,6 +51,31 @@ function scheduleDraft(c){
   if(!Mori.saveDraft(c.id,c.draft))persist()
  },370)
 }
+function prepareThread(c){
+ const n=c.messages
+ function normalize(){
+  markOrigins(c)
+  for(const m of c.messages)if(m.role==='ai'&&!m.text&&!m.error)m.error=tr('上次生成中断')
+ }
+ if(!Number.isSafeInteger(n))return normalize()
+ if(!n){c.messages=[];return}
+ Object.defineProperty(c,'messages',{enumerable:true,configurable:true,get(){
+  const raw=Mori.thread(c.id)
+  if(!raw){notify(tr('读取对话失败'));throw Error('Thread unavailable')}
+  const messages=JSON.parse(raw)
+  if(messages.length!==n)throw Error('Thread length mismatch')
+  delete c.toJSON
+  Object.defineProperty(c,'messages',{value:messages,writable:true,configurable:true,enumerable:true})
+  normalize()
+  return messages
+ }})
+ Object.defineProperty(c,'toJSON',{configurable:true,value(){
+  const header={}
+  for(const key of Object.keys(c))header[key]=key==='messages'?n:c[key]
+  return header
+ }})
+}
+function messageCount(c){return c.toJSON?c.toJSON().messages:c.messages.length}
 function restore(){
  const raw=Mori.load()
  if(!raw)return
@@ -65,6 +90,7 @@ function restore(){
  perModel=s.perModel||{}
  haptics=s.haptics!==false
  background=s.background===true
+ compression=['off','recent'].includes(s.compression)?s.compression:'extract'
  startup=s.startup==='welcome'?'welcome':'last'
  for(const p of s.providers){
   if(p.protocol==='responses'){p.protocol='openai';p.responses=true}
@@ -83,15 +109,13 @@ function restore(){
  trash=s.trash||[]
  for(const c of [...chats,...trash]){
   c.web??=true
-  markOrigins(c)
+  prepareThread(c)
  }
  retention=s.retention??30
  activity=s.activity||{}
  pruneTrash()
  if(launchComplete)loadSavedDirectory()
- for(const c of chats)for(const m of c.messages){
-  if(m.role==='ai'&&!m.text&&!m.error)m.error=tr('上次生成中断')
- }
+
 }
 window.moriBack=()=>{
  if($('providerConfirm')?.open){$('providerConfirm').close();return true}
@@ -222,19 +246,20 @@ async function stream(index=-1,prompt=null,decision=''){
  const explicit=p.customEfforts?.[k]??p.efforts?.[k]??(modelSteps().length?undefined:[])
  if(index>=0&&at<=(chat.start||0))return notify(tr('请先恢复全部上下文'))
  const origin=originFor(id),isolate=decision==='isolate'||sharing==='isolate'
+ const reusedOrigin=edit?chat.messages[edit.index]?.origin:origin
  const view=prompt?{...chat,start:Math.min(chat.start||0,end),messages:[...chat.messages.slice(0,end),prompt]}:chat
  const retryForeign=!prompt&&view.messages[at-1]?.origin!==origin
- if(isolate&&retryForeign)return notify(tr('跨服务商隔离中，请重新输入问题'))
+ if(isolate&&(retryForeign||reusedOrigin!==origin))return notify(tr('跨服务商隔离中，请重新输入问题'))
  const history=outbound(view,at,isolate)
  if(!history.length)return notify(tr('请先恢复全部上下文'))
- if(sharing==='ask'&&!decision&&history.some(m=>m.foreign||m.origin!==origin)){
+ if(sharing==='ask'&&!decision&&(reusedOrigin!==origin||history.some(m=>m.foreign||m.origin!==origin))){
   const resume=value=>{if(chat===active&&id===chat.model&&origin===originFor(id)&&(!prompt||edit===editing))stream(index,prompt,value)}
-  return confirmHistory(p,()=>resume('always'),retryForeign?null:()=>resume('isolate'))
+  return confirmHistory(p,()=>resume('always'),retryForeign||reusedOrigin!==origin?null:()=>resume('isolate'))
  }
- const web=!!chat.web,files=history.filter(m=>m.file)
+ const web=!!chat.web&&canSearch(id),files=history.filter(m=>m.file)
  const manual=p.customMedia?.[k]?.input
  if(files.length&&manual&&!manual.includes('document'))return notify(tr('模型详情中已关闭文档输入'))
- if(files.reduce((total,m)=>total+m.file.size,0)>8*1024**2)return notify(tr('上下文文件超过 8 MiB，请缩短上下文'))
+ if(files.reduce((total,m)=>total+m.file.size,0)>32*1024**2)return notify(tr('上下文文件超过 32 MiB，请缩短上下文'))
  const official=/^https:\/\/api\.openai\.com(?:\/|$)/i.test(p.endpoint)
  const responses=protocol==='openai'&&(p.responses===true||web||official&&files.length>0)
  const body=responses?responsesBody(model,history,effort,web):chatBody(protocol,model,history,effort,explicit)
@@ -256,20 +281,25 @@ async function stream(index=-1,prompt=null,decision=''){
  chat.messages[at]=msg
  const current=job={msg,chat,previous,index:at}
  composer();renderThread(index<0);persist()
- let pending=false
+ let pending=false,lastPaint=0,lastWrite=performance.now()
  const call=current.call=request({background,url:p.endpoint,id:id.split('.')[0],protocol,model,responses,files:!!files.length,body},(delta,type)=>{
   if(type==='reason')msg.reason+=delta
   else msg.text+=delta
+  if(performance.now()-lastWrite>4000){lastWrite=performance.now();persist()}
   if(pending||active!==chat)return
   pending=true
-  requestAnimationFrame(()=>{
+  const paint=()=>{
+   lastPaint=performance.now()
    pending=false
    if(job!==current||active!==chat)return
    const follow=followingLatest&&bottomGap()<4
    const el=$('thread').querySelector('[data-msg="'+at+'"] .reply')
    if(el)el.innerHTML=replyBody(msg,at)
    if(follow)toBottom()
-  })
+  }
+  const wait=Math.min(140,32+msg.text.length/180)-(performance.now()-lastPaint)
+  if(wait>0)setTimeout(()=>requestAnimationFrame(paint),wait)
+  else requestAnimationFrame(paint)
  })
  try{
   const counts=await call.promise

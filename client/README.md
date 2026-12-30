@@ -1,8 +1,8 @@
-# Loopline Android 0.22.6
+# Loopline Android 0.23.0
 
-本地构建产物为 `Loopline-0.22.6.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。当前仅提供安卓预览版。
+本地构建产物为 `Loopline-0.23.0.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。
 
-保留原包名和签名，可直接覆盖安装 Loopline 0.14.0。
+保留原包名和签名，可以覆盖安装签名相同的旧版本。
 
 ## 首次使用
 
@@ -20,7 +20,7 @@
 
 长按自己的消息，选择「重新编辑并发送」。确认发送后会从该位置建立分支，保留原对话。点编辑栏右侧的关闭按钮可恢复原草稿。在「设置 → 对话偏好 → 启动时打开」的下拉菜单中，可选择欢迎页或上次对话。
 
-升级请用相同签名的 APK 覆盖安装。卸载会移除本机数据。卸载前在 **设置 → 备份与恢复 → 导出加密备份** 保存到下载目录或网盘，重装后用原密码选择 **从文件恢复**。恢复会覆盖现有数据，请先备份另存。
+升级请用相同签名的 APK 覆盖安装。卸载会移除本机数据。卸载前在 **设置 → 备份与恢复 → 导出加密备份** 保存到下载目录或网盘，重装后用原密码选择 **从文件恢复**。恢复前可选择合并或覆盖。覆盖会替换本机数据，请先备份另存。
 
 在「关于」页点击「GitHub」直接打开 [Loopline 仓库](https://github.com/JayLinton/loopline)，点击「更新日志」打开底部抽屉，查看发布日期和最新说明或跳转到 [历次发布](https://github.com/JayLinton/loopline/releases)。「检查更新」直接在右侧显示结果。GitHub API 不可用时会查询发布页跳转，离线结果会标注来源。
 
@@ -30,6 +30,10 @@
 
 ## 阅读与操作
 
+对话达到三个问题后，拖动右侧刻度预览并定位问题。点开图片可左右切换、双击或双指缩放，恢复原比例后向下滑关闭。
+
+「设置 → 对话偏好」可选择本地摘录、保留最近或关闭压缩。按估算用量在 80% 提醒、85% 压缩，压缩仅作用于请求。
+
 在聊天区右滑打开抽屉，向左拖动约 28 个逻辑像素即可关闭，也可以快速短划。编辑中的搜索文字和可横向滚动的代码块、表格保留自己的手势。长按历史对话或点击省略号，在触点附近管理对话。长按回复打开就近菜单，点「选取文字」后在原消息中拖动选区两端，可全选、复制或引用片段。
 
 思考区显示服务商返回的 reasoning_content、reasoning、thinking 字符串或开头的 <think> 段落。生成时展开，正文开始后默认折叠。没有返回内容的模型或旧版未保存的思考内容无法补回。
@@ -38,14 +42,14 @@
 
 ## 接口与数据
 
-- 支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文件，上限 4 MiB，每次请求中文档合计上限 8 MiB。新对话默认联网，Chat Completions 专用接口请在「＋」菜单关闭联网。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
+- 支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文档，上限 10 MiB，每次请求中文档合计上限 32 MiB。联网开关位于「＋」菜单，不支持联网的模型会禁用开关。可在模型详情中修正服务商未标明的能力。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
 - Chat Completions 使用 reasoning_effort，Responses 使用 reasoning 配置和流式事件。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误可在模型详情点「重置」并用纯文字重试。
 - Android Keystore 管理本地加密密钥，SQLite 按记录加密保存凭据、附件和对话。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
-- 预览版按整份对话库保存，含大量照片时可能变慢。暂无云同步。
+- 启动时读取会话信息，打开对话后再解密该会话的历史消息和附件。当前对话较长时仍需等待内容加载。暂无云同步。
 - 长按消息新建独立分支。从提问分支可编辑草稿，从回复分支保留截至该回复的对话。
 - 服务商连接测试仅校验模型列表接口并展示耗时，未验证具体模型的生成权限。
 - 在对话偏好开启后台生成后，新请求会使用 Android 前台服务。切换应用时可以继续接收回复，强制停止、系统回收或网络中断可能导致生成中断。
-- 在设置中导出密码加密的 .loopline 文件，默认包含 API 密钥、图片、聊天和偏好设置。可选择「不包含 API Key」，恢复后需重新填写服务商密钥。备份明文上限为 24 MiB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码，恢复会覆盖本机数据。
+- 在设置中导出密码加密的 .loopline 文件，默认不含 API Key，可排除图片与附件。可导入 Windows 加密备份。安卓每份草稿只支持一个同类附件，额外附件会拆分为独立草稿。备份明文上限为 128 MiB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码。合并时保留现有设置和凭据，跳过内容相同的记录。
 - 本轮回归使用 Android 模拟器和本地 HTTP 服务商，覆盖冷启动、聊天、模型发现、多选覆盖与重置及 Responses 请求。未验证真实服务商或实体手机。
 
 ## 开发

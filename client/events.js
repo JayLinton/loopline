@@ -70,6 +70,17 @@ function handle(action){
  const c=chats.find(row=>row.id===+id)
  const m=active.messages[id]
  switch(a){
+ case 'searchMode':{
+  stack.at(-1).searchMode=id
+  for(const b of sheet.querySelectorAll('[data-do^="searchMode:"]'))b.setAttribute('aria-pressed',b.dataset.do===action)
+  break
+ }
+ case 'compression':{
+  const old=compression
+  compression=id
+  if(!persist())compression=old
+  drawSheet();updateUsage();break
+ }
  case 'sharing':{
   const old=sharing
   sharing=id
@@ -133,7 +144,8 @@ function handle(action){
  case 'changes':showNotes();break
  case 'hideNotes':hideNotes();break
  case 'allNotes':Mori.openRepository('changes');break
- case 'github':case 'openRelease':Mori.openRepository(a);break
+ case 'github':Mori.openRepository(a);break
+ case 'openRelease':if(/^[vV]?\d+\.\d+\.\d+$/.test(latest?.tag))Mori.link('https://github.com/JayLinton/loopline/releases/tag/'+latest.tag,false);else Mori.openRepository('changes');break
  case 'clearCache':confirmCache();break
  case 'cancelCache':$('cacheConfirm').close();break
  case 'confirmClear':$('cacheConfirm').close();measureStorage(true);break
@@ -171,13 +183,16 @@ function handle(action){
  case 'font':font=+id;applyLook();drawSheet();break
  case 'toggle':
   if(id==='web'){
+   if(!canSearch(active.model))break
    toggleSearch()
    sheet.querySelector('[data-do="toggle:web"]').setAttribute('aria-checked',String(active.web))
    break
   }
-  if(id==='skipKeys'){
-   skipKeys=!skipKeys
-   sheet.querySelector('[data-do="toggle:skipKeys"]').setAttribute('aria-checked',String(skipKeys))
+  if(id==='skipMedia'||id==='skipKeys'){
+   if(id==='skipMedia')skipMedia=!skipMedia
+   else skipKeys=!skipKeys
+   $('backupSize').innerHTML=backupInfo()
+   sheet.querySelector('[data-do="toggle:'+id+'"]').setAttribute('aria-checked',String(id==='skipMedia'?skipMedia:skipKeys))
    break
   }
   if(id==='compress'){
@@ -222,12 +237,17 @@ function handle(action){
  case 'fieldPick':toggleField(id,idx);break
  case 'resetFields':{
   const frame=stack.at(-1)
+  handle('searchMode:auto')
   frame.media=frame.custom=null
   refreshFields(frame)
   break
  }
  case 'saveName':{
   const {draft,custom,media}=stack.at(-1)
+  const mode=stack.at(-1).searchMode
+  draft.customSearch??={}
+  if(mode==='auto')delete draft.customSearch[id]
+  else draft.customSearch[id]=mode==='yes'
   if(media)draft.customMedia[id]=media
   else delete draft.customMedia[id]
   if(custom)draft.customEfforts[id]=custom
@@ -254,10 +274,10 @@ function handle(action){
  }
  case 'protocol':chooseProtocol(id);break
  case 'probe':fetchModels(stack.at(-1).draft,true);break
- case 'confirmRestore':{
+ case 'mergeBackup':case 'confirmRestore':{
   clearTimeout(timer)
-  if(!Mori.finishImport(true)){back();return notify(tr('恢复失败，原数据已保留'))}
-  closeAll();restore();applyLanguage();applyLook();renderSide();choose(active)
+  if(!(a==='mergeBackup'?mergeBackup():Mori.finishImport(true))){back();return notify(tr('恢复失败，原数据已保留'))}
+  reviewBackup=null;closeAll();restore();applyLanguage();applyLook();renderSide();choose(active)
   notify(tr('已恢复备份'))
   break
  }
@@ -509,7 +529,7 @@ app.addEventListener('contextmenu',e=>{
  if(!selectionRoot)longMenu(e.target,e.clientX,e.clientY)
 })
 app.addEventListener('pointerdown',e=>{
- if(!e.isPrimary)return
+ if(!e.isPrimary||e.target.closest('#viewer,#rail'))return
  ignoreClick=0
  if(selectionRoot){
   if(e.target.closest('#selectionTools'))return
@@ -574,7 +594,7 @@ app.addEventListener('click',e=>{
   if(!b?.matches('[data-do^="saveName:"],[data-do="resetFields"]'))return
  }
  if(b&&readingAction(b))return
- if(b&&stack[0]?.name==='settings'&&haptics&&/^(responses$|(startup|sharing|toggle|look|language|font|pick|protocol):)/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
+ if(b&&stack[0]?.name==='settings'&&haptics&&/^(responses$|(startup|sharing|compression|toggle|look|language|font|pick|protocol):)/.test(b.dataset.do)&&b.dataset.do!=='toggle:haptics')Mori.tick()
  if(b&&/^(message|options):/.test(b.dataset.do))return e.detail?longMenu(b,e.clientX,e.clientY):longMenu(b)
  const link=e.target.closest('.prose a')
  if(link){e.preventDefault();return linkMenu(link)}

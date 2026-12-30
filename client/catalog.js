@@ -148,6 +148,7 @@ function modelDetails(frame){
  group(`<label class="field block"><span>${tr('显示名称')}</span><input id="alias" maxlength="128" value="${safe(displayName(d,k))}" placeholder="${safe(automaticName(d,k))}"></label>`+
  line('resetName','undo-2',tr('恢复自动名称'),'','','link'))+
  modelFieldsEditor(frame)+
+ group('<div class="inset">'+segment('searchMode',[['auto',tr('跟随模型')],['yes',tr('开启')],['no',tr('关闭')]],frame.searchMode)+'</div>',tr('联网能力'),tr('仅在接口支持原生联网时开启。'))+
  group(`<button class="row" data-do="copyId"><span class="name">${tr('模型 ID')}<small>${safe(d.models[k])}</small></span>${svg('copy',17)}</button>`+
  `<div class="row"><span>${tr('服务商')}</span><span class="value">${safe(d.label)}</span></div><div class="row"><span>${tr('接口协议')}</span><span class="value">${protocols[d.protocol].name}</span></div>`)
 }
@@ -197,12 +198,12 @@ function chooseProtocol(key){
 function newDraft(id){
  const p=providers[id]
  return {id,protocol:p?.protocol||'openai',responses:p?.responses===true,label:p?.label||'',endpoint:p?.endpoint||'',token:'',
-  media:{...p?.media},customMedia:{...p?.customMedia},limits:{...p?.limits},customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
+  search:{...p?.search},customSearch:{...p?.customSearch},media:{...p?.media},customMedia:{...p?.customMedia},limits:{...p?.limits},customEfforts:{...p?.customEfforts},efforts:{...p?.efforts},aliases:{...p?.aliases},names:{...p?.names},models:[...(p?.models||[])],available:p?.available||[],selected:new Set(p?.selected),loaded:!!p,busy:false}
 }
 // Compare editable settings only. Probes, loading state and directory results are transient.
 function providerSettings(d){
  return JSON.stringify([d.label.trim(),baseUrl(d.endpoint),!!d.token,d.protocol,d.protocol==='openai'&&d.responses,
-  ordered(d.selected),d.aliases,d.customMedia,d.customEfforts])
+  ordered(d.selected),d.customSearch,d.aliases,d.customMedia,d.customEfforts])
 }
 function guardProviderExit(frame,leave){
  if($('providerConfirm')?.open)return
@@ -305,6 +306,10 @@ async function fetchModels(d,probe=false){
    const entry=catalog.get(d.models[k]),name=entry.name
    const limit=Number(entry.inputTokenLimit??entry.context_length??entry.context_window??entry.max_input_tokens)
    if(Number.isSafeInteger(limit)&&limit>=512)d.limits[k]=limit
+   d.search??={}
+   const web=reportedSearch(entry)
+   if(web===undefined)delete d.search[k]
+   else d.search[k]=web
    d.media[k]=reportedMedia(entry)
    const steps=reportedEfforts(entry)
    if(steps)d.efforts[k]=steps
@@ -372,7 +377,7 @@ function commitProvider(index,p,change,reset=false){
  const first=providers.findIndex(v=>!v.off)
  const valid=id=>usable(id)&&!(reset&&id.split('.')[0]===String(index))
  if(!valid(preferred))preferred=first<0?'':first+'.'+[...providers[first].selected][0]
- for(const c of all)if(!valid(c.model))c.model=c.messages.length?'':preferred
+ for(const c of all)if(!valid(c.model))c.model=messageCount(c)?'':preferred
  if(!persist(change)){
   if(old)providers[index]=old
   else providers.pop()
@@ -392,7 +397,7 @@ function commitProvider(index,p,change,reset=false){
 function saveProvider(d){
  if(!connectionReady(d)||d.busy||!d.loaded||!d.selected.size)return
  const url=baseUrl(d.endpoint),i=d.id==='add'?providers.length:+d.id
- const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,responses:d.protocol==='openai'&&d.responses,media:d.media,customMedia:d.customMedia,limits:d.limits,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
+ const p={label:d.label.trim(),endpoint:url,protocol:d.protocol,responses:d.protocol==='openai'&&d.responses,search:d.search,customSearch:d.customSearch,media:d.media,customMedia:d.customMedia,limits:d.limits,customEfforts:d.customEfforts,efforts:d.efforts,aliases:d.aliases,names:d.names,models:d.models,available:d.available,selected:new Set(ordered(d.selected)),off:false}
  const change=d.token?{id:String(i),url,token:d.token}:null
  if(commitProvider(i,p,change,providers[i]?.endpoint!==url||(providers[i]?.protocol||'openai')!==d.protocol))notify(tr('已保存 ')+p.selected.size+tr(' 个模型'))
 }
