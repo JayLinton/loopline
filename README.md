@@ -5,11 +5,12 @@
 <h1 align="center">Loopline</h1>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-<p align="center"><strong>轻量的 Windows 与 Android AI 客户端。用自己的 API Key，在同一段对话里切换模型。</strong></p>
+<p align="center"><strong>轻量、精致的跨平台 AI 客户端。用自己的 API Key，在同一段对话里自由切换模型。</strong></p>
 
 <p align="center">
   <a href="https://github.com/JayLinton/loopline/releases/tag/v0.24.0"><img alt="Windows 0.6.1" src="https://img.shields.io/badge/Windows-0.6.1-365c92?style=flat-square"></a>
   <a href="https://github.com/JayLinton/loopline/releases/tag/v0.24.0"><img alt="Android 0.24.0" src="https://img.shields.io/badge/Android-0.24.0-28705b?style=flat-square&logo=android&logoColor=white"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-386b61?style=flat-square"></a>
   <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-565e73?style=flat-square">
   <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
   <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=c94a29"></a>
@@ -102,3 +103,7 @@ Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与�
 感谢 [Lucide](assets/lucide-LICENSE)、[Lobe Icons](assets/lobe-LICENSE)、[markdown-it](client/vendor/markdown-it/LICENSE)、[KaTeX](client/vendor/katex/LICENSE) 和 [highlight.js](client/vendor/highlight/LICENSE)。
 
 桌面字体使用 [Geist](desktop/public/assets/geist-LICENSE)。两端内置的精简模型目录来自 [Owlbay 与贡献者的 ModelInfo 数据](client/vendor/modelinfo-LICENSE)。
+
+## 开源许可
+
+Loopline 的原创代码采用 [Apache License 2.0](LICENSE)。第三方代码、字体、图标和模型数据遵循各自的许可证，详见上方的「开发与致谢」。
