@@ -8,15 +8,15 @@
 <p align="center"><strong>A lightweight AI client for Windows and Android. Bring your keys and switch models in one conversation.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.1"><img alt="Windows 0.5.3" src="https://img.shields.io/badge/Windows-0.5.3-365c92?style=flat-square"></a>
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.1"><img alt="Android 0.23.1" src="https://img.shields.io/badge/Android-0.23.1-28705b?style=flat-square&logo=android&logoColor=white"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Windows 0.5.4" src="https://img.shields.io/badge/Windows-0.5.4-365c92?style=flat-square"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Android 0.23.2" src="https://img.shields.io/badge/Android-0.23.2-28705b?style=flat-square&logo=android&logoColor=white"></a>
   <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-565e73?style=flat-square">
   <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
   <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=c94a29"></a>
   <a href="https://github.com/JayLinton/loopline/commits/master"><img alt="Last commit" src="https://img.shields.io/github/last-commit/JayLinton/loopline?style=flat-square&color=595b76"></a>
 </p>
 
-<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe"><strong>Windows installer</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip">Standalone ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.23.1.apk"><strong>Android APK</strong></a></p>
+<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe"><strong>Windows installer</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip">Standalone ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk"><strong>Android APK</strong></a></p>
 
 ![Loopline showing code on Windows and reasoning controls on Android](docs/loopline-platforms.png)
 
@@ -38,8 +38,8 @@
 
 | Platform | Downloads | Requirements |
 | --- | --- | --- |
-| [Windows 0.5.3](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [Installer](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe) · [Standalone ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip) | x64 with WebView2 |
-| [Android 0.23.1](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [Download APK](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.23.1.apk) | Android 9 or later |
+| [Windows 0.5.4](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [Installer](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe) · [Standalone ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip) | x64 with WebView2 |
+| [Android 0.23.2](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [Download APK](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk) | Android 9 or later |
 
 Windows builds are unsigned. Extract the ZIP and launch `Loopline.exe`. Both builds share the same local profile for your Windows account. Quit the previous version from the tray before upgrading.
 

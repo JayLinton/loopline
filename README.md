@@ -8,15 +8,15 @@
 <p align="center"><strong>轻量的 Windows 与 Android AI 客户端。用自己的 API Key，在同一段对话里切换模型。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.1"><img alt="Windows 0.5.3" src="https://img.shields.io/badge/Windows-0.5.3-365c92?style=flat-square"></a>
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.1"><img alt="Android 0.23.1" src="https://img.shields.io/badge/Android-0.23.1-28705b?style=flat-square&logo=android&logoColor=white"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Windows 0.5.4" src="https://img.shields.io/badge/Windows-0.5.4-365c92?style=flat-square"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Android 0.23.2" src="https://img.shields.io/badge/Android-0.23.2-28705b?style=flat-square&logo=android&logoColor=white"></a>
   <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-565e73?style=flat-square">
   <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
   <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=c94a29"></a>
   <a href="https://github.com/JayLinton/loopline/commits/master"><img alt="Last commit" src="https://img.shields.io/github/last-commit/JayLinton/loopline?style=flat-square&color=595b76"></a>
 </p>
 
-<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe"><strong>下载 Windows 安装版</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip">免安装 ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.23.1.apk"><strong>下载 Android APK</strong></a></p>
+<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe"><strong>下载 Windows 安装版</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip">免安装 ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk"><strong>下载 Android APK</strong></a></p>
 
 ![Loopline 的 Windows 代码阅读界面与 Android 思考强度滑块](docs/loopline-platforms.png)
 
@@ -38,8 +38,8 @@
 
 | 平台 | 选择安装包 | 使用环境 |
 | --- | --- | --- |
-| [Windows 0.5.3](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.5.3-x64-standalone.zip) | x64，需 WebView2 |
-| [Android 0.23.1](https://github.com/JayLinton/loopline/releases/tag/v0.23.1) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.23.1/Loopline-0.23.1.apk) | Android 9 及以上 |
+| [Windows 0.5.4](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip) | x64，需 WebView2 |
+| [Android 0.23.2](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk) | Android 9 及以上 |
 
 Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与安装版共用当前 Windows 账户的本地数据。升级前请先从托盘完全退出旧版。
 
