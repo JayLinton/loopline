@@ -107,3 +107,7 @@ Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与�
 ## 开源许可
 
 Loopline 的原创代码采用 [Apache License 2.0](LICENSE)。第三方代码、字体、图标和模型数据遵循各自的许可证，详见上方的「开发与致谢」。
+
+## 友情链接
+
+[LINUX DO](https://linux.do/) · 新的理想型社区

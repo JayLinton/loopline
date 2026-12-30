@@ -114,3 +114,7 @@ The desktop app uses [Geist](desktop/public/assets/geist-LICENSE). Both apps inc
 ## License
 
 Loopline’s original code is licensed under the [Apache License 2.0](LICENSE). Third-party code, fonts, icons and model data remain under their respective licenses, linked above.
+
+## Community links
+
+[LINUX DO](https://linux.do/) · Where possible begins.
