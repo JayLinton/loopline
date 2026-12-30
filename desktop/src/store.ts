@@ -49,6 +49,7 @@ export type Chat = Picked & {
   turns: Turn[];
 };
 type Modal =
+  | "sync"
   | "backup"
   | "services"
   | "shortcuts"

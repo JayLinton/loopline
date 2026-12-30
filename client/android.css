@@ -41,7 +41,7 @@ article.me{gap:8px}
 .palette button{font-weight:500;gap:2px}
 .palette small{font-size:11px}
 .prose strong{font-weight:600}
-.actions{margin:14px 0 0 -11px;gap:1px}
+.actions{margin:4px 0 0 -11px;gap:1px}
 .actions .ib{width:40px;height:41px}
 .typing .thinking{font-size:14px;margin-right:3px;color:var(--quiet)}
 .typing b{height:5px;width:5px}

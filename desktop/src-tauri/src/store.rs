@@ -121,7 +121,7 @@ impl Vault {
         self.lock()?.execute("INSERT INTO records VALUES(?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data",params![kind,id,data]).map_err(sql)?;
         Ok(())
     }
-    fn remove(&self, kind: &str, id: &str) -> Res<()> {
+    pub(crate) fn remove(&self, kind: &str, id: &str) -> Res<()> {
         self.lock()?
             .execute(
                 "DELETE FROM records WHERE kind=? AND id=?",
@@ -340,5 +340,21 @@ mod tests {
             "private text"
         );
         assert!(v.decode::<String>("provider", "abc", &b).is_err());
+    }
+}
+#[cfg(test)]
+impl Vault {
+    pub(crate) fn empty_for_sync() -> Self {
+        let v = Vault {
+            db: Mutex::new(Connection::open_in_memory().unwrap()),
+            cipher: Aes256Gcm::new_from_slice(&[7; 32]).unwrap(),
+        };
+        v.lock()
+            .unwrap()
+            .execute_batch(
+                "CREATE TABLE records(kind TEXT, id TEXT, data BLOB, PRIMARY KEY(kind,id))",
+            )
+            .unwrap();
+        v
     }
 }

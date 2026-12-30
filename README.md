@@ -8,23 +8,23 @@
 <p align="center"><strong>轻量的 Windows 与 Android AI 客户端。用自己的 API Key，在同一段对话里切换模型。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Windows 0.5.4" src="https://img.shields.io/badge/Windows-0.5.4-365c92?style=flat-square"></a>
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Android 0.23.2" src="https://img.shields.io/badge/Android-0.23.2-28705b?style=flat-square&logo=android&logoColor=white"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.24.0"><img alt="Windows 0.6.1" src="https://img.shields.io/badge/Windows-0.6.1-365c92?style=flat-square"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.24.0"><img alt="Android 0.24.0" src="https://img.shields.io/badge/Android-0.24.0-28705b?style=flat-square&logo=android&logoColor=white"></a>
   <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-565e73?style=flat-square">
   <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
   <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=c94a29"></a>
   <a href="https://github.com/JayLinton/loopline/commits/master"><img alt="Last commit" src="https://img.shields.io/github/last-commit/JayLinton/loopline?style=flat-square&color=595b76"></a>
 </p>
 
-<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe"><strong>下载 Windows 安装版</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip">免安装 ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk"><strong>下载 Android APK</strong></a></p>
+<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-setup.exe"><strong>下载 Windows 安装版</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-standalone.zip">免安装 ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.24.0.apk"><strong>下载 Android APK</strong></a></p>
 
 ![Loopline 的 Windows 代码阅读界面与 Android 思考强度滑块](docs/loopline-platforms.png)
 
 ## 为什么选 Loopline
 
-**写到一半，随手问一句。** 在 Windows 设置里开启全局快捷键，按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>，就能在文档上方打开快速提问窗口。改完一句话就接着写，想追问时再把对话转到主窗口。[在官网试试快速提问](https://loopline.thelinai.com/#ask-heading)。
+**写到一半，随手问一句。** Windows 默认开启全局快捷键。即使主窗口最小化或收进托盘，按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>，就能在文档上方打开快速提问窗口。改完一句话就接着写，想追问时再把对话转到主窗口。[在官网试试快速提问](https://loopline.thelinai.com/#ask-heading)。
 
-**下载轻巧，融入系统。** Windows 安装包 **6.4 MiB**，Android APK **649 KiB**。两端分别使用系统 WebView2 和 Android WebView，无需额外打包浏览器内核。电脑上有独立的原生窗口和系统托盘，手机上能从相册选图、在后台继续生成回答。
+**下载轻巧，融入系统。** Windows 安装包 **6.48 MiB**，Android APK **661 KiB**。两端分别使用系统 WebView2 和 Android WebView，无需额外打包浏览器内核。电脑上有独立的原生窗口和系统托盘，手机上能从相册选图、在后台继续生成回答。
 
 **为不同屏幕安排阅读空间。** 电脑上可以调节正文宽度，手机上透过磨砂菜单仍能看见对话。切换深浅色时，正文、代码块和公式也会跟着变。
 
@@ -38,8 +38,8 @@
 
 | 平台 | 选择安装包 | 使用环境 |
 | --- | --- | --- |
-| [Windows 0.5.4](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip) | x64，需 WebView2 |
-| [Android 0.23.2](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk) | Android 9 及以上 |
+| [Windows 0.6.1](https://github.com/JayLinton/loopline/releases/tag/v0.24.0) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-standalone.zip) | x64，需 WebView2 |
+| [Android 0.24.0](https://github.com/JayLinton/loopline/releases/tag/v0.24.0) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.24.0.apk) | Android 9 及以上 |
 
 Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与安装版共用当前 Windows 账户的本地数据。升级前请先从托盘完全退出旧版。
 
@@ -49,6 +49,9 @@ Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与�
 
 ## Windows 上的工作方式
 
+- **在两台电脑间继续对话**　在「设置 → 跨设备同步」连接自己的 WebDAV 目录，按需同步对话与附件、收藏、服务商配置和阅读偏好。点击「立即同步」时，Loopline 在本机加密变更，不上传服务商的 API Key。首次同步前建议导出备份，删除操作也会同步。
+- **调整菜单材质**　在「设置 → 外观」选择玻璃、跟随系统或纯色。默认使用玻璃，在 Windows 10 上无需开启系统透明效果。
+
 - **同时等几个回答**　不同对话可以并行生成。侧栏标出生成状态和已完成的未读回复，右键管理对话，按住 Ctrl 多选，拖动调整组内顺序。
 - **自定义快捷键**　在设置中为快速提问等操作换键，冲突时会收到提示，也可以一键恢复默认。
 - **直接处理素材**　拖入文件、粘贴截图后标注，或展开编辑长文本。正文宽度可选紧凑、标准和宽屏。
@@ -56,6 +59,8 @@ Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与�
 [Windows 使用说明、快捷键和构建步骤](desktop/README.md)
 
 ## Android 上的工作方式
+
+从其他应用分享链接、图片或 PDF 到 Loopline，先预览草稿再发送。点击回答下方的分享按钮，可以把正文生成长图，保存到相册或分享。长按桌面图标能新建对话，长按历史记录可批量置顶或删除。
 
 从相册选图后，左右滑动切换、双指缩放、下滑关闭。长按消息可以选取文字、引用或新建分支。开启后台生成后，切换到其他应用时可以继续接收回答。
 
@@ -77,7 +82,7 @@ Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与�
 
 ## Android 数据与隐私
 
-- API 密钥、聊天记录和图片加密保存在设备上。Loopline 无需单独注册，当前没有云同步。
+- API 密钥、聊天记录和图片加密保存在设备上。Loopline 无需单独注册，Android 暂不支持 WebDAV 同步。
 - **设置 → 对话偏好 → 跨服务商上下文** 默认始终携带历史和附件。选择「每次询问」后，每次请求涉及其他服务商记录时都可单独决定。「自动隔离」仅使用当前服务商的历史和新输入，原对话保留。
 - **＋ → 文件** 支持 PDF、UTF-8 TXT 和 Markdown，每条消息一个文件，上限 10 MiB，每次请求文档合计最多 32 MiB。联网开关按模型能力启用，可在模型详情中修正。服务商可能对原生搜索额外收费。
 - 从旧版升级后，本机数据自动迁移到 SQLite。消息、附件、服务商和密钥按记录加密，迁移通过回读校验后才移除旧文件。
@@ -87,7 +92,7 @@ Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与�
 
 ## 在手机和电脑之间迁移
 
-在原设备的 **备份与恢复** 中导出加密的 `.loopline` 文件，传到另一台设备后导入并输入备份密码。默认不包含 API Key，也可以排除附件。两端通过文件手动迁移，没有云同步。Windows 会追加记录，重复导入可能产生副本。Android 可选择合并或覆盖。
+在原设备的 **备份与恢复** 中导出加密的 `.loopline` 文件，传到另一台设备后导入并输入备份密码。默认不包含 API Key，也可以排除附件。Windows 与 Android 之间仍通过文件手动迁移。Windows 会追加记录，重复导入可能产生副本。Android 可选择合并或覆盖。
 
 ## 开发与致谢
 

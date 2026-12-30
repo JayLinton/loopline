@@ -77,6 +77,7 @@ function popSheet(){
  else closeAll()
 }
 function closeAll(){
+ imagePages=[]
  closeFilter()
  hideDays()
  hideNotes()
@@ -288,7 +289,7 @@ function drawSheet(){
  case 'effort':title=tr('思考强度');contents=effortOptions();break
  case 'options':
   title=c.title
-  contents=group(line('pin:'+id,c.pinned?'pin-off':'pin',c.pinned?tr('取消置顶'):(language==='en'?'Pin':'置顶'),'','')+line('rename:'+id,'pencil',tr('重命名'),'','')+line('delete:'+id,'trash-2',tr('删除对话'),'','','red'))
+  contents=group(line('pin:'+id,c.pinned?'pin-off':'pin',c.pinned?tr('取消置顶'):(language==='en'?'Pin':'置顶'),'','')+line('batchStart:'+id,'circle-check',tr('多选'),'','')+line('rename:'+id,'pencil',tr('重命名'),'','')+line('delete:'+id,'trash-2',tr('删除对话'),'','','red'))
   break
  case 'rename':
   title=tr('重命名');save='renameOK:'+id
@@ -296,7 +297,7 @@ function drawSheet(){
  case 'message':{
   const more=msg.role==='ai'&&state.anchor?.more
   title=msg.role==='me'?tr('我的消息'):fullModelName(msg.model)
-  contents=group(((msg.text||state.anchor?.thought)?(more?'':line('copy:'+id,'copy',tr('复制文本'),'',''))+line('selectText:'+id,'type',tr('选取文字'),'',''):'')+(msg.role==='me'?line('reuse:'+id,'pencil',tr('重新编辑并发送'),'',''):more?'':line('save:'+id,'bookmark',msg.saved?tr('取消收藏'):tr('收藏回复'),'','')+line('retry:'+id,'rotate-cw',tr('重新生成'),'',''))+line('quote:'+id,'text-quote',tr('引用消息'),'','')+line('boundary:'+id,'scan-line',tr('从这里开始上下文'),'','')+line('branch:'+id,'git-branch',tr('从这里新建分支'),'','')+(more?line('inside','search',tr('对话内搜索'),'',''):''))
+  contents=group(((msg.text||state.anchor?.thought)?(more?'':line('copy:'+id,'copy',tr('复制文本'),'',''))+line('selectText:'+id,'type',tr('选取文字'),'',''):'')+(msg.role==='me'?line('reuse:'+id,'pencil',tr('重新编辑并发送'),'',''):line('save:'+id,'bookmark',msg.saved?tr('取消收藏'):tr('收藏回复'),'','')+(more?'':line('retry:'+id,'rotate-cw',tr('重新生成'),'','')))+line('quote:'+id,'text-quote',tr('引用消息'),'','')+line('boundary:'+id,'scan-line',tr('从这里开始上下文'),'','')+line('branch:'+id,'git-branch',tr('从这里新建分支'),'','')+(more?line('inside','search',tr('对话内搜索'),'',''):''))
   break
  }
  case 'attach':
@@ -304,6 +305,10 @@ function drawSheet(){
   contents='<div class="attachmentActions">'+[['camera','camera','相机'],['upload','images','相册'],['document','file-text','文件']]
    .map(([action,icon,label])=>'<button data-do="'+action+'">'+svg(icon,24)+tr(label)+'</button>').join('')+'</div>'+
    group(searchToggle()+line('context','layers-2',tr('上下文'),contextPercent()),'',canSearch(active.model)?tr('文件上限 10 MiB。联网由当前服务商提供，可能额外计费。'):tr('当前模型或接口未启用原生联网。'))
+  break
+ case 'replyImage':
+  title=tr('分享回复')
+  contents='<canvas id="replyCard"></canvas>'
   break
  case 'zoom':
   title=tr('查看图片')
@@ -313,7 +318,8 @@ function drawSheet(){
  const leading=page||stack.length>1?button('back','chevron-left',tr('返回'),23):save?'<button data-do="dismiss" class="link">'+tr('取消')+'</button>':'<span></span>'
  const trailing=save?`<button class="link" data-do="${save}">${tr('保存')}</button>`:page?'<span></span>':button('dismiss','x',language==='en'?'Close':'关闭',18,'close')
  const header=(page?'':'<div class="grab"><i></i></div>')+`<div class="nav">${leading}<h2>${safe(title)}</h2>${trailing}</div>`
- const footer=flat?`<div class="sheetEnd"><button class="link" data-do="providers">${svg('sliders-horizontal',18)}${tr('管理服务商')}</button></div>`:name==='selection'?'<div class="sheetEnd"><button class="link" id="confirmSelection" data-do="confirmSelection">'+tr('确认选择')+'</button></div>':''
+ const footer=name==='replyImage'?`<div class="cardFooter"><div id="cardPaging" hidden>${button('cardPrev','chevron-left',tr('上一张'),19,'','id="prevCard"')}<span id="cardNumber"></span>${button('cardNext','chevron-right',tr('下一张'),19,'','id="nextCard"')}</div>
+  <div><button data-do="saveImage">${svg('download',18)}${tr('保存至相册')}</button><button data-do="sendImage">${svg('share',18)}${tr('分享图片')}</button></div></div>`:flat?`<div class="sheetEnd"><button class="link" data-do="providers">${svg('sliders-horizontal',18)}${tr('管理服务商')}</button></div>`:name==='selection'?'<div class="sheetEnd"><button class="link" id="confirmSelection" data-do="confirmSelection">'+tr('确认选择')+'</button></div>':''
  $('main').inert=$('side').inert=true
  overlay.hidden=false
  sheet.removeAttribute('style')

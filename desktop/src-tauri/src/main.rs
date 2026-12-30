@@ -2,6 +2,7 @@
 mod api;
 mod archive;
 mod catalog;
+mod dav;
 mod desktop;
 mod export;
 mod links;
@@ -56,6 +57,9 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            dav::dav_sync,
+            dav::dav_info,
+            dav::remote_bookmarks,
             desktop::quick,
             desktop::show_main,
             desktop::desktop_options,

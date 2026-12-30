@@ -109,7 +109,13 @@ function handle(action){
  case 'keepEditing':$('providerConfirm').close();break
  case 'discardProvider':$('providerConfirm').close('discard');break
  case 'bottom':toBottom(true);break
- case 'chat':choose(c);break
+ case 'chat':if(batch)startBatch(+id);else choose(c);break
+ case 'batchStart':startBatch(+id);break
+ case 'batchPin':case 'batchDelete':case 'batchExit':case 'batchAll':case 'batchConfirm':batchAction(a);break
+ case 'shareReply':shareReply(m,id);break
+ case 'cardPrev':renderCard(cardIndex-1);break
+ case 'cardNext':renderCard(cardIndex+1);break
+ case 'saveImage':case 'sendImage':exportImage(a==='saveImage');break
  case 'branch':{
   if(job?.chat===active&&active.messages.indexOf(job.msg)<=+id)return notify(tr('请等待这条回复生成完毕'))
   const edit=m.role==='me'
@@ -521,6 +527,7 @@ function longMenu(target,x,y){
   push('message',item.dataset.msg,{x:x??r.left+r.width/2,y:y??r.top+r.height/2,more:!!target.closest('.actions'),thought:!!target.closest('.thought')})
  }
  else{
+  if(!target.closest('.ib'))return startBatch(+row.querySelector('.title').dataset.do.slice(5))
   const trigger=row.querySelector('.ib')
   const r=trigger.getBoundingClientRect()
   push('options',trigger.dataset.do.split(':')[1],{x:x??r.left+r.width/2,y:y??r.top+r.height/2})

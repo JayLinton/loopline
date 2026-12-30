@@ -272,11 +272,33 @@ public final class Main extends Activity {
             });
             web.addJavascriptInterface(new Bridge(),"Mori");
             web.loadUrl(ORIGIN);
+            if(saved==null)receiveIntent(getIntent());
+            pool.execute(()->{
+                File[] old=getCacheDir().listFiles((dir,n)->n.startsWith("Loopline-")&&n.endsWith(".png"));
+                if(old!=null)for(File f:old)if(System.currentTimeMillis()-f.lastModified()>86400000L)f.delete();
+                try{
+                    android.content.pm.ShortcutManager mgr=getSystemService(android.content.pm.ShortcutManager.class);
+                    String label="zh".equals(getResources().getConfiguration().getLocales().get(0).getLanguage())?"新建对话":"New chat";
+                    android.content.pm.ShortcutInfo shortcut=new android.content.pm.ShortcutInfo.Builder(this,"new-chat")
+                        .setShortLabel(label)
+                        .setIcon(android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_input_add))
+                        .setIntent(new Intent(this,Main.class).setAction(Sharing.NEW)).build();
+                    if(mgr.getDynamicShortcuts().stream().noneMatch(s->"new-chat".equals(s.getId())&&label.contentEquals(s.getShortLabel())))
+                        mgr.setDynamicShortcuts(java.util.Collections.singletonList(shortcut));
+                }catch(Exception ignored){}
+            });
             web.postDelayed(()->{if(cover!=null)failLaunch();},30000);
         }catch(Exception e){failLaunch();}
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==24&&pendingCard!=null){
+            File card=pendingCard;pendingCard=null;
+            Uri dst=result==RESULT_OK&&data!=null?data.getData():null;
+            if(dst!=null)pool.execute(()->saveCard(card,dst));
+            else card.delete();
+            return;
+        }
         if((request==21||request==22)&&password!=null){
             char[] pass=password;password=null;
             Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
@@ -327,7 +349,55 @@ public final class Main extends Activity {
         if(vault!=null)vault.close();
         super.onDestroy();
     }
+    private final java.util.ArrayDeque<Intent> inbox=new java.util.ArrayDeque<>();
+    private boolean shareReady,receiving;
+    private File pendingCard;
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        receiveIntent(intent);
+    }
+    private void receiveIntent(Intent intent){
+        if(intent==null||!(Intent.ACTION_SEND.equals(intent.getAction())||Sharing.NEW.equals(intent.getAction())))return;
+        if(inbox.size()>=5)return;
+        inbox.add(intent);
+        deliver();
+    }
+    private void deliver(){
+        if(!shareReady||receiving||inbox.isEmpty()||isDestroyed())return;
+        receiving=true;
+        Intent item=inbox.remove();
+        pool.execute(()->{
+            try{
+                JSONObject data=Sharing.incoming(this,item);
+                String js="window.incomingShare("+data.toString()+")";
+                runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript(js,null);});
+            }catch(Exception|OutOfMemoryError ex){feedback("无法读取分享内容，请检查格式、大小及读取权限");}
+            finally{runOnUiThread(()->{receiving=false;deliver();});}
+        });
+    }
+    private void saveCard(File file,Uri dst){
+        try{Sharing.save(this,file,dst);feedback(dst==null?"已保存至相册":"图片已保存");}
+        catch(Exception ex){feedback("保存图片失败");}
+        finally{file.delete();}
+    }
     private final class Bridge {
+        @JavascriptInterface public void exportCard(String encoded,boolean save){
+            pool.execute(()->{
+                try{
+                    File card=Sharing.png(Main.this,encoded);
+                    if(save&&android.os.Build.VERSION.SDK_INT>=29){saveCard(card,null);return;}
+                    runOnUiThread(()->{
+                        if(isDestroyed())return;
+                        try{
+                            if(!save){Sharing.send(Main.this,card);return;}
+                            pendingCard=card;
+                            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png")
+                                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,card.getName()),24);
+                        }catch(Exception ex){card.delete();feedback("无法分享图片");}
+                    });
+                }catch(Exception|OutOfMemoryError e){feedback("无法生成图片");}
+            });
+        }
         @JavascriptInterface public void ready(){
             runOnUiThread(()->{
                 if(isDestroyed()||cover==null)return;
@@ -336,6 +406,7 @@ public final class Main extends Activity {
                         if(isDestroyed()||cover==null)return;
                         View logo=cover;
                         cover=null;
+                        shareReady=true;deliver();
                         if(logo.getParent()!=null)((ViewGroup)logo.getParent()).removeView(logo);
                         Runnable drawn=()->{
                             if(isDestroyed())return;

@@ -193,7 +193,7 @@ function answerCount(m){
  return '<span class="answerCount">'+(m.outputTokens==null||m.estimated?'≈ ':'')+count.toLocaleString(language)+' Tokens</span>'
 }
 function actionBar(m,i){
- return `<div class="actions">${button('copy:'+i,'copy',tr('复制回复'),17)}${button('retry:'+i,'rotate-cw',tr('重新生成'),17)}${button('save:'+i,'bookmark',m.saved?tr('取消收藏'):tr('收藏回复'),17,m.saved?'marked':'')}${button('message:'+i,'ellipsis',tr('更多操作'),19)}${answerCount(m)}</div>`
+ return `<div class="actions">${button('copy:'+i,'copy',tr('复制回复'),17)}${button('retry:'+i,'rotate-cw',tr('重新生成'),17)}${button('shareReply:'+i,'share',tr('分享回复'),17)}${button('message:'+i,'ellipsis',tr('更多操作'),19)}${answerCount(m)}</div>`
 }
 function message(m,i){
  const waiting=job?.msg===m
@@ -206,7 +206,13 @@ function renderThread(bottom=false){
  clearSelection()
  const empty=!active.messages.length&&!(active.parent&&active.model)
  $('thread').classList.toggle('empty',empty)
- $('thread').innerHTML=!active.model&&empty?'<div class="welcome">'+monogram+'<h1 class="wordmark">Loopline</h1><button class="begin" data-do="'+(providers.some(p=>!p.removed)?'providers':'provider:add')+'">'+svg('plus',20)+(providers.some(p=>!p.removed)?tr('管理服务商'):tr('添加服务商'))+'</button></div>':empty?`<div class="welcome">${monogram}<h1 class="wordmark">Loopline</h1></div>`:active.messages.map(message).join('')
+ $('thread').innerHTML=!active.model&&empty?`<div class="welcome firstRun">${monogram}<h1 class="wordmark">Loopline</h1>
+  <h2>${tr('连接你的第一个模型')}</h2>
+  <p>${tr('选择服务商，填入 API Key，再获取并选择模型。')}</p>
+  <small>${tr('密钥在本机加密保存，模型费用由服务商收取。')}</small>
+  ${active.pic||active.file||active.draft?'<p class="pendingShare">'+tr('草稿已保留，连接后可继续编辑')+'</p>':''}
+  <button class="begin" data-do="providers">${tr('选择服务商')}${svg('chevron-right',17)}</button>
+  <button class="restoreStart" data-do="backup">${svg('archive',16)}${tr('从备份恢复')}</button></div>`:empty?`<div class="welcome">${monogram}<h1 class="wordmark">Loopline</h1></div>`:active.messages.map(message).join('')
  if(active.start&&active.start<=active.messages.length){
   const next=$('thread').querySelector('[data-msg="'+active.start+'"]')
   if(next)next.insertAdjacentHTML('beforebegin',boundaryMark())
@@ -241,6 +247,7 @@ function renderList(){
   list+=`<h3><button data-do="fold:${key}" aria-expanded="${open}" aria-controls="bucket-${key}">${group}${svg('chevron-down',14)}</button></h3><div id="bucket-${key}" ${open?'':'hidden'}>`+rows.map(c=>`<div class="chatitem ${c===active?'selected':''}"><button data-do="chat:${c.id}" class="title" title="${safe(c.title)}">${safe(c.title)}</button>${button('options:'+c.id,'ellipsis',tr('管理对话'),18)}</div>`).join('')+'</div>'
  }
  $('chats').innerHTML=list||'<p class="hint">'+(q?tr('没有匹配的对话'):tr('还没有对话'))+'</p>'
+ if(batch)batchUI()
 }
 function setChatSearch(on,refresh=true){
  if(app.classList.contains('searching')===on)return
@@ -273,6 +280,7 @@ function renderSide(withList=true){
  sideFooter()
 }
 function sideFooter(){
+ if(batch)return batchUI()
  const dark=document.documentElement.dataset.theme==='dark'
  $('sideEnd').innerHTML=`<button class="sideaction" data-do="settings">${svg('cog',21)}${tr('设置')}</button>${button('theme',dark?'sun':'moon',dark?tr('切换浅色'):tr('切换深色'),20)}`
 }
@@ -300,6 +308,7 @@ function applyLook(){
  sideFooter()
 }
 function sidebar(on){
+ if(!on&&batch)endBatch()
  if(!on)setChatSearch(false)
  if(on&&!$('chats').hasChildNodes())renderList()
  if(mobile.matches)document.activeElement?.blur()

@@ -123,6 +123,7 @@ window.moriBack=()=>{
  if($('shareConfirm')){$('shareConfirm').close();return true}
  if(selectionRoot){clearSelection();return true}
  if(!overlay.hidden)back()
+ else if(batch)endBatch()
  else if(app.classList.contains('searching'))setChatSearch(false)
  else if(isSideOpen())sidebar(false)
  else if(editing)cancelEdit()

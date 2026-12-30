@@ -1,14 +1,16 @@
 {
-  "version": "0.23.2",
+  "version": "0.24.0",
   "date": "2026-12-30",
   "zh": [
-    "优化 · 点按侧栏搜索框展开全屏搜索，查看消息摘要和日期。",
-    "优化 · 增加回复操作栏与输入框之间的留白。",
-    "修复 · 对话导航的当前位置标记现在与刻度对齐，拖动时可预览问题。"
+    "新增 · 通过系统分享接收图片、PDF、网页链接和文字，长按桌面图标可新建对话。",
+    "新增 · 将回复生成长图，预览后分享或保存至相册。",
+    "新增 · 长按历史对话进入多选，可批量置顶、取消置顶或移至回收站。",
+    "优化 · 精简首次连接引导，缩短正文与操作栏的间距，将收藏移入更多菜单。"
   ],
   "en": [
-    "Changed · Expand the sidebar search field to see matching messages and dates in a full-screen view.",
-    "Changed · Added space between reply actions and the composer.",
-    "Fixed · Aligned the chat navigation indicator with its ticks and refined question previews while dragging."
+    "Added · Receive images, PDFs, links and text from the share sheet. Long-press the app icon to start a new chat.",
+    "Added · Preview replies as long images, then share or save them to Photos.",
+    "Added · Select multiple conversations to pin, unpin or move to Trash.",
+    "Changed · Refined first-time setup, moved reply actions closer to the text and moved bookmarks into More."
   ]
 }

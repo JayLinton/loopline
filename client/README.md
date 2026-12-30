@@ -1,12 +1,18 @@
-# Loopline Android 0.23.2
+# Loopline Android 0.24.0
 
-本地构建产物为 `Loopline-0.23.2.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。
+本地构建产物为 `Loopline-0.24.0.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。
 
 保留原包名和签名，可以覆盖安装签名相同的旧版本。
 
+## 分享与整理
+
+- 从系统分享菜单接收图片、PDF、文字或链接，内容会进入草稿，点击发送后才会提交给模型。长按支持快捷方式的桌面图标可以直接新建对话。
+- 点击回复下方的分享按钮，预览并分享或保存当前回答的正文。长图不含提问和思考过程，复杂格式会简化，超长回复可逐页导出。Android 10 及以上保存至相册，Android 9 需选择保存位置。收藏移至更多菜单。
+- 长按历史对话可批量置顶、取消置顶或移入回收站。
+
 ## 首次使用
 
-1. 点击「添加服务商」，从 18 个官方预设中选择，或手动选择 OpenAI、Anthropic 或 Gemini。填写 HTTPS 地址和 API Key。选择 OpenAI 时，打开「Responses API」可让普通对话也走 /responses。
+1. 在欢迎页点击「选择服务商」，从 18 个官方预设中选择，或手动选择 OpenAI、Anthropic 或 Gemini。填写 HTTPS 地址和 API Key。选择 OpenAI 时，打开「Responses API」可让普通对话也走 /responses。
 2. 点击「获取模型」，点模型名称进入详情，可复制原始 ID 或修改自动生成的显示名称。点右侧圆圈勾选需要的模型，再点「确认选择」和「保存」。模型别名跟随服务商保存，搜索同时匹配别名与原始 ID，发送请求始终使用原始 ID。重复添加服务商时请使用不同名称。
 3. 顶部显示模型名。点击可按服务商切换模型。默认只展开当前服务商，点击其他分组标题可展开，搜索时自动展开所有匹配分组。底部可管理服务商。输入框下方点开思考强度，滑杆按可用强度显示，右上角显示当前英文档位，每家服务商的每个模型独立记忆。
 4. 在「设置 → 默认模型」中选择新对话使用的模型。聊天顶部切换模型只影响当前对话。删除默认模型所属的服务商后，应用会返回服务商列表，并选用其余可用模型中的第一个。若无可用模型，默认模型显示「未选择」。

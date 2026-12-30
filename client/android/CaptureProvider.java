@@ -10,18 +10,24 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-// Only the pending JPEG is accessible, via a temporary grant to the camera.
+// Camera JPEGs allow capture. Generated PNGs are read-only and require a URI grant.
 public final class CaptureProvider extends ContentProvider {
     static volatile File pending;
     @Override public boolean onCreate(){return true;}
-    @Override public String getType(Uri uri){return "image/jpeg";}
+    @Override public String getType(Uri uri){return uri.getPath()!=null && uri.getPath().endsWith(".png")?"image/png":"image/jpeg";}
     private File match(Uri uri){
+        String path=uri.getPath();
+        if(path!=null && path.matches("/Loopline-[a-f0-9-]{36}\\.png")){
+            File file=new File(getContext().getCacheDir(),path.substring(1));
+            if(file.isFile() && System.currentTimeMillis()-file.lastModified()<86400000L)return file;
+            return null;
+        }
         File f=pending;
         return f!=null&&("/"+f.getName()).equals(uri.getPath())?f:null;
     }
     @Override public ParcelFileDescriptor openFile(Uri uri,String mode) throws FileNotFoundException {
         File f=match(uri);
-        if(f==null)throw new FileNotFoundException();
+        if(f==null||("image/png".equals(getType(uri))&&!"r".equals(mode)))throw new FileNotFoundException();
         return ParcelFileDescriptor.open(f,ParcelFileDescriptor.parseMode(mode));
     }
     @Override public Cursor query(Uri uri,String[] columns,String selection,String[] args,String order){

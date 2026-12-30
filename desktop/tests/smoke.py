@@ -72,9 +72,9 @@ def launch():
  p.wait_for_timeout(450)
  print(p.url,p.locator('body').inner_text()[:160],flush=True)
  assert (data/'loopline.db').exists()
- p.locator('#prompt').wait_for()
+ p.locator('#prompt').wait_for(state='attached')
  if p.locator('html[lang=en]').count():
-  p.evaluate("localStorage.language='zh'");p.reload();p.locator('#prompt').wait_for()
+  p.evaluate("localStorage.language='zh'");p.reload();p.locator('#prompt').wait_for(state='attached')
 def click(text):p.get_by_text(text,exact=True).first.click()
 def css(s):p.locator(s).first.click()
 def snap(n):
@@ -173,6 +173,9 @@ def about_check():
  snap('update')
 def test():
  launch()
+ # Do not compete with an installed copy for its Ctrl+Alt+Space binding.
+ p.evaluate("localStorage.removeItem('keys');localStorage.removeItem('menuMaterial')")
+ p.reload();p.locator('#prompt').wait_for(state='attached');p.wait_for_timeout(350)
  if p.locator('html.dark').count():css('#theme')
  if p.locator('.chatTitle').count():
   for i in range(p.locator('.chatTitle').count()):
@@ -187,7 +190,7 @@ def test():
   click('管理服务商')
   while p.locator('.service').count():
    css('.service');child('编辑服务商');css('[aria-label="删除服务商"]');click('删除');finished()
- css('.close');p.wait_for_timeout(240);snap('welcome');css('#model');snap('services')
+ css('.close');p.wait_for_timeout(240);snap('welcome');css('.firstSteps .primary');snap('services')
  click('自定义服务商');child('添加服务商')
  p.get_by_placeholder('服务商名称').fill('Loopline 测试')
  p.get_by_placeholder('https://api.example.com/v1').fill('http://127.0.0.1:'+str(server.server_port)+'/v1')
@@ -206,7 +209,10 @@ def test():
  p.locator('.catalogSearch input').fill('text-only');click('取消全选')
  p.locator('.catalogSearch input').fill('')
  assert p.locator('.modelLine [aria-checked="true"]').count()==2
- click('全选');snap('pick');click('保存');finished()
+ click('全选');snap('pick');css('.modelLine .ib');snap('detail060')
+ assert p.locator('.panelWindow h1').inner_text()=='模型详情'
+ assert p.locator('.modelFoot').is_visible()
+ click('完成');click('保存');finished()
  p.locator('.service').wait_for();snap('services-added')
  assert p.locator('.presetGrid .preset').count()==18
  assert p.locator('.preset img').evaluate_all('els=>els.every(el=>el.naturalWidth>0)')
@@ -223,6 +229,8 @@ def test():
  css('.panelClose');finished();css('.close')
  css('#model');snap('models')
  assert p.locator('#pop .query').bounding_box()['height']==34
+ assert not p.locator('#pop input:focus').count()
+ css('#pop input');assert p.locator('#pop input:focus').count()
  p.locator('#modelList .item').first.hover()
  p.locator('#controlHint').wait_for()
  assert not p.locator('#modelList .item[title]').count()
@@ -274,7 +282,14 @@ def test():
  assert requests[-1][1]['reasoning_effort']=='low'
  p.locator('.katex').first.wait_for(state='attached')
  p.wait_for_timeout(1100);snap('chat');header_check()
- p.locator('.bubble').first.click(button='right');p.locator('.messageMenu').wait_for();p.keyboard.press('Escape')
+ def glass(selector):
+  style=p.locator(selector).evaluate("el=>getComputedStyle(el).backdropFilter")
+  print('Menu material',selector,style)
+  if not p.evaluate("matchMedia('(forced-colors: active)').matches"):assert 'blur(' in style
+ css('#model');glass('#pop');snap('glass-chat');p.keyboard.press('Escape')
+ css('#theme');css('#model');glass('#pop');snap('glass-night');p.keyboard.press('Escape');css('#theme')
+ p.locator('.bubble').first.click(button='right');p.locator('.messageMenu').wait_for()
+ glass('.messageMenu');snap('glass-context');p.keyboard.press('Escape')
  p.locator('.chatTitle').first.click(button='right');click('批量选择');p.locator('.batchbar').wait_for();p.keyboard.press('Escape')
  p.locator('#prompt').fill('text '*40);css('.expandDraft');p.locator('.editLayer textarea').fill('edit draft');click('完成')
  assert p.locator('#prompt').input_value()=='edit draft'
@@ -292,15 +307,25 @@ def test():
  css('[aria-label="关闭阅读视图"]')
  p.keyboard.press('Control+f');p.get_by_placeholder('在对话中查找').fill('Markdown')
  p.wait_for_function('()=>CSS.highlights.get("match")?.size>0')
+ assert p.locator('#find').evaluate("el=>getComputedStyle(el).borderRadius==='20px'")
+ assert p.locator('#find input').evaluate("el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'")
+ snap('find061')
  p.keyboard.press('Escape')
- p.keyboard.press('Control+,');p.locator('.settingSearch').wait_for();snap('general');click('外观');p.locator('.themes').wait_for();snap('appearance');click('紧凑')
+ p.keyboard.press('Control+,');p.locator('.settingSearch').wait_for();snap('general');click('外观');p.locator('.themes').wait_for();snap('appearance')
+ click('纯色');css('.close');css('#model')
+ assert p.locator('#pop').evaluate("el=>getComputedStyle(el).backdropFilter==='none'")
+ p.keyboard.press('Escape');click('设置');click('外观');click('玻璃');click('紧凑')
  assert p.locator('#layout').get_attribute('data-width')=='compact'
  click('标准');click('通用');click('English');p.get_by_text('Appearance',exact=True).wait_for();snap('english')
  click('简体中文');p.locator('.settingSearch input').fill('托盘');p.locator('nav').get_by_text('通用',exact=True).click();assert p.locator('.windowGroup').inner_text()=='窗口行为';snap('window-settings')
+ click('跨设备同步');snap('dav060')
+ assert p.locator('.dav [role=switch]').count()==4
  click('键盘快捷键');css('.keyBind');p.keyboard.press('Control+k')
  assert p.locator('.error').last.inner_text().startswith('快捷键冲突')
  p.keyboard.press('Control+Shift+n');p.wait_for_function('()=>document.querySelector(".keyBind").innerText.includes("N")')
  click('恢复默认');p.wait_for_function('()=>document.querySelector(".keyBind").innerText.includes("O")')
+ p.locator('.keyBind').last.click();p.keyboard.press('Control+Alt+F9')
+ p.wait_for_function("()=>JSON.parse(localStorage.keys).quick==='Ctrl+Alt+F9'")
  print('PASS language, search, width, shortcut conflict & reset')
  about_check()
  click('用量统计');assert p.locator('.statCards strong').first.inner_text()=='1'
@@ -408,6 +433,17 @@ def test():
  quick.keyboard.press('Escape')
  p.get_by_text('quick question',exact=True).first.wait_for()
  print('PASS draft recovery & native quick window')
+ def global_ask():
+  import ctypes
+  user=ctypes.windll.user32
+  for key in (17,18,120):user.keybd_event(key,0,0,0)
+  for key in (120,18,17):user.keybd_event(key,0,2,0)
+  quick.wait_for_function("()=>document.visibilityState==='visible' && document.hasFocus() && document.activeElement.tagName==='TEXTAREA'",timeout=4800)
+  quick.keyboard.press('Escape');p.wait_for_timeout(320)
+ css('#winMin');p.wait_for_timeout(450)
+ global_ask()
+ subprocess.Popen([str(root/'smoke.exe')]).wait(timeout=6);p.wait_for_timeout(450)
+ print('PASS minimized global quick shortcut')
  assert p.locator('#prompt').input_value()=='build draft verification'
  click('设置');click('对话偏好');click('每次询问');css('.close')
  p.locator('#prompt').fill('isolate-once')
@@ -453,6 +489,7 @@ def test():
  p.wait_for_function("()=>localStorage.tray==='true'")
  css('.close');css('#winClose');p.wait_for_timeout(450)
  assert proc.poll() is None
+ global_ask();print('PASS tray global quick shortcut')
  other=subprocess.Popen([str(root/'smoke.exe')])
  other.wait(timeout=6);p.wait_for_timeout(400)
  click('设置');p.locator('nav').get_by_text('通用',exact=True).click();tray.click()

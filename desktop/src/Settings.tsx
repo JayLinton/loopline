@@ -1,6 +1,7 @@
 import { tr, syncLanguage } from "./i18n";
 import { Shortcuts, WindowsSettings } from "./Desktop";
-import { Palette } from "lucide-react";
+import { SyncPage, RemoteBookmarks } from "./Sync";
+import { Palette, Cloud } from "lucide-react";
 import { Usage, Storage, Trash, type Gate } from "./Management";
 import { About } from "./About";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -201,6 +202,7 @@ function General({ page }: { page: string }) {
     );
   }
   const { providers, theme, strict, tokens, isolated, fontSize } = useApp();
+  const [material, setMaterial] = useState(localStorage.menuMaterial || "glass");
   const [start, startAt] = useState(localStorage.start || "last");
   const [pref, prefer] = useState(defaultChoice(providers));
   const [list, expand] = useState(false);
@@ -248,6 +250,18 @@ function General({ page }: { page: string }) {
               );
             })}
           </div>
+          <Setting label={tr("菜单材质")}>
+            {segment(
+              ["玻璃", "跟随系统", "纯色"],
+              ["glass", "auto", "solid"],
+              material,
+              (v) => {
+                localStorage.menuMaterial = v;
+                document.documentElement.dataset.material = v;
+                setMaterial(v);
+              },
+            )}
+          </Setting>
           <Setting label={tr("正文字号")}>
             <div className="segment">
               {[14, 16, 18, 20].map((n) => (
@@ -519,6 +533,7 @@ const tabs = [
   ["usage", "用量统计", ChartNoAxesColumn],
   ["trash", "回收站", Trash2],
   ["storage", "存储空间", HardDrive],
+  ["sync", "跨设备同步", Cloud],
   ["backup", "备份与恢复", Archive],
   ["about", "关于 Loopline", Info],
 ] as const;
@@ -678,13 +693,20 @@ function ProviderEditor({ original }: { original: Provider }) {
   return (
     <>
       <PanelFrame
-        title={edit.id ? tr("编辑服务商") : tr("添加服务商")}
+        title={
+          inspect
+            ? tr("模型详情")
+            : edit.id
+              ? tr("编辑服务商")
+              : tr("添加服务商")
+        }
         close={close}
         blocked={!!gate}
       >
         <section ref={section}>
           {inspect ? (
             <Detail
+              logo={<Logo name={inspect} size={32} />}
               id={inspect}
               provider={edit}
               back={() => detail("")}
@@ -820,6 +842,14 @@ function ProviderEditor({ original }: { original: Provider }) {
             </fieldset>
           )}
         </section>
+        {inspect && (
+          <div className="panelFooter modelFoot">
+            <span>{tr("返回并保存服务商后生效")}</span>
+            <button className="primary" onClick={() => detail("")}>
+              {tr("完成")}
+            </button>
+          </div>
+        )}
         {!inspect && (
           <fieldset disabled={!!busy} className="panelFooter">
             {error && <p className="danger error">{error}</p>}
@@ -863,7 +893,7 @@ function Settings({
     general:
       "语言 跟随系统 简体中文 English 默认模型 启动时打开 上次对话 欢迎页 language system startup model 窗口行为 关闭到托盘 保持后台运行 开机自动启动 开机启动 主窗口置顶 全局快捷键唤起快速提问 windows window behavior tray launch quick global top background",
     appearance:
-      "深色 浅色 主题 正文字号 正文宽度 紧凑 标准 宽屏 theme font width compact wide light dark",
+      "深色 浅色 主题 菜单材质 玻璃 纯色 透明 模糊 glass menu solid material 正文字号 正文宽度 紧凑 标准 宽屏 theme font width compact wide light dark",
     preferences:
       "Token 计数 上下文压缩策略 本地摘录 保留最近 记录 自动隔离 每次询问 始终携带 跨服务商上下文 context compression isolation",
     services: "协议 API Key 密钥 模型 连接 providers",
@@ -872,6 +902,7 @@ function Settings({
     usage: "热力图 token tokens",
     trash: "删除 保留 retention",
     storage: "缓存 占用 cache",
+    sync: "同步 云端 增量 WebDAV cloud sync",
     backup: "导入 导出 import export",
   };
   const entries = tabs.filter(([id, name]) =>
@@ -970,7 +1001,9 @@ function Settings({
         ))}
       </nav>
       <section key={page} inert={!!gate}>
-        {page === "backup" ? (
+        {page === "sync" ? (
+          <SyncPage />
+        ) : page === "backup" ? (
           <Backup />
         ) : page === "usage" ? (
           <Usage />
@@ -1108,6 +1141,7 @@ function SearchBox({ saved }: { saved: boolean }) {
         />
       </label>
       <div id="hits">
+        {saved && <RemoteBookmarks query={q} />}
         {hits.map(({ c, i, j, line }) => (
           <button
             className="hit"

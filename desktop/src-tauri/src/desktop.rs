@@ -25,6 +25,25 @@ pub fn restore(app: &AppHandle) {
     }
 }
 pub fn setup(app: &tauri::App) -> tauri::Result<()> {
+    // Keep the native resize handles and shadow, suppress only the Win11 outline.
+    #[cfg(windows)]
+    if let Some(window) = app.get_webview_window("main") {
+        #[link(name = "dwmapi")]
+        extern "system" {
+            fn DwmSetWindowAttribute(
+                hwnd: *mut std::ffi::c_void,
+                attr: u32,
+                value: *const u32,
+                len: u32,
+            ) -> i32;
+        }
+        if let Ok(hwnd) = window.hwnd() {
+            let no_border = 0xfffffffeu32;
+            unsafe {
+                DwmSetWindowAttribute(hwnd.0.cast(), 34, &no_border, 4);
+            }
+        }
+    }
     app.manage(Runtime::default());
     Ok(())
 }
@@ -83,6 +102,7 @@ fn trigger(app: &AppHandle) {
 #[tauri::command]
 pub async fn quick(app: AppHandle) -> Res<()> {
     if let Some(w) = app.get_webview_window("quick") {
+        let _ = w.set_always_on_top(true);
         w.show().map_err(|e| e.to_string())?;
         let _ = w.unminimize();
         let _ = w.set_focus();

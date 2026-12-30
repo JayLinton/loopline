@@ -1,5 +1,6 @@
 import { tr } from "./i18n";
 import "./hints";
+import { afterSync } from "./Sync";
 import { Quick, keys, shortcut, startDesktop } from "./Desktop";
 import { MessageMenu, Expanded, ImageEditor } from "./Editors";
 
@@ -910,9 +911,29 @@ function App() {
                 <img src="/assets/loopline.svg" alt="" width="60" />
                 <h1>Loopline</h1>
               </div>
+              {!p && (
+                <div className="firstSteps">
+                  <h2>{tr("连接你的第一个模型")}</h2>
+                  <p>{tr("选择服务商，填入 API Key，再获取并选择模型。")}</p>
+                  <p>{tr("密钥在本机加密保存，模型费用由服务商收取。")}</p>
+                  <button className="primary" onClick={() => modal("services")}>
+                    {tr("选择服务商")}
+                    <ChevronRight size={16} />
+                  </button>
+                  <div>
+                    <button onClick={() => modal("backup")}>
+                      <Archive size={15} />
+                      {tr("从备份恢复")}
+                    </button>
+                    <button onClick={() => modal("sync")}>
+                      {tr("从 WebDAV 同步")}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
-          <footer>
+          <footer className={!c && !p ? "firstRun" : ""}>
             <div className="measure">
               {c && !bottom && (
                 <button
@@ -1036,26 +1057,6 @@ function App() {
                   </button>
                 </div>
               </div>
-              {!c && !p && (
-                <div className="onboard">
-                  <button onClick={() => modal("services")}>
-                    <span className="brandRow">
-                      {["OpenAI", "DeepSeek", "Google Gemini", "Anthropic"].map(
-                        (name) => (
-                          <Logo key={name} name={name} size={21} />
-                        ),
-                      )}
-                    </span>
-                    {tr("连接模型")}
-                    <ChevronRight size={14} />
-                  </button>
-                  <i />
-                  <button onClick={() => modal("backup")}>
-                    <Archive size={15} />
-                    {tr("从备份恢复")}
-                  </button>
-                </div>
-              )}
             </div>
           </footer>
         </main>
@@ -1183,6 +1184,13 @@ function Panel() {
     </PanelFrame>
   );
 }
+function applyMenuMaterial() {
+  document.documentElement.dataset.material = localStorage.menuMaterial || "glass";
+}
+applyMenuMaterial();
+window.addEventListener("storage", (event) => {
+  if (!event.key || event.key === "menuMaterial") applyMenuMaterial();
+});
 const root = createRoot(document.getElementById("root")!);
 if (win.label === "main") {
   window.addEventListener("blur", () => void flushDrafts());
@@ -1195,7 +1203,7 @@ if (win.label === "main") {
   root.render(<App />);
   void welcomeDraft()
     .catch(() => {})
-    .finally(() => init());
+    .finally(() => init().then(afterSync));
 } else if (win.label === "quick") root.render(<Quick />);
 else root.render(<Panel />);
 import "./polish.css";

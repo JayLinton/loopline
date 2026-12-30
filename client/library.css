@@ -165,3 +165,29 @@
 @media(prefers-reduced-motion:reduce){
  #app #sideTools .exitFind,#app #sideTools .sideaction,#app #sideEnd,#app #side .mast,#app.drawer #side,#app.drawer #main,#app.drawer #veil,#rail .marks:after{transition:none}
 }
+
+.firstRun h1.wordmark{margin-bottom:28px}
+.firstRun h2{font-size:19px;font-weight:600;margin:0 0 12px}
+.firstRun p,.firstRun small{display:block;font-size:14px;line-height:1.7;margin:4px auto;color:var(--quiet);max-width:19em;text-wrap:balance}
+.firstRun .pendingShare{color:var(--accent);font-size:13px}
+.firstRun .begin{display:flex;margin:26px auto 5px;padding:0 21px 0 26px;font-size:15px;height:46px}
+.firstRun .restoreStart{font-size:14px;gap:7px;color:var(--quiet);height:44px}
+#app.batching #side :is(.mast,.sideaction,.searchLine,.chatitem .ib){display:none}
+.batchHead,.batchEnd{display:flex;justify-content:space-between;align-items:center;min-height:62px;width:100%;gap:8px}
+.batchHead strong{font-weight:550}
+.batchHead button,.batchEnd button{min-height:46px;padding:0 9px;color:var(--accent);font-size:15px;gap:7px}
+.batchEnd button{flex:1;background:var(--chosen);border-radius:24px;color:var(--ink)}
+.batchEnd button.danger{color:var(--danger)}
+.batching .chatitem{background:none}
+#app.batching .chatitem .title{display:flex;align-items:center;gap:10px;justify-content:flex-start;padding-inline:8px}
+.batching .title span{overflow:hidden;text-overflow:ellipsis}
+.batching .title i{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid var(--line);border-radius:50%}
+.batching .title[aria-pressed=true] i{background:var(--accent);color:white;border-color:transparent}
+#sheet.replyImage{height:min(84dvh,880px);display:flex;flex-direction:column}
+#sheet.replyImage .sheetBody{flex:1;min-height:0;background:var(--chosen);padding:18px}
+#replyCard{display:block;max-width:430px;width:100%;height:auto;border-radius:15px;margin:auto;box-shadow:0 6px 20px #1618210c}
+.cardFooter{padding:13px 17px;flex:none}
+.cardFooter>div{display:flex;gap:10px;align-items:center;justify-content:center}
+.cardFooter>div:last-child button{height:46px;flex:1;gap:7px;background:var(--chosen);border-radius:24px;font-size:15px}
+.cardFooter>div:last-child button:last-child{background:var(--ink);color:var(--paper)}
+#cardPaging{margin-bottom:8px;font-size:13px}

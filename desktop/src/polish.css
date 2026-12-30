@@ -431,7 +431,7 @@ main .dropArea {
   }
 }
 
-/* The undecorated main window has no DWM outline. Keep a quiet edge on light desktops. */
+/* Windows 11 uses a native shadow with the DWM outline suppressed. Keep a quiet edge on light desktops. */
 :root:not(.settingsWindow, .maximized) #layout::after {
   content: "";
   position: fixed;
@@ -516,21 +516,27 @@ main .dropArea {
 #controlHint[hidden] {
   display: none;
 }
+/* Find keeps the previous compact surface and system transparency behavior. */
 :root {
   --menu-tint: rgba(252, 253, 255, 0.74);
   --menu-light: #ffffffdb;
   --menu-depth: 0 10px 36px #131d3417, 0 2px 7px #131d3409;
+  --frost-base: rgb(245 248 253 / 38%);
+  --frost-glint: #ffffff9c;
+  --frost-edge: #ffffffec;
+  --frost-shade: #657ba619;
+  --frost-shadow: 0 14px 36px #15284c1c, 0 3px 9px #1927440c;
 }
 :root.dark {
   --menu-tint: rgba(38, 39, 44, 0.76);
   --menu-light: #ffffff21;
   --menu-depth: 0 10px 38px #0004, 0 2px 6px #0001;
+  --frost-base: rgb(27 30 37 / 53%);
+  --frost-glint: #dbe5ff1f;
+  --frost-edge: #ffffff30;
+  --frost-shade: #8295c010;
+  --frost-shadow: 0 12px 38px #0005, 0 3px 8px #0002;
 }
-#pop,
-.messageMenu,
-.quickList,
-.filter .choices,
-.effortPanel,
 #find {
   border: 0;
   background:
@@ -542,20 +548,332 @@ main .dropArea {
     0 0 0 0.7px var(--line),
     var(--menu-depth);
 }
+#pop,
+.messageMenu,
+.quickList,
+.filter .choices,
+.effortPanel {
+  border: 0;
+  background:
+    linear-gradient(142deg, var(--frost-glint), transparent 36%, var(--frost-shade) 94%),
+    var(--frost-base);
+  -webkit-backdrop-filter: blur(11px) saturate(175%);
+  backdrop-filter: blur(11px) saturate(175%);
+  box-shadow:
+    inset 0 1px 1px var(--frost-edge),
+    inset 1px 0 1px var(--frost-edge),
+    inset 0 -1px 1px var(--menu-light),
+    0 0 0 0.7px var(--line),
+    var(--frost-shadow);
+}
+:root[data-material="solid"] :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel) {
+  background: var(--paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 @media (prefers-reduced-motion: reduce) {
   #controlHint {
     animation: none;
   }
 }
-@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  #pop,
-  .messageMenu,
-  .quickList,
-  .filter .choices,
-  .effortPanel,
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-material="auto"] :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel),
   #find,
   #controlHint {
     background: var(--paper);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+@media (forced-colors: active) {
+  :root :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel, #find, #controlHint) {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+#layout .query,
+.settings :is(.query, .settingSearch),
+.searchbox .query,
+#pop.modelmenu .query {
+  border-radius: 999px;
+}
+#pop.modelmenu .query {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+#pop .item:not(:hover, .selected),
+.messageMenu .item:not(:hover, .selected) {
+  background: transparent;
+}
+#layout.empty footer.firstRun {
+  display: none;
+}
+#welcome:has(.firstSteps) {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  margin: auto 22px;
+  padding-bottom: 6vh;
+  text-align: center;
+}
+.firstSteps h2 {
+  margin: 28px 0 12px;
+  font-size: 21px;
+  font-weight: 590;
+}
+.firstSteps p {
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--sub);
+}
+.firstSteps button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.firstSteps .primary {
+  margin: 25px auto 15px;
+  padding: 0 22px;
+  border-radius: 22px;
+  height: 43px;
+  font-size: 15px;
+}
+.firstSteps > div button {
+  font-size: 13px;
+  padding: 6px 12px;
+  color: var(--muted);
+}
+.firstSteps > div button:hover {
+  color: var(--blue);
+}
+.panelWindow:has(.details) > section {
+  padding-top: 0;
+}
+.panelWindow .details {
+  padding-bottom: 0;
+}
+.modelHead,
+.modelFoot,
+.resetDetail,
+.displayField {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.modelHead {
+  padding: 6px 0 19px;
+}
+.modelHead .identity {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  user-select: text;
+}
+.identity strong {
+  font-size: 17px;
+  font-weight: 580;
+}
+.identity code {
+  font:
+    12px/1.45 Consolas,
+    monospace;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.modelHead .resetDetail {
+  font-size: 13px;
+  color: var(--sub);
+  border-radius: 12px;
+  padding: 8px 10px;
+  gap: 6px;
+}
+.modelHead .resetDetail:hover {
+  color: var(--blue);
+  background: var(--hover);
+}
+.displayField {
+  font-size: 14px;
+  font-weight: 530;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 8px;
+}
+.displayField input {
+  width: 69%;
+  height: 38px;
+  min-width: 0;
+  border-radius: 12px;
+  padding: 0 13px;
+  background: var(--hover);
+  font-weight: 400;
+  font-size: 14px;
+}
+.displayField input:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 32%, transparent);
+}
+.details .capability {
+  border: 0;
+  padding: 13px 0 5px;
+}
+.details .capability h4 {
+  font-weight: 530;
+  margin: 0 0 9px;
+  font-size: 14px;
+}
+.details .capability > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.details .capability button {
+  height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 11px;
+  padding: 0;
+  transition:
+    background 0.14s,
+    color 0.14s;
+  font-size: 13px;
+  background: var(--hover);
+  border: 1px solid transparent;
+}
+.details .capability button:hover {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.details .capability button[aria-pressed="true"] {
+  background: var(--aqua);
+  border-color: color-mix(in srgb, var(--blue) 17%, transparent);
+  color: var(--blue);
+  font-weight: 530;
+}
+.details .webChoice > div {
+  background: var(--hover);
+  border-radius: 13px;
+  padding: 3px;
+  gap: 0;
+}
+.details .webChoice button {
+  background: none;
+  height: 32px;
+}
+.details .webChoice button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #1b26331a;
+  border-color: var(--line);
+}
+.panelWindow .modelFoot {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+  padding-top: 16px;
+}
+.modelFoot button {
+  min-width: 82px;
+  padding: 9px 18px;
+  border-radius: 16px;
+}
+@media (max-width: 610px) {
+  .details .capability > div {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(71px, 1fr));
+  }
+  .details .capability.webChoice > div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.settings nav:has(.settingSearch) {
+  overflow-y: auto;
+}
+.settings nav:has(.settingSearch) .item {
+  flex-shrink: 0;
+}
+.dav fieldset {
+  border: none;
+  padding: 0;
+  margin: 14px 0;
+  min-width: 0;
+}
+.dav .formline {
+  min-height: 54px;
+}
+.dav .formline input {
+  min-width: 0;
+  width: 68%;
+}
+.dav h3 {
+  font-size: 14px;
+  margin: 20px 0 6px;
+}
+.dav .item {
+  height: 43px;
+  padding: 0;
+}
+.dav .captionText,
+.dav [role="status"] {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 12px 0;
+}
+.davControls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 20px 0 2px;
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 2px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--paper) 92%, transparent) 24%);
+}
+.davControls button,
+.davConflict button,
+.savedClip button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 19px;
+  font-size: 14px;
+}
+.davControls button:not(.primary):hover,
+.davConflict button,
+.savedClip button {
+  background: var(--hover);
+}
+.davConflict {
+  font-size: 14px;
+  padding: 12px 0;
+}
+.davConflict button,
+.savedClip button {
+  margin: 10px 8px 0 0;
+}
+.savedClip {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.savedClip summary {
+  cursor: pointer;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.savedClip p {
+  white-space: pre-wrap;
+  user-select: text;
+  line-height: 1.65;
+}
+#hits:has(.savedClip) .nothing {
+  display: none;
 }

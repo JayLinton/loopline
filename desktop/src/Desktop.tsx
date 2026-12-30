@@ -69,7 +69,10 @@ export function shortcut(e: KeyboardEvent) {
     .filter(Boolean)
     .join("+");
 }
-const enabled = (k: string) => localStorage[k] === "true";
+const enabled = (k: string) =>
+  k === "globalQuick"
+    ? localStorage[k] !== "false"
+    : localStorage[k] === "true";
 const globalKey = (v = keys.quick) => (enabled("globalQuick") ? v : "");
 export function startDesktop() {
   invoke("desktop_options", {
@@ -99,7 +102,8 @@ export function Shortcuts() {
   async function update(next: typeof keys) {
     pending(true);
     try {
-      await invoke("desktop_options", { key: globalKey(next.quick) });
+      if (next.quick !== keys.quick)
+        await invoke("desktop_options", { key: globalKey(next.quick) });
       localStorage.keys = JSON.stringify(next);
       keys = next;
       record(null);
@@ -187,7 +191,7 @@ export function Shortcuts() {
       </div>
       <p className={error ? "error" : "captionText"}>
         {error ||
-          tr("点击快捷键即可修改，按 Esc 取消。全局唤起可在窗口设置中开启。")}
+          tr("点击快捷键即可修改，按 Esc 取消。全局唤起可在通用设置中关闭。")}
       </p>
     </>
   );

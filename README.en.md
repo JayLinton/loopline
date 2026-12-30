@@ -8,23 +8,23 @@
 <p align="center"><strong>A lightweight AI client for Windows and Android. Bring your keys and switch models in one conversation.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Windows 0.5.4" src="https://img.shields.io/badge/Windows-0.5.4-365c92?style=flat-square"></a>
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.23.2"><img alt="Android 0.23.2" src="https://img.shields.io/badge/Android-0.23.2-28705b?style=flat-square&logo=android&logoColor=white"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.24.0"><img alt="Windows 0.6.1" src="https://img.shields.io/badge/Windows-0.6.1-365c92?style=flat-square"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.24.0"><img alt="Android 0.24.0" src="https://img.shields.io/badge/Android-0.24.0-28705b?style=flat-square&logo=android&logoColor=white"></a>
   <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-565e73?style=flat-square">
   <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
   <a href="https://github.com/JayLinton/loopline/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/JayLinton/loopline/total?style=flat-square&color=c94a29"></a>
   <a href="https://github.com/JayLinton/loopline/commits/master"><img alt="Last commit" src="https://img.shields.io/github/last-commit/JayLinton/loopline?style=flat-square&color=595b76"></a>
 </p>
 
-<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe"><strong>Windows installer</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip">Standalone ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk"><strong>Android APK</strong></a></p>
+<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-setup.exe"><strong>Windows installer</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-standalone.zip">Standalone ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.24.0.apk"><strong>Android APK</strong></a></p>
 
 ![Loopline showing code on Windows and reasoning controls on Android](docs/loopline-platforms.png)
 
 ## Why Loopline?
 
-**Ask a question without leaving your document.** Enable the global shortcut on Windows and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> to open Quick question over your work. Get a quick edit, then return to writing or open the conversation in the main window. [Try the interactive demo](https://loopline.thelinai.com/#ask-heading).
+**Ask a question without leaving your document.** On Windows, even with the main window minimized or in the tray, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> to open Quick question over your work. Get a quick edit, then return to writing or open the conversation in the main window. [Try the interactive demo](https://loopline.thelinai.com/#ask-heading).
 
-**Small downloads, built-in system features.** The Windows installer is **6.4 MiB** and the Android APK is **649 KiB**. Loopline uses WebView2 and Android System WebView instead of bundling a browser engine. Windows has native app windows and tray controls. On Android, pick photos from your gallery and keep a reply running in the background.
+**Small downloads, built-in system features.** The Windows installer is **6.48 MiB** and the Android APK is **661 KiB**. Loopline uses WebView2 and Android System WebView instead of bundling a browser engine. Windows has native app windows and tray controls. On Android, pick photos from your gallery and keep a reply running in the background.
 
 **A layout that fits the screen.** Set your reading width on desktop. On mobile, translucent menus keep the conversation in view. Light and dark themes carry through from message text to code blocks and formulas.
 
@@ -38,8 +38,8 @@
 
 | Platform | Downloads | Requirements |
 | --- | --- | --- |
-| [Windows 0.5.4](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [Installer](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-setup.exe) · [Standalone ZIP](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.5.4-x64-standalone.zip) | x64 with WebView2 |
-| [Android 0.23.2](https://github.com/JayLinton/loopline/releases/tag/v0.23.2) | [Download APK](https://github.com/JayLinton/loopline/releases/download/v0.23.2/Loopline-0.23.2.apk) | Android 9 or later |
+| [Windows 0.6.1](https://github.com/JayLinton/loopline/releases/tag/v0.24.0) | [Installer](https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-setup.exe) · [Standalone ZIP](https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.6.1-x64-standalone.zip) | x64 with WebView2 |
+| [Android 0.24.0](https://github.com/JayLinton/loopline/releases/tag/v0.24.0) | [Download APK](https://github.com/JayLinton/loopline/releases/download/v0.24.0/Loopline-0.24.0.apk) | Android 9 or later |
 
 Windows builds are unsigned. Extract the ZIP and launch `Loopline.exe`. Both builds share the same local profile for your Windows account. Quit the previous version from the tray before upgrading.
 
@@ -50,12 +50,16 @@ Windows builds are unsigned. Extract the ZIP and launch `Loopline.exe`. Both bui
 ## On Windows
 
 - **Run several chats at once.** The sidebar marks ongoing and unread replies. Right-click for actions, Ctrl-click to select multiple chats and drag to reorder within a group.
+- **Sync between Windows PCs.** Open Settings → Device sync, connect your WebDAV folder and choose chats and files, bookmarks, provider profiles or preferences. Click Sync now to transfer end-to-end encrypted changes. Provider API keys stay local. Back up first, as deletions also sync.
+- **Choose the menu surface.** Select Glass, System or Solid in Appearance. Glass works on Windows 10 even when Windows transparency is off.
 - **Customize shortcuts.** Rebind Quick question and other actions in Settings. Loopline flags conflicts and can restore the defaults.
 - **Work with screenshots and files.** Drop in a file, paste and annotate a screenshot, or expand the editor for long prompts. Choose from three reading widths.
 
 [Windows guide, shortcuts and build instructions in Chinese](desktop/README.md)
 
 ## On Android
+
+Share a link, photo or PDF to Loopline and review the draft before sending. Turn a reply into an image to save or share. Long-press the app icon for a new chat, or long-press a chat to pin or delete several at once.
 
 Pick images from the gallery, swipe between them, pinch to zoom and swipe down to dismiss. Long-press a message to select text, quote it or start a branch. Enable background generation to keep receiving replies while using other apps.
 
@@ -77,7 +81,7 @@ Providers supply reasoning levels and input/output capabilities when available. 
 
 ## Android privacy and backups
 
-- API keys, chats and images are encrypted on the device. Loopline requires no separate account and has no cloud sync.
+- API keys, chats and images are encrypted on the device. No Loopline account is required. WebDAV sync is currently available on Windows only.
 - **Settings → Chat preferences → Cross-provider context** defaults to Always include. Ask every time prompts before each request containing another provider’s history. Automatic isolation keeps the transcript on your device and sends only the current provider’s history and new input.
 - **＋ → Files** accepts PDF, UTF-8 TXT and Markdown documents, up to 10 MiB per file and 32 MiB per request. Web search availability depends on model capabilities. Override detection in model details. Providers may charge for searches.
 - Upgrades migrate local data to SQLite and verify the result before removing the old file. Messages, attachments, providers and keys are individually encrypted.
@@ -87,7 +91,7 @@ Providers supply reasoning levels and input/output capabilities when available. 
 
 ## Move between devices
 
-Open **Backup and restore** and export an encrypted `.loopline` file. Transfer it to the other device, import it and enter the backup password. API keys are excluded by default and attachments are optional. Transfers are manual, with no cloud sync. Windows appends imported records, so repeated imports can create duplicates. Android offers merge and replace options.
+Open **Backup and restore** and export an encrypted `.loopline` file. Transfer it to the other device, import it and enter the backup password. API keys are excluded by default and attachments are optional. Transfers between Android and Windows are manual. Windows appends imported records, so repeated imports can create duplicates. Android offers merge and replace options.
 
 ## Build from source
 

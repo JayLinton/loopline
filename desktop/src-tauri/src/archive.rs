@@ -27,7 +27,7 @@ const INVALID: &str = "备份内容无效或版本不受支持，未修改本机
 fn uid() -> String {
     Uuid::new_v4().to_string()
 }
-fn cipher(pass: &str, salt: &[u8]) -> Aes256Gcm {
+pub(crate) fn cipher(pass: &str, salt: &[u8]) -> Aes256Gcm {
     let mut key = [0u8; 32];
     pbkdf2::derive(
         pbkdf2::PBKDF2_HMAC_SHA256,

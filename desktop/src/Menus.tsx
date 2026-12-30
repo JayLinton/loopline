@@ -150,7 +150,6 @@ export function MenuView({
             <Search size={16} />
             <input
               placeholder={tr("搜索模型")}
-              autoFocus
               value={q}
               onChange={(e) => search(e.target.value)}
             />
