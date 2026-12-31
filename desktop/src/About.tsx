@@ -85,6 +85,38 @@ export function Changes() {
     <>
       <div className="releaseHeading">
         <strong>Loopline {version}</strong>
+        <span>{tr("构建于 2026 年 12 月 31 日")}</span>
+      </div>
+      <h4>{tr("修复")}</h4>
+      <p>{tr("修复坚果云首次连接时因 HTTP 409 未能自动创建 Loopline 文件夹的问题。")}</p>
+      <div className="releaseHeading">
+        <strong>Loopline 0.6.4</strong>
+        <span>{tr("构建于 2026 年 12 月 31 日")}</span>
+      </div>
+      <h4>{tr("新增")}</h4>
+      <p>{tr("WebDAV 新增测试连接，可单独验证目录读写权限。")}</p>
+      <h4>{tr("修复")}</h4>
+      <p>{tr("修复坚果云目录和版本标记兼容问题，减少后台刷新引发的同步误报。")}</p>
+      <div className="releaseHeading">
+        <strong>Loopline 0.6.3</strong>
+        <span>{tr("构建于 2026 年 12 月 30 日")}</span>
+      </div>
+      <h4>{tr("新增")}</h4>
+      <p>{tr("可单独开启 API Key 加密同步，默认关闭。")}</p>
+      <h4>{tr("优化")}</h4>
+      <p>{tr("同步密码最短 8 位。粘贴图片后点击缩略图即可预览和编辑。")}</p>
+      <h4>{tr("修复")}</h4>
+      <p>{tr("优化坚果云目录兼容性，修正同步状态图标对齐。")}</p>
+      <div className="releaseHeading">
+        <strong>Loopline 0.6.2</strong>
+        <span>{tr("构建于 2026 年 12 月 30 日")}</span>
+      </div>
+      <h4>{tr("优化")}</h4>
+      <p>{tr("重新整理 WebDAV 连接和同步内容，显示未完成的配置与生成中的对话。")}</p>
+      <h4>{tr("修复")}</h4>
+      <p>{tr("修复部分服务商在回答结束后保持连接导致同步持续等待的问题。")}</p>
+      <div className="releaseHeading">
+        <strong>Loopline 0.6.1</strong>
         <span>{tr("构建于 2026 年 12 月 30 日")}</span>
       </div>
       <h4>{tr("优化")}</h4>

@@ -154,6 +154,19 @@ footer{bottom:0;padding:10px 0 calc(12px + var(--safe-bottom,0px))}
 #sheet:is(.provider,.detail) .field.block span{font-size:14px;font-weight:500;color:var(--quiet)}
 #sheet:is(.provider,.detail) .field.block input{font-size:16px;text-overflow:ellipsis;line-height:26px}
 #sheet.provider .field.block input:focus{text-overflow:clip}
+#sheet.dav .field.block{gap:4px;padding-block:11px}
+#sheet.dav .field.block span{font-size:13px;color:var(--quiet);font-weight:500}
+#sheet.dav input{line-height:25px;font-size:16px;min-width:0}
+#davActions{padding:10px 0 18px}
+#davStatus{text-align:center;min-height:21px;margin-bottom:12px}
+#davStatus.error{color:var(--danger)}
+#davStart,.davForget{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+#davStart{background:var(--ink);color:var(--paper);border-radius:16px;font-weight:550}
+#davStart:disabled{opacity:.42}
+#davChoice:not([hidden])+#davStart{display:none}
+.davForget{color:var(--danger);font-size:14px;margin-top:6px}
+#davActions.running svg{animation:davTurn .9s linear infinite}
+@keyframes davTurn{to{transform:rotate(360deg)}}
 #sheet .value{max-width:54%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .available .name{white-space:normal;overflow-wrap:anywhere}
 #toast{max-width:90%;white-space:normal;overflow-wrap:anywhere;text-align:center}

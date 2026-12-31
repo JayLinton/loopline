@@ -6,8 +6,22 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parent
 data=Path(os.environ['LOCALAPPDATA'])/'com.loopline.desktop.smoke'
 requests=[]
+dav_files={}
 class Handler(BaseHTTPRequestHandler):
+ def do_DELETE(self):
+  assert self.path.startswith('/dav/ll-test-')
+  del dav_files[self.path]
+  self.send_response(204);self.end_headers()
+ def do_PUT(self):
+  assert self.path.startswith('/dav/')
+  dav_files[self.path]=self.rfile.read(int(self.headers['Content-length']))
+  self.send_response(201);self.end_headers()
  def do_GET(self):
+  if self.path.startswith('/dav/'):
+   if self.path not in dav_files:
+    self.send_response(404);self.end_headers();return
+   self.send_response(200);self.send_header('ETag','"v1"');self.end_headers()
+   self.wfile.write(dav_files[self.path]);return
   self.send_response(200)
   self.send_header('Content-Type','application/json')
   self.end_headers()
@@ -31,6 +45,14 @@ class Handler(BaseHTTPRequestHandler):
     event({'type':'message_stop'});return
    if 'streamGenerateContent' in self.path:
     question=b['contents'][-1]['parts'][0]['text']
+    if question=='sync-tail':
+     event({'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':'tail-done'}]}}]})
+     for _ in range(20):
+      self.wfile.write(b': keepalive\n\n');self.wfile.flush();time.sleep(.5)
+     return
+    if question=='sync-active':
+     event({'candidates':[{'content':{'parts':[{'text':'stream-open'}]}}]})
+     time.sleep(12);return
     if question=='concurrent-a':
      event({'candidates':[{'content':{'parts':[{'text':'stream-a'}]}}]})
      time.sleep(2.5)
@@ -78,7 +100,7 @@ def launch():
 def click(text):p.get_by_text(text,exact=True).first.click()
 def css(s):p.locator(s).first.click()
 def snap(n):
- p.locator('#toast').wait_for(state='hidden');p.mouse.move(4,4);p.wait_for_timeout(300);p.screenshot(path=str(root/(n+'.png')))
+ p.locator('#toast').wait_for(state='hidden',timeout=12000);p.mouse.move(4,4);p.wait_for_timeout(300);p.screenshot(path=str(root/(n+'.png')))
 def close():
  css('#winClose');proc.wait(timeout=4)
 def header_check():
@@ -318,8 +340,12 @@ def test():
  assert p.locator('#layout').get_attribute('data-width')=='compact'
  click('标准');click('通用');click('English');p.get_by_text('Appearance',exact=True).wait_for();snap('english')
  click('简体中文');p.locator('.settingSearch input').fill('托盘');p.locator('nav').get_by_text('通用',exact=True).click();assert p.locator('.windowGroup').inner_text()=='窗口行为';snap('window-settings')
- click('跨设备同步');snap('dav060')
- assert p.locator('.dav [role=switch]').count()==4
+ click('跨设备同步');snap('dav062')
+ assert p.locator('.dav [role=status]').inner_text()=='请填写 HTTPS WebDAV 目录地址'
+ assert p.locator('.dav .primary').is_disabled()
+ assert p.locator('.dav [role=switch]').count()==5
+ assert p.locator('.dav [role=switch]').nth(3).get_attribute('aria-checked')=='false'
+ assert p.locator('.davControls').evaluate("""el=>{const mid=s=>{const r=el.querySelector(s).getBoundingClientRect();return r.y+r.height/2};return Math.abs(mid('[role=status] svg')-mid('[role=status] span'))<1 && Math.abs(mid('[role=status]')-mid('.primary'))<1}""")
  click('键盘快捷键');css('.keyBind');p.keyboard.press('Control+k')
  assert p.locator('.error').last.inner_text().startswith('快捷键冲突')
  p.keyboard.press('Control+Shift+n');p.wait_for_function('()=>document.querySelector(".keyBind").innerText.includes("N")')
@@ -402,6 +428,9 @@ def test():
  p.wait_for_function('()=>document.querySelector("#prompt").value.includes("拖放测试")')
  p.locator('#prompt').fill('build draft verification')
  p.locator('#prompt').evaluate("""async el=>{const c=document.createElement('canvas');c.width=280;c.height=180;const ctx=c.getContext("2d");ctx.fillStyle="#dbecfc";ctx.fillRect(0,0,280,180);const b=await new Promise(r=>c.toBlob(r));const dt=new DataTransfer();dt.items.add(new File([b],"pasted.png",{type:"image/png"}));el.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}))}""")
+ p.locator('#composer .attachment img').wait_for()
+ assert not p.locator('.canvasWell').count() and p.locator('#prompt').evaluate('el=>document.activeElement===el')
+ css('#composer .attachment')
  p.locator('.canvasWell canvas').wait_for();p.wait_for_timeout(250);box=p.locator('.canvasWell canvas').bounding_box()
  p.mouse.move(box['x']+15,box['y']+15);p.mouse.down();p.mouse.move(box['x']+120,box['y']+90,steps=6);p.mouse.up()
  assert p.get_by_text('撤销',exact=True).is_enabled()
@@ -458,6 +487,30 @@ def test():
  print('PASS per-send confirmation & automatic isolation')
  def send_new(text):
   css('.tools button');p.locator('#prompt').fill(text);css('#send')
+ send_new('sync-tail');p.get_by_text('tail-done',exact=False).last.wait_for()
+ p.wait_for_function("()=>!document.querySelector('#send.stop')",timeout=3900)
+ send_new('sync-active');p.get_by_text('stream-open',exact=False).last.wait_for()
+ click('设置');click('跨设备同步')
+ assert 'sync-active' in p.locator('.davJobs').inner_text()
+ fields=p.locator('.davLine input')
+ fields.nth(0).fill(f'http://127.0.0.1:{server.server_port}/dav/')
+ css('.davTest')
+ p.locator('.davTest').filter(has_text='连接成功').wait_for()
+ assert not dav_files
+ snap('dav064')
+ fields.nth(3).fill('test-sync-phrase')
+ assert p.locator('.dav .primary').is_disabled()
+ css('.davJobs button')
+ p.locator('.davJobs').wait_for(state='hidden')
+ css('.dav .primary')
+ p.locator('.dav [role=status]').filter(has_text='同步完成').wait_for(timeout=8000)
+ assert '/dav/loopline-v1.bin' in dav_files
+ assert all(b'test-value-loopline' not in v and b'sync-active' not in v for v in dav_files.values())
+ css('.dav .primary')
+ p.locator('.dav [role=status]').filter(has_text='上传 0 条').wait_for(timeout=8000)
+ css('.davControls .ib');p.locator('.davControls .ib').wait_for(state='hidden')
+ css('.close')
+ print('PASS finish marker with keepalives, active job cancellation, WebDAV upload and no-op sync')
  send_new('concurrent-a');p.get_by_text('stream-a',exact=False).last.wait_for()
  send_new('concurrent-b')
  assert p.locator('.chatTitle .spin').count()==2

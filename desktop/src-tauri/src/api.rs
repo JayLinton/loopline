@@ -348,8 +348,17 @@ async fn stream(client: &Client, p: Provider, r: &Request, channel: Channel<Delt
     let mut clipped = false;
     let mut received = false;
     let mut done = false;
+    // Some gateways send a final reason but keep the SSE connection alive.
+    // Allow a short tail for usage data, without restarting it on heartbeats.
+    let mut deadline = None;
     while !done {
-        let chunk = res.chunk().await.map_err(|_| "回复中断，请检查网络")?;
+        let chunk = match deadline {
+            Some(end) => match tokio::time::timeout_at(end, res.chunk()).await {
+                Ok(Ok(chunk)) => chunk,
+                _ => break,
+            },
+            None => res.chunk().await.map_err(|_| "回复中断，请检查网络")?,
+        };
         let eof = chunk.is_none();
         if let Some(bytes) = chunk {
             buffer.extend_from_slice(&bytes)
@@ -396,6 +405,9 @@ async fn stream(client: &Client, p: Provider, r: &Request, channel: Channel<Delt
                 .or(v["candidates"][0]["finishReason"].as_str())
                 .or(v["delta"]["stop_reason"].as_str());
             finished |= reason.is_some_and(|r| !r.is_empty());
+            if finished && deadline.is_none() {
+                deadline = Some(tokio::time::Instant::now() + Duration::from_secs(2));
+            }
             clipped |= matches!(
                 reason,
                 Some("length" | "max_tokens" | "MAX_TOKENS" | "SAFETY" | "content_filter")
@@ -458,6 +470,7 @@ pub async fn generate(
     net: State<'_, Network>,
     v: State<'_, Vault>,
 ) -> Res<()> {
+    let _generation = crate::dav::ACTIVITY.try_read().map_err(|_| "正在同步")?;
     let p = v.provider(&request.provider)?;
     if !p.validate_endpoint()? && p.key.is_empty() {
         return Err("该服务商缺少 API Key，请先到设置中补填".into());

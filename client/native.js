@@ -27,12 +27,13 @@ function dayGroup(when){
  const days=Math.ceil((now-when)/86400000)
  return days<=0?tr('今天'):days===1?tr('昨天'):days<7?tr('过去 7 天'):tr('更早')
 }
-let timer,draftTimer,background=false,startup='last'
+let timer,draftTimer,background=false,startup='last',looseStars=[]
 function persist(change=null){
+ if(syncBusy)return false
  clearTimeout(timer)
  clearTimeout(draftTimer)
  timer=draftTimer=null
- const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,trash,retention,activity,
+ const state={providers:providers.map(p=>({...p,selected:[...p.selected]})),chats,uid,preferred,active:active.id,trash,retention,activity,looseStars,
   startup,compression,sharing,showTokens,folded:[...folded],perModel,haptics,levels:[...byModel],language:languageMode,theme,font,showTools,enterSend,background}
  if(Mori.save(JSON.stringify(state),change?JSON.stringify(change):''))return true
  notify(tr('本地保存失败，请检查存储空间'))
@@ -107,6 +108,7 @@ function restore(){
  ;({chats,uid,preferred,theme,font,showTools,enterSend}=s)
  active=chats.find(c=>c.id===s.active)||chats[0]
  trash=s.trash||[]
+ looseStars=s.looseStars||[]
  for(const c of [...chats,...trash]){
   c.web??=true
   prepareThread(c)

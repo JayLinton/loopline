@@ -373,6 +373,7 @@ function commitProvider(index,p,change,reset=false){
  if(job)return notify(tr('请先停止正在生成的回复'))
  const all=[...chats,...trash]
  const old=providers[index],last=preferred,models=all.map(c=>c.model)
+ if(old?.syncId)p.syncId=old.syncId
  providers[index]=p
  const first=providers.findIndex(v=>!v.off)
  const valid=id=>usable(id)&&!(reset&&id.split('.')[0]===String(index))

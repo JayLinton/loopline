@@ -20,6 +20,7 @@ final class Vault {
     private final SecretKey key;
     private JSONObject credentials;
     private String state;
+    private long revision;
     Vault(File dir) throws Exception {
         AtomicFile file = new AtomicFile(new File(dir,"mori.bin"));
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
@@ -35,6 +36,7 @@ final class Vault {
         db=SQLiteDatabase.openOrCreateDatabase(path.getPath(),null,(database)->{throw new IllegalStateException("SQLite corruption");});
         try{
             db.execSQL("CREATE TABLE IF NOT EXISTS records (id TEXT NOT NULL, part INTEGER NOT NULL, value BLOB NOT NULL, PRIMARY KEY(id,part)) WITHOUT ROWID");
+            db.execSQL("CREATE TABLE IF NOT EXISTS sync (slot TEXT, part INTEGER, value BLOB NOT NULL, PRIMARY KEY(slot,part)) WITHOUT ROWID");
             if(db.getVersion()==1){
                 records=read(" WHERE id NOT GLOB '*message/*'");
                 state=records.decode(true);
@@ -119,6 +121,7 @@ final class Vault {
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         records.rows.put(id,updated);
+        revision++;
         state=null;
         return true;
     }
@@ -167,7 +170,42 @@ final class Vault {
     synchronized void replace(String next,JSONObject copy) throws Exception {
         save(next,copy,true);
     }
+    synchronized long revision(){return revision;}
+    synchronized JSONObject syncRead(String slot) throws Exception {
+        try(Cursor c=db.rawQuery("SELECT part,value FROM sync WHERE slot=? ORDER BY part",new String[]{slot})){
+            ByteArrayOutputStream data=new ByteArrayOutputStream();
+            int n=0;
+            while(c.moveToNext()){
+                if(c.getInt(0)!=n)throw new IOException();
+                data.write(crypt("sync/"+slot,n++,c.getBlob(1),false));
+            }
+            return n==0?new JSONObject():new JSONObject(data.toString("UTF-8"));
+        }
+    }
+    synchronized void disconnect(){db.execSQL("DELETE FROM sync WHERE slot='config'");revision++;}
+    private void syncWrite(String slot,JSONObject value) throws Exception {
+        db.execSQL("DELETE FROM sync WHERE slot=?",new Object[]{slot});
+        byte[] bytes=value.toString().getBytes(StandardCharsets.UTF_8);
+        for(int i=0;i*CHUNK<bytes.length;i++){
+            byte[] block=Arrays.copyOfRange(bytes,i*CHUNK,Math.min(bytes.length,(i+1)*CHUNK));
+            db.execSQL("INSERT INTO sync VALUES(?,?,?)",new Object[]{slot,i,crypt("sync/"+slot,i,block,true)});
+        }
+    }
+    synchronized void commitSync(long expected,JSONObject state,JSONObject keys,String slot,JSONObject cursor,JSONObject config) throws Exception {
+        if(revision!=expected)throw new Dav.Failure("changed");
+        if(state!=null){save(state.toString(),keys,true,slot,cursor,config);return;}
+        db.beginTransaction();
+        try{
+            syncWrite(slot,cursor);
+            syncWrite("config",config);
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        revision++;
+    }
     private void save(String next,JSONObject copy,boolean verify) throws Exception {
+        save(next,copy,verify,null,null,null);
+    }
+    private void save(String next,JSONObject copy,boolean verify,String slot,JSONObject cursor,JSONObject config) throws Exception {
         Records updated=Records.encode(next,copy,verify?null:records);
         // Numeric message counts are untouched conversations. Preserve unopened rows.
         if(!verify&&records.rows.equals(updated.rows)){state=next;return;}
@@ -193,10 +231,18 @@ final class Vault {
                     !Records.encode(check.decode(),check.secrets()).rows.equals(updated.rows))
                     throw new IOException("Storage verification failed");
             }
+            if(slot!=null){
+                syncWrite(slot,cursor);
+                syncWrite("config",config);
+            }else if(verify){
+                // A restored backup cannot use the previous dataset as a deletion baseline.
+                db.execSQL("DELETE FROM sync WHERE slot!='config'");
+            }
             if(db.getVersion()!=1)db.setVersion(1);
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         credentials=copy;
+        revision++;
         state=next;
         records=updated;
     }

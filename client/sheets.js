@@ -52,6 +52,7 @@ function push(name,id,anchor){
  else show()
 }
 function back(){
+ if(syncBusy)return notify(tr('正在同步…'))
  if($('filterMenu'))return closeFilter()
  if($('daysDrawer'))return dismissDays()
  if($('cacheConfirm')?.open)return $('cacheConfirm').close()
@@ -102,7 +103,7 @@ const segment=(key,items,val)=>`<div class="segment">${items.map(([v,t])=>`<butt
 const looks=()=>[['auto',tr('跟随系统')],['light',tr('浅色')],['dark',tr('深色')]]
 function settings(){
  const enabled=providers.filter(p=>!p.off).length
- const saved=chats.reduce((n,c)=>n+c.messages.filter(m=>m.saved).length,0)
+ const saved=chats.reduce((n,c)=>n+c.messages.filter(m=>m.saved).length,looseStars.length)
  return group(line('providers','layers-2',tr('服务商管理'),enabled?tr('已启用 ')+enabled+tr(' 个'):tr('添加服务商'))+
   line('models:default','orbit',tr('默认模型'),fullModelName(preferred))+
   line('stats','chart-column',tr('用量统计')),tr('模型服务'))+
@@ -111,7 +112,7 @@ function settings(){
   line('languages','globe',tr('语言'),languageMode==='auto'?tr('跟随系统'):language==='en'?'English':'简体中文'),tr('通用'))+
  group(line('saved','bookmark',tr('我的收藏'),saved?saved+tr(' 条'):'')+
   line('trash','trash-2',tr('回收站'),trash.length?trash.length+tr(' 条'):'')+
-  line('backup','archive',tr('备份与恢复'))+line('storage','hard-drive',tr('存储空间')),tr('数据管理'))+
+  line('dav','monitor-smartphone',tr('跨设备同步'))+line('backup','archive',tr('备份与恢复'))+line('storage','hard-drive',tr('存储空间')),tr('数据管理'))+
  group(line('about','info',tr('关于 Loopline'),appVersion))
 }
 const startupLabels={welcome:'欢迎页',last:'上次对话'}
@@ -137,7 +138,7 @@ function appearance(){
  group(`<div class="preview" style="font-size:var(--body)">${tr('雨停以后，山的轮廓慢慢浮了出来。风穿过松林，湖面起了一层细小的波纹。')}</div><div class="inset">${segment('font',[[15,tr('小')],[16,tr('标准')],[18,tr('大')],[20,tr('特大')]],font)}</div>`,tr('正文字号'))
 }
 function savedList(){
- let rows=''
+ let rows=looseStars.map((v,i)=>`<button class="saved row" data-do="loose:${i}"><span class="name">${safe(v.model||'Loopline')}<small>${safe(v.text)}</small></span>${next()}</button>`).join('')
  for(const c of chats)c.messages.forEach((m,i)=>{
   if(m.saved)rows+=`<button class="saved row" data-do="go:${c.id}:${i}"><span class="name">${safe(c.title)}<small>${safe(plain(m))}</small></span>${next()}</button>`
  })
@@ -268,6 +269,8 @@ function drawSheet(){
   contents=group(line('mergeBackup','plus',tr('合并并跳过重复对话'),'','','link')+line('confirmRestore','upload',tr('覆盖并恢复'),'','','red')+line('back','x',tr('取消'),'',''),tr('备份内有 ')+id,tr('合并保留本机设置。覆盖会替换全部本机数据，无法撤销。'))
   break
  case 'backup':title=tr('备份与恢复');contents=backupForm();break
+ case 'dav':title=tr('跨设备同步');contents=syncForm();break
+ case 'loose':title=tr('收藏');contents=group('<div class="preview" style="white-space:pre-wrap;overflow-wrap:anywhere">'+safe(looseStars[id].text)+'</div>'+line('removeStar:'+id,'bookmark',tr('取消收藏'),'','','red'));break
  case 'about':title=tr('关于');contents=about();break
  case 'stats':title=tr('用量统计');contents=usagePage(state);break
  case 'trash':title=tr('回收站');contents=trashPage();break
@@ -343,6 +346,7 @@ function drawSheet(){
   $('inside').focus()
  }
  if(name==='storage')measureStorage()
+ if(name==='dav')bindSync()
  if(name==='stats'&&state.filter)openFilter(state.filter)
  if(name==='detail'){
   $('alias').oninput=e=>e.target.dataset.edited='true'

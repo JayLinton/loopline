@@ -70,6 +70,14 @@ function handle(action){
  const c=chats.find(row=>row.id===+id)
  const m=active.messages[id]
  switch(a){
+ case 'removeStar':{
+  const old=looseStars.splice(+id,1)
+  if(persist())back()
+  else looseStars.splice(+id,0,...old)
+  break
+ }
+ case 'syncRun':startSync(id);break
+ case 'syncForget':Mori.syncInfo(true);drawSheet();break
  case 'searchMode':{
   stack.at(-1).searchMode=id
   for(const b of sheet.querySelectorAll('[data-do^="searchMode:"]'))b.setAttribute('aria-pressed',b.dataset.do===action)
@@ -191,6 +199,13 @@ function handle(action){
  case 'look':theme=id;applyLook();drawSheet();break
  case 'font':font=+id;applyLook();drawSheet();break
  case 'toggle':
+  if(id.startsWith('dav')){
+   const el=sheet.querySelector('[data-do="toggle:'+id+'"]')
+   el.setAttribute('aria-checked',String(el.getAttribute('aria-checked')!=='true'))
+   if(id==='davapiKeys'&&el.getAttribute('aria-checked')==='true')setSyncToggle('providers',true)
+   if(id==='davproviders'&&el.getAttribute('aria-checked')==='false')setSyncToggle('apiKeys',false)
+   syncChanged();break
+  }
   if(id==='web'){
    if(!canSearch(active.model))break
    toggleSearch()

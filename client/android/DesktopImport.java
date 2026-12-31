@@ -12,6 +12,11 @@ final class DesktopImport {
     private final Map<String,Integer> ids=new HashMap<>();
     private final Map<String,JSONObject> media=new HashMap<>();
     private int uid=0;
+    static JSONObject providerForSync(JSONObject source) throws Exception {
+        DesktopImport reader=new DesktopImport();
+        reader.provider(source);
+        return reader.providers.getJSONObject(0);
+    }
     private void provider(JSONObject source) throws Exception {
         String id=source.getString("id"),base=source.getString("base");
         if(ids.containsKey(id))throw new IOException();

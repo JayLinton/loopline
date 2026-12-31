@@ -360,12 +360,15 @@ export function branch(chat: Chat, i: number) {
   openChat(c);
 }
 const stopping = new Set<string>();
-export function stop() {
-  const id = get().jobs[get().active]?.id;
+export function stopJob(chatId: string) {
+  const id = get().jobs[chatId]?.id;
   if (id) {
     stopping.add(id);
     void invoke("cancel", { id }).catch((e) => toast(String(e)));
   }
+}
+export function stop() {
+  stopJob(get().active);
 }
 export function estimate(text: string) {
   const nonLatin = text.match(/[^\x00-\x7F]/gu)?.length || 0;
@@ -435,13 +438,7 @@ export async function run(
     answers: [...answers, answer],
     index: answers.length,
   });
-  set({
-    active: chatId,
-    jobs: { ...get().jobs, [chatId]: { id, chat: chatId } },
-  });
-  if (!quick) localStorage.last = chatId;
   const initial = { ...chat, turns: [...turns, makeTurn()] };
-  save(initial, false);
   const events = new Channel<Delta>();
   let lastSave = Date.now(),
     tick = 0,
@@ -472,6 +469,12 @@ export async function run(
       }, 40);
   };
   try {
+    if (!quick) localStorage.last = chatId;
+    set({
+      active: chatId,
+      jobs: { ...get().jobs, [chatId]: { id, chat: chatId } },
+    });
+    save(initial, false);
     await persist(chatId, initial);
     if (stopping.has(id)) throw tr("已停止生成");
     await invoke("generate", {
@@ -497,10 +500,13 @@ export async function run(
     finished = true;
     stopping.delete(id);
     clearTimeout(tick);
-    flush(true);
-    const jobs = { ...get().jobs };
-    delete jobs[chatId];
-    set({ jobs });
+    try {
+      flush(true);
+    } finally {
+      const jobs = { ...get().jobs };
+      if (jobs[chatId]?.id === id) delete jobs[chatId];
+      set({ jobs });
+    }
     const ended = get().chats.find((c) => c.id === chatId);
     if (
       ended &&

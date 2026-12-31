@@ -363,7 +363,7 @@ function App() {
     }
     setFiles(next);
   }
-  async function attachFiles(list: File[], paste = false) {
+  async function attachFiles(list: File[]) {
     if (!list.length || loadingFiles) return;
     if (files.length + list.length > 6)
       return toast(tr("一次最多添加 6 个文件"));
@@ -390,8 +390,6 @@ function App() {
       if (active !== get().active)
         return toast(tr("已切换对话，请重新添加附件"));
       updateFiles(next);
-      if (paste && next.length > files.length)
-        editImage({ file: next.at(-1)!, chat: active });
       if (appended) change((input.current?.value || "") + appended);
       input.current?.focus();
     } catch (e) {
@@ -1000,7 +998,7 @@ function App() {
                     );
                     if (imgs.length) {
                       e.preventDefault();
-                      void attachFiles(imgs, true);
+                      void attachFiles(imgs);
                     }
                   }}
                   spellCheck={false}

@@ -432,6 +432,14 @@ main .dropArea {
 }
 
 /* Windows 11 uses a native shadow with the DWM outline suppressed. Keep a quiet edge on light desktops. */
+:root:lang(en) #modal.settings {
+  grid-template-columns: 224px minmax(0, 1fr);
+}
+:root:lang(en) #modal.settings nav button.item {
+  padding: 0 9px;
+  gap: 8px;
+  white-space: nowrap;
+}
 :root:not(.settingsWindow, .maximized) #layout::after {
   content: "";
   position: fixed;
@@ -555,7 +563,12 @@ main .dropArea {
 .effortPanel {
   border: 0;
   background:
-    linear-gradient(142deg, var(--frost-glint), transparent 36%, var(--frost-shade) 94%),
+    linear-gradient(
+      142deg,
+      var(--frost-glint),
+      transparent 36%,
+      var(--frost-shade) 94%
+    ),
     var(--frost-base);
   -webkit-backdrop-filter: blur(11px) saturate(175%);
   backdrop-filter: blur(11px) saturate(175%);
@@ -566,7 +579,8 @@ main .dropArea {
     0 0 0 0.7px var(--line),
     var(--frost-shadow);
 }
-:root[data-material="solid"] :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel) {
+:root[data-material="solid"]
+  :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel) {
   background: var(--paper);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -577,7 +591,8 @@ main .dropArea {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root[data-material="auto"] :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel),
+  :root[data-material="auto"]
+    :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel),
   #find,
   #controlHint {
     background: var(--paper);
@@ -586,7 +601,16 @@ main .dropArea {
   }
 }
 @media (forced-colors: active) {
-  :root :is(#pop, .messageMenu, .quickList, .filter .choices, .effortPanel, #find, #controlHint) {
+  :root
+    :is(
+      #pop,
+      .messageMenu,
+      .quickList,
+      .filter .choices,
+      .effortPanel,
+      #find,
+      #controlHint
+    ) {
     background: Canvas;
     outline: 1px solid CanvasText;
     -webkit-backdrop-filter: none;
@@ -799,52 +823,187 @@ main .dropArea {
 .settings nav:has(.settingSearch) .item {
   flex-shrink: 0;
 }
+.settings section:has(> .dav) {
+  display: flex;
+  overflow: hidden;
+  padding-bottom: 18px;
+  scrollbar-gutter: auto;
+}
+.dav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+#modal.settings .dav h2 {
+  margin: 0 0 16px;
+  min-height: 30px;
+  letter-spacing: 0;
+}
 .dav fieldset {
+  min-width: 0;
   border: none;
-  padding: 0;
-  margin: 14px 0;
-  min-width: 0;
-}
-.dav .formline {
-  min-height: 54px;
-}
-.dav .formline input {
-  min-width: 0;
-  width: 68%;
-}
-.dav h3 {
-  font-size: 14px;
-  margin: 20px 0 6px;
-}
-.dav .item {
-  height: 43px;
+  margin: 0;
   padding: 0;
 }
-.dav .captionText,
-.dav [role="status"] {
+.dav .davBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin-right: -16px;
+  padding-right: 16px;
+  scrollbar-width: thin;
+}
+.davHeading,
+.davHeading span,
+.davLine,
+.davControls,
+.davJobs > div,
+.dav [role="status"],
+.davJobs button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.davHeading {
+  justify-content: space-between;
+  margin: 3px 2px 9px;
+}
+.davTest {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
   font-size: 13px;
-  line-height: 1.65;
-  margin: 12px 0;
+  color: var(--blue);
+  padding: 6px 9px;
+  margin: -5px -8px -5px 0;
+  border-radius: 12px;
+}
+.davTest:enabled:hover {
+  background: var(--hover);
+}
+.davTest:disabled {
+  color: var(--sub);
+}
+.davHeading h3 {
+  font-size: 14px;
+  font-weight: 590;
+  margin: 0;
+}
+.davHeading span {
+  font-size: 12px;
+  color: var(--sub);
+  gap: 5px;
+}
+.davRows {
+  background: color-mix(in srgb, var(--chip) 85%, var(--paper));
+  border-radius: 15px;
+  padding: 0 16px;
+}
+.davLine {
+  min-height: 44px;
+  font-size: 14px;
+}
+.davLine + .davLine {
+  border-top: 1px solid var(--line);
+}
+.davLine > svg {
+  color: var(--sub);
+  flex: none;
+}
+.davLine > .switch {
+  flex: none;
+}
+label.davLine {
+  display: grid;
+  grid-template-columns: minmax(118px, 26%) 1fr;
+}
+.davLine input {
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  font-size: 14px;
+  outline: none;
+  background: transparent;
+  padding: 0 4px;
+}
+.davLine:focus-within > span:first-child {
+  color: var(--blue);
+}
+.davLine input::placeholder {
+  color: var(--muted);
+}
+.davNote {
+  font-size: 12.5px;
+  color: var(--sub);
+  line-height: 1.6;
+  margin: 8px 2px 17px;
+}
+.davNote + .davNote {
+  margin-top: -13px;
+}
+.dav .davFoot {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
 }
 .davControls {
-  display: flex;
-  justify-content: flex-end;
   gap: 12px;
-  margin: 20px 0 2px;
-  position: sticky;
-  bottom: 0;
-  padding: 12px 0 2px;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--paper) 92%, transparent) 24%);
 }
-.davControls button,
+.dav [role="status"] {
+  flex: 1;
+  min-width: 0;
+  margin-left: 2px;
+  line-height: 20px;
+  font-size: 13px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+  gap: 6px;
+}
+.dav [role="status"] svg {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.dav [role="status"] span {
+  display: block;
+  padding-top: 1px;
+}
+.dav [role="status"].davError {
+  color: var(--red);
+}
+.davJobs {
+  max-height: 76px;
+  overflow: auto;
+  margin-bottom: 8px;
+}
+.davJobs > div {
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 13px;
+}
+.davJobs span {
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.davJobs button {
+  flex: none;
+  color: var(--blue);
+  padding: 6px;
+  gap: 5px;
+}
+.davControls button.primary,
 .davConflict button,
 .savedClip button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 10px 16px;
-  border-radius: 19px;
+  border-radius: 22px;
   font-size: 14px;
+  flex: none;
 }
 .davControls button:not(.primary):hover,
 .davConflict button,
@@ -853,11 +1012,28 @@ main .dropArea {
 }
 .davConflict {
   font-size: 14px;
-  padding: 12px 0;
 }
 .davConflict button,
 .savedClip button {
   margin: 10px 8px 0 0;
+}
+@media (max-width: 760px) {
+  label.davLine {
+    grid-template-columns: 106px minmax(0, 1fr);
+  }
+  .davRows {
+    padding: 0 11px;
+  }
+  .davLine,
+  .davLine input {
+    font-size: 13px;
+  }
+  .davControls {
+    gap: 6px;
+  }
+  .davControls button.primary {
+    padding: 9px 12px;
+  }
 }
 .savedClip {
   padding: 12px;

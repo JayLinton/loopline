@@ -437,6 +437,29 @@ public final class Main extends Activity {
                 catch(Exception e){pendingCsv=null;feedback("无法打开文件选择器");}
             });
         }
+        private final java.util.concurrent.atomic.AtomicBoolean syncing=new java.util.concurrent.atomic.AtomicBoolean();
+        @JavascriptInterface public String syncInfo(boolean disconnect){
+            try{
+                if(disconnect&&!syncing.get())vault.disconnect();
+                return Dav.info(vault).toString();
+            }catch(Exception e){return "";}
+        }
+        @JavascriptInterface public boolean syncNow(String raw,String choice){
+            if(!tasks.isEmpty()||!syncing.compareAndSet(false,true))return false;
+            pool.execute(()->{
+                String result;
+                try{
+                    result=new Dav(vault,new JSONObject(raw)).run(vault,choice).toString();
+                }catch(Exception e){
+                    if(Build.TEST)android.util.Log.e("DavTest","Sync failed",e);
+                    String code=e instanceof Dav.Failure?e.getMessage():e instanceof IOException?"network":"format";
+                    result="{\"error\":"+JSONObject.quote(code)+"}";
+                }finally{syncing.set(false);}
+                String js="window.syncDone("+result+")";
+                runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript(js,null);});
+            });
+            return true;
+        }
         @JavascriptInterface public long lastBackup(){return getSharedPreferences("ui",MODE_PRIVATE).getLong("backup",0);}
         @JavascriptInterface public long backupBytes(boolean media,boolean keys){return vault.size(media,keys);}
         @JavascriptInterface public void backup(boolean export,String secret,boolean skip,boolean media){

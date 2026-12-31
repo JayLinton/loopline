@@ -70,7 +70,7 @@ function switchVersion(i,step){
  const el=scrollArea.querySelector('[data-msg="'+i+'"]')
  const top=el.getBoundingClientRect().top
  const next=all.splice(v,1)[0]
- active.messages[i]={...next,version:v,alternatives:all,saved:m.saved}
+ active.messages[i]={...next,version:v,alternatives:all}
  if(!persist()){active.messages[i]=m;return}
  renderThread();renderList()
  const target=scrollArea.querySelector('[data-msg="'+i+'"]')

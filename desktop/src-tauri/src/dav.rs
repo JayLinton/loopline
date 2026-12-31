@@ -23,10 +23,14 @@ use uuid::Uuid;
 type Rows = BTreeMap<String, Value>;
 type Hashes = BTreeMap<String, String>;
 const BAD: &str = "同步密码不正确，或远端数据损坏";
-const CHANGED: &str = "同步期间数据已变化，请重试";
+const LOCAL: &str = "本机同步内容刚刚被修改，请重新同步";
+const REMOTE: &str = "云端索引已更新，请重新同步以合并修改";
+const ETAG: &str = "服务器未提供强 ETag，已停止写入";
 const INVALID: &str = "同步数据格式无效";
 const LIMIT: usize = 32 * 1024 * 1024;
 const HEAD: &str = "loopline-v1.bin";
+const FOLDER: &str = "无法写入 WebDAV 目录，请检查路径和创建文件夹权限";
+const MISSING: &str = "远端同步记录缺失，请检查同步库或从备份恢复";
 const PREFS: &[&str] = &[
     "theme",
     "language",
@@ -55,6 +59,8 @@ pub struct Config {
     chats: bool,
     favorites: bool,
     providers: bool,
+    #[serde(default, rename = "apiKeys")]
+    api_keys: bool,
     settings: bool,
     #[serde(default)]
     last: u64,
@@ -65,6 +71,7 @@ impl Config {
             Some("chat" | "media") => self.chats,
             Some("favorite") => self.favorites,
             Some("provider") => self.providers,
+            Some("credential") => self.providers && self.api_keys,
             Some("setting") => self.settings,
             _ => false,
         }
@@ -143,16 +150,28 @@ struct Remote<'a> {
     base: Url,
     config: &'a Config,
 }
-fn network(_: reqwest::Error) -> String {
-    "WebDAV 连接失败，请检查网络与地址".into()
+fn network(err: reqwest::Error) -> String {
+    if err.is_timeout() {
+        "请求超时，请检查网络后重试".into()
+    } else {
+        "WebDAV 连接失败，请检查网络与地址".into()
+    }
 }
 fn status(code: StatusCode) -> String {
-    match code.as_u16() {
-        401 | 403 => "WebDAV 认证失败或没有读写权限".into(),
-        409 | 412 | 423 => CHANGED.into(),
-        404 => "WebDAV 目录或同步文件不存在".into(),
-        _ => format!("WebDAV · HTTP {}", code.as_u16()),
-    }
+    let reason = match code.as_u16() {
+        301 | 302 | 303 | 307 | 308 => "服务器要求跳转，请填写最终 WebDAV 地址",
+        401 => "登录失败，请检查用户名和应用密码",
+        403 => "访问被拒绝，请检查目录权限",
+        404 => MISSING,
+        405 => "服务器不支持该操作，请检查 WebDAV 地址",
+        409 => "目录冲突，请检查路径和权限",
+        412 => "服务器拒绝了条件写入",
+        423 => "文件已锁定，请稍后再试",
+        429 => "请求过于频繁，请稍后再试",
+        507 => "云端存储空间不足",
+        _ => "WebDAV",
+    };
+    format!("{reason} · HTTP {}", code.as_u16())
 }
 impl Remote<'_> {
     fn request(&self, method: reqwest::Method, file: &str) -> Res<reqwest::RequestBuilder> {
@@ -172,7 +191,12 @@ impl Remote<'_> {
             .send()
             .await
             .map_err(network)?;
-        if r.status() == StatusCode::NOT_FOUND && file == HEAD {
+        if file == HEAD
+            && (r.status() == StatusCode::NOT_FOUND
+                || (r.status() == StatusCode::CONFLICT
+                    && self.nutstore_path()
+                    && (nutstore_root(&self.base) || !self.exists(file).await?)))
+        {
             return Ok(None);
         }
         if r.status() != StatusCode::OK {
@@ -193,25 +217,160 @@ impl Remote<'_> {
         }
         Ok(Some((bytes, tag)))
     }
+    fn nutstore_path(&self) -> bool {
+        self.base.host_str() == Some("dav.jianguoyun.com")
+            || (cfg!(test)
+                && self.base.host_str() == Some("127.0.0.1")
+                && self.base.path().starts_with("/nutstore/"))
+    }
+    fn managed_folder(&self) -> bool {
+        self.base.join("../").is_ok_and(|parent| {
+            nutstore_root(&parent) && parent.join("Loopline/").as_ref().ok() == Some(&self.base)
+        })
+    }
+    fn valid_tag(&self, tag: &str) -> bool {
+        let quoted = tag.strip_prefix('"').and_then(|s| s.strip_suffix('"'));
+        if let Some(inner) = quoted {
+            return !inner.is_empty() && !inner.contains('"');
+        }
+        self.nutstore_path()
+            && !tag.is_empty()
+            && tag
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
+    }
+    async fn exists(&self, file: &str) -> Res<bool> {
+        let method = reqwest::Method::from_bytes(b"PROPFIND").map_err(|_| INVALID)?;
+        let code = self
+            .request(method, file)?
+            .header("Depth", "0")
+            .send()
+            .await
+            .map_err(network)?
+            .status();
+        match code.as_u16() {
+            200 | 207 => Ok(true),
+            404 => Ok(false),
+            // Nutstore can report missing collections and their missing children as 409.
+            409 if self.managed_folder() && (file.is_empty() || file == HEAD) => Ok(false),
+            _ => Err(status(code)),
+        }
+    }
+    async fn create_folder(&self) -> Res<()> {
+        let method = reqwest::Method::from_bytes(b"MKCOL").map_err(|_| INVALID)?;
+        let code = self
+            .request(method, "")?
+            .header(header::CONTENT_LENGTH, "0")
+            .send()
+            .await
+            .map_err(network)?
+            .status();
+        match code.as_u16() {
+            200 | 201 | 204 => Ok(()),
+            405 | 409 if self.exists("").await? => Ok(()),
+            _ => Err(status(code)),
+        }
+    }
     async fn put(&self, file: &str, body: Vec<u8>, old: Option<&str>) -> Res<()> {
         let r = self
             .request(reqwest::Method::PUT, file)?
             .header(header::CONTENT_TYPE, "application/octet-stream")
             .body(body);
+        let retry = if self.nutstore_path() && old.is_some() {
+            r.try_clone()
+        } else {
+            None
+        };
         let r = if let Some(tag) = old {
-            if !tag.starts_with('"') || !tag.ends_with('"') {
-                return Err("服务器未提供强 ETag，已停止写入".into());
+            if !self.valid_tag(tag) {
+                return Err(ETAG.into());
             }
             r.header(header::IF_MATCH, tag)
         } else {
             r.header(header::IF_NONE_MATCH, "*")
         };
-        let code = r.send().await.map_err(network)?.status();
+        let mut code = r.send().await.map_err(network)?.status();
+        if code == StatusCode::PRECONDITION_FAILED {
+            if let (Some(request), Some(tag)) = (retry, old) {
+                let bare = tag.trim_matches('"');
+                if bare != tag
+                    && self.valid_tag(bare)
+                    && self
+                        .get(file)
+                        .await?
+                        .is_some_and(|(_, current)| current == tag)
+                {
+                    // Keep the version precondition even on nonstandard DAV endpoints.
+                    code = request
+                        .header(header::IF_MATCH, bare)
+                        .send()
+                        .await
+                        .map_err(network)?
+                        .status();
+                }
+            }
+        }
+        if matches!(code.as_u16(), 404 | 409) {
+            return Err(format!("{FOLDER} · HTTP {}", code.as_u16()));
+        }
+        if code == StatusCode::PRECONDITION_FAILED && file == HEAD {
+            let current = self.get(HEAD).await?;
+            if current.as_ref().map(|(_, tag)| tag.as_str()) != old {
+                return Err(format!("{REMOTE} · HTTP 412"));
+            }
+        }
         if !matches!(code.as_u16(), 200 | 201 | 204) {
             return Err(status(code));
         }
         Ok(())
     }
+    async fn probe(&self) -> Res<()> {
+        let name = format!("ll-test-{}.bin", Uuid::new_v4());
+        let bytes = Uuid::new_v4().as_bytes().to_vec();
+        self.put(&name, bytes.clone(), None)
+            .await
+            .map_err(stage("写入测试文件"))?;
+        let check = async {
+            let (saved, tag) = self.get(&name).await?.ok_or(INVALID)?;
+            if saved != bytes {
+                return Err("测试文件内容不一致".to_string());
+            }
+            // Exercise the same conditional update as an existing library.
+            let next = Uuid::new_v4().as_bytes().to_vec();
+            self.put(&name, next.clone(), Some(&tag))
+                .await
+                .map_err(stage("更新测试文件"))?;
+            if self.get(&name).await?.ok_or(INVALID)?.0 != next {
+                return Err("测试文件内容不一致".to_string());
+            }
+            Ok(())
+        }
+        .await;
+        let cleanup = async {
+            let code = self
+                .request(reqwest::Method::DELETE, &name)?
+                .send()
+                .await
+                .map_err(network)?
+                .status();
+            if !matches!(code.as_u16(), 200 | 204 | 404) {
+                return Err(status(code));
+            }
+            Ok(())
+        }
+        .await;
+        match (check, cleanup) {
+            (Err(e), Err(c)) => Err(format!("{e} · 删除测试文件 · {c}")),
+            (_, Err(e)) => Err(format!("删除测试文件 · {e}")),
+            (Err(e), _) if !e.starts_with("更新测试文件") => {
+                Err(format!("读取测试文件 · {e}"))
+            }
+            (result, _) => result,
+        }
+    }
+}
+fn stage(label: &'static str) -> impl FnOnce(String) -> String {
+    move |error| format!("{label} · {error}")
 }
 fn key_for(c: &str, t: usize, j: usize, a: &Value) -> String {
     let id = a["requestId"]
@@ -277,7 +436,18 @@ fn collect(v: &Vault, config: &Config, prefs: &Value) -> Res<(Rows, Rows, Rows)>
     }
     if config.providers {
         for mut p in v.list::<Value>("provider")? {
-            p.as_object_mut().ok_or(INVALID)?.remove("key");
+            let token = p.as_object_mut().ok_or(INVALID)?.remove("key");
+            if config.api_keys {
+                if let Some(Value::String(secret)) =
+                    token.filter(|v| v.as_str().is_some_and(|s| !s.is_empty()))
+                {
+                    let id = p["id"].as_str().ok_or(INVALID)?;
+                    rows.insert(
+                        format!("credential:{id}"),
+                        json!({"id":id,"base":p["base"],"protocol":p["protocol"],"token":secret}),
+                    );
+                }
+            }
             rows.insert(format!("provider:{}", p["id"].as_str().ok_or(INVALID)?), p);
         }
     }
@@ -320,6 +490,16 @@ fn validate(key: &str, value: &Value) -> Res<()> {
         return Err(INVALID.into());
     }
     match kind {
+        "credential" => {
+            if !value["base"].is_string()
+                || !value["protocol"].is_string()
+                || value["token"]
+                    .as_str()
+                    .is_none_or(|s| s.is_empty() || s.len() > 65536)
+            {
+                return Err(INVALID.into());
+            }
+        }
         "provider" => {
             let p: Provider = serde_json::from_value(value.clone()).map_err(|_| INVALID)?;
             p.validate_endpoint()?;
@@ -388,16 +568,19 @@ fn forget(tx: &rusqlite::Transaction, kind: &str, id: &str) -> Res<()> {
     .map_err(sql)?;
     Ok(())
 }
-async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) -> Res<Value> {
+fn nutstore_root(base: &Url) -> bool {
+    (base.host_str() == Some("dav.jianguoyun.com") && base.path() == "/dav/")
+        || (cfg!(test) && base.host_str() == Some("127.0.0.1") && base.path() == "/nutstore/")
+}
+struct Library<'a> {
+    dav: Remote<'a>,
+    slot: String,
+    cursor: Cursor,
+    head: Option<(Vec<u8>, String)>,
+}
+async fn connect<'a>(v: &Vault, config: &'a Config) -> Res<Library<'a>> {
     let base = config.endpoint()?;
-    if config.secret.chars().count() < 10 || config.secret == config.password {
-        return Err("请使用独立的同步密码，至少 10 位".into());
-    }
-    if !(config.chats || config.favorites || config.providers || config.settings) {
-        return Err("请至少选择一项同步内容".into());
-    }
-    config.url = base.to_string();
-    let slot = hash(format!("{}\n{}", base, config.user).as_bytes());
+    let mut slot = hash(format!("{}\n{}", base, config.user).as_bytes());
     let mut cursor = v.get::<Cursor>("cursor", &slot)?.unwrap_or_default();
     let http = Client::builder()
         .redirect(reqwest::redirect::Policy::none())
@@ -405,12 +588,89 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
         .timeout(Duration::from_secs(75))
         .build()
         .map_err(network)?;
-    let dav = Remote {
-        http,
-        base,
-        config: &config,
-    };
-    let head = dav.get(HEAD).await?;
+    let mut dav = Remote { http, base, config };
+    if nutstore_root(&dav.base) {
+        // Keep libraries created at the root by older clients.
+        let head = dav.get(HEAD).await.map_err(stage("读取同步索引"))?;
+        if head.is_some() || !cursor.salt.is_empty() {
+            return Ok(Library {
+                dav,
+                slot,
+                cursor,
+                head,
+            });
+        }
+        dav.base = dav.base.join("Loopline/").map_err(|_| INVALID)?;
+        slot = hash(format!("{}\n{}", dav.base, config.user).as_bytes());
+        cursor = v.get::<Cursor>("cursor", &slot)?.unwrap_or_default();
+    }
+    if dav.managed_folder()
+        && cursor.salt.is_empty()
+        && !dav.exists("").await.map_err(stage("检查 Loopline 目录"))?
+    {
+        dav.create_folder()
+            .await
+            .map_err(stage("创建 Loopline 目录"))?;
+    }
+    // A second device may have initialized the library while MKCOL was in flight.
+    let head = dav.get(HEAD).await.map_err(stage("读取同步索引"))?;
+    if head.is_none() && !cursor.salt.is_empty() {
+        return Err("远端同步库已更换或丢失，已停止同步".into());
+    }
+    Ok(Library {
+        dav,
+        slot,
+        cursor,
+        head,
+    })
+}
+// Compare the encrypted rows under the same lock used for the final commit.
+// Catalog refreshes and other unrelated local writes must not abort a sync.
+fn snapshot(db: &rusqlite::Connection, config: &Config, slot: &str) -> Res<Vec<u8>> {
+    let mut stmt = db
+        .prepare(
+            "SELECT kind,id,data FROM records WHERE
+        (kind IN ('chat','favorite') AND ?1) OR (kind='media' AND ?2) OR
+        (kind='provider' AND ?3) OR (kind='cursor' AND id=?4)
+        ORDER BY kind,id",
+        )
+        .map_err(sql)?;
+    let mut rows = stmt
+        .query(params![
+            config.chats || config.favorites,
+            config.chats,
+            config.providers,
+            slot
+        ])
+        .map_err(sql)?;
+    let mut ctx = ring::digest::Context::new(&SHA256);
+    while let Some(row) = rows.next().map_err(sql)? {
+        for i in 0..3 {
+            let bytes = row
+                .get_ref(i)
+                .map_err(sql)?
+                .as_bytes()
+                .map_err(|_| INVALID)?;
+            ctx.update(&bytes.len().to_le_bytes());
+            ctx.update(bytes);
+        }
+    }
+    Ok(ctx.finish().as_ref().to_vec())
+}
+async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) -> Res<Value> {
+    config.url = config.endpoint()?.to_string();
+    if config.secret.chars().count() < 8 || config.secret == config.password {
+        return Err("请使用独立的同步密码，至少 8 位".into());
+    }
+    if !(config.chats || config.favorites || config.providers || config.settings) {
+        return Err("请至少选择一项同步内容".into());
+    }
+    let Library {
+        dav,
+        slot,
+        mut cursor,
+        head,
+    } = connect(v, &config).await?;
     let mut salt = [0; 16];
     if let Some((b, _)) = &head {
         salt.copy_from_slice(b.get(..16).ok_or(BAD)?)
@@ -439,7 +699,13 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
         )
     };
     let old_index = index.entries.clone();
-    let version = v.lock()?.total_changes();
+    let (version, before) = {
+        let db = v.lock()?;
+        (db.total_changes(), snapshot(&db, &config, &slot)?)
+    };
+    let changed = |db: &rusqlite::Connection| -> Res<bool> {
+        Ok(db.total_changes() != version && snapshot(db, &config, &slot)? != before)
+    };
     let (mut rows, original, mut stars) = collect(v, &config, &prefs)?;
     let keys: BTreeSet<_> = rows
         .keys()
@@ -500,7 +766,11 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             continue;
         }
         let id = Uuid::parse_str(&rev.file).map_err(|_| INVALID)?;
-        let (blob, _) = dav.get(&format!("ll-{id}.bin")).await?.ok_or(INVALID)?;
+        let (blob, _) = dav
+            .get(&format!("ll-{id}.bin"))
+            .await
+            .map_err(stage("下载同步记录"))?
+            .ok_or(INVALID)?;
         let plain = decode(&cipher, key, &blob)?;
         if hash(&plain) != rev.hash {
             return Err(BAD.into());
@@ -532,6 +802,24 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             }
             _ => {}
         }
+    }
+    // Only apply credentials to the provider resulting from this merge.
+    for key in &pull {
+        let Some(id) = key.strip_prefix("credential:") else {
+            continue;
+        };
+        let Some(p) = rows.get(&format!("provider:{id}")) else {
+            continue;
+        };
+        let token = match rows.get(key) {
+            Some(c) if c["base"] == p["base"] && c["protocol"] == p["protocol"] => {
+                c["token"].clone()
+            }
+            Some(_) => continue,
+            None => json!(""),
+        };
+        let item = providers.entry(id.to_owned()).or_insert_with(|| p.clone());
+        item["key"] = token;
     }
     let mut changes = Rows::new();
     if config.chats || config.favorites {
@@ -577,11 +865,11 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             }
         }
     }
-    if v.lock()?.total_changes() != version {
-        return Err(CHANGED.into());
+    if changed(&*v.lock()?)? {
+        return Err(LOCAL.into());
     }
-    if etag.as_ref().is_some_and(|t| !t.starts_with('"')) && !push.is_empty() {
-        return Err("服务器未提供强 ETag，已停止写入".into());
+    if etag.as_ref().is_some_and(|t| !dav.valid_tag(t)) && !push.is_empty() {
+        return Err(ETAG.into());
     }
     for key in &push {
         let rev = if let Some(obj) = rows.get(key) {
@@ -592,7 +880,8 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
                 encode(&cipher, key, plain.as_bytes())?,
                 None,
             )
-            .await?;
+            .await
+            .map_err(stage("上传同步记录"))?;
             Revision {
                 file,
                 hash: hash(plain.as_bytes()),
@@ -613,7 +902,12 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             HEAD,
             &serde_json::to_vec(&index).map_err(|_| INVALID)?,
         )?);
-        dav.put(HEAD, body, etag.as_deref()).await?;
+        if changed(&*v.lock()?)? {
+            return Err(LOCAL.into());
+        }
+        dav.put(HEAD, body, etag.as_deref())
+            .await
+            .map_err(stage("提交同步索引"))?;
     }
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -623,18 +917,20 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
     saved.last = now;
     {
         let mut db = v.lock()?;
-        if db.total_changes() != version {
-            return Err(CHANGED.into());
+        if changed(&db)? {
+            return Err(format!("保存到本机 · {LOCAL}"));
         }
         let tx = db.transaction().map_err(sql)?;
         for key in &pull {
             let (kind, id) = key.split_once(':').ok_or(INVALID)?;
             match (kind, rows.get(key)) {
                 ("chat" | "provider", None) => forget(&tx, kind, id)?,
-                ("provider", Some(_)) => write(v, &tx, kind, id, &providers[id])?,
                 ("media", Some(val)) => write(v, &tx, kind, id, val)?,
                 _ => {}
             }
+        }
+        for (id, p) in providers {
+            write(v, &tx, "provider", &id, &p)?;
         }
         for (id, c) in changes {
             write(v, &tx, "chat", &id, &c)?
@@ -666,6 +962,8 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
     Ok(json!({"pulled":pull.len(),"pushed":push.len(),"settings":settings,"last":now}))
 }
 static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+// The main and Quick question windows have separate frontend state.
+pub(crate) static ACTIVITY: tokio::sync::RwLock<()> = tokio::sync::RwLock::const_new(());
 #[tauri::command]
 pub async fn dav_sync(
     window: WebviewWindow,
@@ -678,6 +976,29 @@ pub async fn dav_sync(
         return Err(INVALID.into());
     }
     let _guard = BUSY.try_lock().map_err(|_| "正在同步")?;
+    let _exclusive = ACTIVITY
+        .try_write()
+        .map_err(|_| "仍有回答生成中，请结束后重试")?;
+    fill_saved(&v, &mut config)?;
+    run(&v, config, prefs, resolution).await
+}
+#[tauri::command]
+pub async fn dav_test(window: WebviewWindow, v: State<'_, Vault>, mut config: Config) -> Res<()> {
+    if window.label() != "main" {
+        return Err(INVALID.into());
+    }
+    let _guard = BUSY.try_lock().map_err(|_| "正在同步")?;
+    fill_saved(&v, &mut config)?;
+    let library = connect(&v, &config).await?;
+    library.dav.probe().await?;
+    if let Some((_, tag)) = library.head {
+        if !library.dav.valid_tag(&tag) {
+            return Err(format!("读取同步索引 · {ETAG}"));
+        }
+    }
+    Ok(())
+}
+fn fill_saved(v: &Vault, config: &mut Config) -> Res<()> {
     if let Some(old) = v.get::<Config>("meta", "dav")? {
         if config.endpoint()? == old.endpoint()? && config.user == old.user {
             if config.password.is_empty() {
@@ -688,7 +1009,7 @@ pub async fn dav_sync(
             }
         }
     }
-    run(&v, config, prefs, resolution).await
+    Ok(())
 }
 #[tauri::command]
 pub fn dav_info(window: WebviewWindow, v: State<Vault>, disconnect: bool) -> Res<Option<Config>> {
@@ -759,17 +1080,59 @@ mod tests {
                     .map(|b| format!("\"{}\"", hash(b)))
                     .unwrap_or_default();
                 match method {
+                    "PROPFIND" => {
+                        status = if db.contains_key(path) {
+                            207
+                        } else if path.starts_with("/nutstore/") {
+                            409
+                        } else {
+                            404
+                        };
+                    }
+                    "MKCOL" if path == "/nutstore/Loopline/" => {
+                        if db.contains_key("deny-create") {
+                            status = 403
+                        } else if db.contains_key("race-create") {
+                            db.insert(path.into(), vec![]);
+                            db.insert(format!("{path}{HEAD}"), vec![42]);
+                            status = 409
+                        } else if db.contains_key(path) {
+                            status = 405
+                        } else {
+                            status = 201;
+                            db.insert(path.into(), vec![]);
+                        }
+                    }
+                    "GET" if path.starts_with("/locked/") => status = 423,
+                    "GET" if path.starts_with("/auth/") => status = 401,
                     "GET" => {
                         if let Some(bytes) = db.get(path) {
                             data = bytes.clone()
                         } else {
-                            status = 404
+                            status = if path.starts_with("/nutstore/") {
+                                409
+                            } else {
+                                404
+                            }
                         }
                     }
+                    "PUT"
+                        if path.starts_with("/nutstore/Loopline/")
+                            && !db.contains_key("/nutstore/Loopline/") =>
+                    {
+                        status = 409
+                    }
+                    "PUT" if path.starts_with("/readonly/") => status = 403,
                     "PUT" => {
+                        let expected = if path.starts_with("/nutstore/") {
+                            tag.trim_matches('"')
+                        } else {
+                            &tag
+                        };
                         if (tag.is_empty()
                             && headers.get("if-none-match").map(String::as_str) != Some("*"))
-                            || (!tag.is_empty() && headers.get("if-match") != Some(&tag))
+                            || (!tag.is_empty()
+                                && headers.get("if-match").map(String::as_str) != Some(expected))
                         {
                             status = 412
                         } else {
@@ -788,13 +1151,167 @@ mod tests {
         (url, files)
     }
     #[tokio::test]
+    async fn probe_and_write_conflicts() {
+        let (url, files) = mock();
+        let cfg = Config {
+            url: url.clone(),
+            ..Default::default()
+        };
+        let v = Vault::empty_for_sync();
+        let dav = connect(&v, &cfg).await.unwrap().dav;
+        dav.probe().await.unwrap();
+        assert!(files.lock().unwrap().is_empty());
+        assert!(v.get::<Config>("meta", "dav").unwrap().is_none());
+        dav.put(HEAD, vec![1], None).await.unwrap();
+        let (_, tag) = dav.get(HEAD).await.unwrap().unwrap();
+        dav.put(HEAD, vec![2], Some(&tag)).await.unwrap();
+        assert!(dav
+            .put(HEAD, vec![3], Some(&tag))
+            .await
+            .unwrap_err()
+            .contains(REMOTE));
+        assert_eq!(dav.get(HEAD).await.unwrap().unwrap().0, vec![2]);
+        for (path, code) in [("locked", "423"), ("auth", "401"), ("readonly", "403")] {
+            let c = Config {
+                url: url.replace("dav", path),
+                ..Default::default()
+            };
+            let err = match connect(&v, &c).await {
+                Err(e) => e,
+                Ok(lib) => lib.dav.probe().await.unwrap_err(),
+            };
+            assert!(err.contains(code), "{err}");
+        }
+    }
+    #[test]
+    fn only_sync_rows_affect_snapshot() {
+        let v = Vault::empty_for_sync();
+        let c = Config {
+            chats: true,
+            ..Default::default()
+        };
+        let read = || snapshot(&v.lock().unwrap(), &c, "test").unwrap();
+        let before = read();
+        v.put("meta", "catalog", &true).unwrap();
+        v.put("provider", "off", &true).unwrap();
+        assert_eq!(before, read());
+        v.put("chat", "on", &true).unwrap();
+        assert_ne!(before, read());
+    }
+    #[tokio::test]
+    async fn missing_folder_and_missing_index_both_return_409() {
+        for path in ["/nutstore/", "/nutstore/Loopline/"] {
+            let (url, files) = mock();
+            let v = Vault::empty_for_sync();
+            let cfg = Config {
+                url: url.replace("/dav/", path),
+                secret: "test-sync".into(),
+                chats: true,
+                ..Default::default()
+            };
+            let library = connect(&v, &cfg).await.unwrap();
+            assert_eq!(library.dav.base.path(), "/nutstore/Loopline/");
+            library.dav.probe().await.unwrap();
+            assert_eq!(files.lock().unwrap().len(), 1);
+            run(&v, cfg.clone(), json!({}), String::new())
+                .await
+                .unwrap();
+            let previous = files.lock().unwrap().clone();
+            assert!(previous.contains_key("/nutstore/Loopline/loopline-v1.bin"));
+            run(&v, cfg.clone(), json!({}), String::new())
+                .await
+                .unwrap();
+            assert_eq!(*files.lock().unwrap(), previous);
+            files.lock().unwrap().clear();
+            assert!(run(&v, cfg, json!({}), String::new())
+                .await
+                .unwrap_err()
+                .contains("同步库"));
+            assert!(files.lock().unwrap().is_empty());
+        }
+    }
+    #[tokio::test]
+    async fn folder_creation_denied_or_raced_and_legacy_root() {
+        let (url, files) = mock();
+        let cfg = Config {
+            url: url.replace("/dav/", "/nutstore/"),
+            ..Default::default()
+        };
+        let v = Vault::empty_for_sync();
+        files.lock().unwrap().insert("deny-create".into(), vec![]);
+        let err = connect(&v, &cfg).await.err().unwrap();
+        assert!(
+            err.contains("创建 Loopline 目录") && err.contains("403"),
+            "{err}"
+        );
+        files.lock().unwrap().remove("deny-create");
+        files.lock().unwrap().insert("race-create".into(), vec![]);
+        let library = connect(&v, &cfg).await.unwrap();
+        assert_eq!(library.head.unwrap().0, vec![42]);
+        files
+            .lock()
+            .unwrap()
+            .insert(format!("/nutstore/{HEAD}"), vec![17]);
+        let legacy = connect(&v, &cfg).await.unwrap();
+        assert_eq!(legacy.dav.base.path(), "/nutstore/");
+        assert_eq!(legacy.head.unwrap().0, vec![17]);
+    }
+    #[tokio::test]
+    async fn nutstore_and_credentials() {
+        let (url, files) = mock();
+        let mut cfg = Config {
+            url: url.replace("/dav/", "/nutstore/"),
+            secret: "1234567".into(),
+            providers: true,
+            ..Default::default()
+        };
+        let a = Vault::empty_for_sync();
+        let b = Vault::empty_for_sync();
+        let p = json!({"id":"p","name":"example","models":["m"],"base":"https://example.org","protocol":"openai","key":"fixture-key"});
+        a.put("provider", "p", &p).unwrap();
+        let sync = |v, c| run(v, c, json!({}), String::new());
+        assert!(sync(&a, cfg.clone()).await.is_err());
+        cfg.secret = "eight888".into();
+        assert_eq!(sync(&a, cfg.clone()).await.unwrap()["pushed"], 1);
+        assert!(files
+            .lock()
+            .unwrap()
+            .contains_key("/nutstore/Loopline/loopline-v1.bin"));
+        assert!(files.lock().unwrap().contains_key("/nutstore/Loopline/"));
+        cfg.api_keys = true;
+        assert_eq!(sync(&a, cfg.clone()).await.unwrap()["pushed"], 1);
+        assert!(files
+            .lock()
+            .unwrap()
+            .values()
+            .all(|b| !String::from_utf8_lossy(b).contains("fixture-key")));
+        cfg.api_keys = false;
+        sync(&b, cfg.clone()).await.unwrap();
+        assert!(b.provider("p").unwrap().key.is_empty());
+        cfg.api_keys = true;
+        assert_eq!(sync(&b, cfg.clone()).await.unwrap()["pulled"], 1);
+        assert_eq!(b.provider("p").unwrap().key, "fixture-key");
+        assert_eq!(sync(&b, cfg.clone()).await.unwrap()["pushed"], 0);
+        let mut changed = p;
+        changed["base"] = json!("https://different.example.org");
+        changed["key"] = json!("changed");
+        a.put("provider", "p", &changed).unwrap();
+        cfg.api_keys = false;
+        sync(&a, cfg.clone()).await.unwrap();
+        cfg.api_keys = true;
+        let c = Vault::empty_for_sync();
+        sync(&c, cfg).await.unwrap();
+        assert!(c.provider("p").unwrap().key.is_empty());
+    }
+    #[tokio::test]
     async fn two_devices() {
         let (url, files) = mock();
         let mut cfg = Config {
             url,
             user: "tester".into(),
             password: "webdav".into(),
-            secret: "different pass phrase".into(),
+            secret: "eight888".into(),
+            api_keys: false,
             chats: true,
             providers: true,
             settings: true,

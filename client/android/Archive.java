@@ -12,7 +12,7 @@ import org.json.*;
 final class Archive {
     private static final int LIMIT=128*1024*1024;
     private static final byte[] HEADER="Loopline/1\n".getBytes(StandardCharsets.US_ASCII);
-    private static SecretKey derive(char[] pass,byte[] salt) throws Exception {
+    static SecretKey derive(char[] pass,byte[] salt) throws Exception {
         PBEKeySpec spec=new PBEKeySpec(pass,salt,600000,256);
         try{
             return new SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),"AES");

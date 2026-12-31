@@ -58,6 +58,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             dav::dav_sync,
+            dav::dav_test,
             dav::dav_info,
             dav::remote_bookmarks,
             desktop::quick,

@@ -1,6 +1,6 @@
-# Loopline Android 0.24.0
+# Loopline Android 0.25.2
 
-本地构建产物为 `Loopline-0.24.0.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。
+本地构建产物为 `Loopline-0.25.2.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。
 
 保留原包名和签名，可以覆盖安装签名相同的旧版本。
 
@@ -51,7 +51,9 @@
 - 支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文档，上限 10 MiB，每次请求中文档合计上限 32 MiB。联网开关位于「＋」菜单，不支持联网的模型会禁用开关。可在模型详情中修正服务商未标明的能力。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
 - Chat Completions 使用 reasoning_effort，Responses 使用 reasoning 配置和流式事件。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误可在模型详情点「重置」并用纯文字重试。
 - Android Keystore 管理本地加密密钥，SQLite 按记录加密保存凭据、附件和对话。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
-- 启动时读取会话信息，打开对话后再解密该会话的历史消息和附件。当前对话较长时仍需等待内容加载。暂无云同步。
+- 启动时读取会话信息，打开对话后再解密该会话的历史消息和附件。当前对话较长时仍需等待内容加载。跨设备同步时会读取完整的加密历史。
+- 在「设置 → 跨设备同步」填入已创建的 HTTPS WebDAV 目录和 Windows 使用的独立同步密码，手动同步。目录需支持强 ETag 和条件写入。首次使用前请备份，两端都修改同一条记录时可选择保留本机或远端，删除也会同步。
+- 同步支持对话、图片、PDF、收藏、服务商配置和通用偏好。API Key 默认留在本机，两端开启「同步 API Key」后才会加密同步。关闭开关不会清除远端已有密钥。同步密码至少 8 位。使用坚果云时可先在根目录创建 Loopline 文件夹。TXT 和 Markdown 文件随对话加密保存，仅 Android 端可以直接使用。
 - 长按消息新建独立分支。从提问分支可编辑草稿，从回复分支保留截至该回复的对话。
 - 服务商连接测试仅校验模型列表接口并展示耗时，未验证具体模型的生成权限。
 - 在对话偏好开启后台生成后，新请求会使用 Android 前台服务。切换应用时可以继续接收回复，强制停止、系统回收或网络中断可能导致生成中断。
