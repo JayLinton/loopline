@@ -260,6 +260,10 @@ function renderList(){
 }
 function setChatSearch(on,refresh=true){
  if(app.classList.contains('searching')===on)return
+ const box=$('sideTools').querySelector('.search')
+ const list=$('chats')
+ const motion=motionAllowed()&&box&&isSideOpen()
+ const from=motion&&box.getBoundingClientRect(),top=motion&&list.getBoundingClientRect().top
  app.classList.toggle('searching',on)
  if(!on){
   $('find').blur()
@@ -267,7 +271,13 @@ function setChatSearch(on,refresh=true){
   $('clearFind').hidden=true
   if(refresh)renderList()
  }
- $('chats').scrollTop=0
+ list.scrollTop=0
+ if(motion&&from.width){
+  const to=box.getBoundingClientRect()
+  const time={duration:215,easing:'cubic-bezier(.2,.78,.18,1)'}
+  box.animate([{transformOrigin:'left center',transform:'translate3d('+(from.left-to.left)+'px,'+(from.top-to.top)+'px,0) scaleX('+from.width/to.width+')'},{transformOrigin:'left center',transform:'none'}],time)
+  list.animate([{transform:'translateY('+(top-list.getBoundingClientRect().top)+'px)',opacity:.38},{transform:'none',opacity:1}],time)
+ }
 }
 function renderSide(withList=true){
  const query=$('find')?.value||''

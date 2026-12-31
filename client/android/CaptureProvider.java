@@ -14,10 +14,9 @@ import java.io.FileNotFoundException;
 public final class CaptureProvider extends ContentProvider {
     static volatile File pending;
     @Override public boolean onCreate(){return true;}
-    @Override public String getType(Uri uri){if("/update.apk".equals(uri.getPath()))return "application/vnd.android.package-archive";return uri.getPath()!=null && uri.getPath().endsWith(".png")?"image/png":"image/jpeg";}
+    @Override public String getType(Uri uri){return uri.getPath()!=null && uri.getPath().endsWith(".png")?"image/png":"image/jpeg";}
     private File match(Uri uri){
         String path=uri.getPath();
-        if("/update.apk".equals(path))return new File(getContext().getCacheDir(),"update.apk");
         if(path!=null && path.matches("/Loopline-[a-f0-9-]{36}\\.png")){
             File file=new File(getContext().getCacheDir(),path.substring(1));
             if(file.isFile() && System.currentTimeMillis()-file.lastModified()<86400000L)return file;

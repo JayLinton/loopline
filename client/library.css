@@ -135,10 +135,10 @@
 #sideTools .search{flex:1;min-width:0;outline:0}
 #sideTools .search:focus-within{box-shadow:inset 0 0 0 1px var(--line)}
 #find::-webkit-search-cancel-button{display:none}
-#sideTools .exitFind{overflow:hidden;width:0;opacity:0;visibility:hidden;transition:width .24s var(--ease),opacity .18s}
+#sideTools .exitFind{overflow:hidden;width:0;opacity:0;visibility:hidden;transition:opacity .16s}
 #clearFind{width:36px;height:39px;margin-right:-9px}
 #clearFind svg{color:var(--paper);background:var(--muted);border-radius:50%;padding:3px;width:18px;height:18px;stroke-width:2.4}
-#sideTools .sideaction,#app #sideEnd,#app #side .mast{transition:opacity .18s, height .26s var(--ease),min-height .26s var(--ease)}
+#sideTools .sideaction,#app #sideEnd,#app #side .mast{transition:opacity .16s}
 #app.searching #side :is(.mast,.sideaction,#sideEnd){visibility:hidden;opacity:0;min-height:0;height:0;padding-block:0;overflow:hidden}
 #app.searching .exitFind{width:35px;opacity:1;visibility:visible;margin:-8px 0 0 -6px}
 #app.searching #sideTools .search{height:43px;margin:7px 0 14px;border-radius:24px}
@@ -156,7 +156,7 @@
 @media(max-width:800px){
  #side .mast{height:65px}
  #app.drawer.searching{--travel:100vw}
- #app.drawer #side{transition:transform .26s var(--ease),width .26s var(--ease),background .2s}
+ #app.drawer #side{transition:transform .22s var(--ease),background .2s}
  #app.drawer.searching #side{background:var(--paper)}
  #app.drawer.searching #main{box-shadow:none}
  #app.drawer.searching #veil{pointer-events:none}
@@ -183,11 +183,19 @@
 .batching .title span{overflow:hidden;text-overflow:ellipsis}
 .batching .title i{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid var(--line);border-radius:50%}
 .batching .title[aria-pressed=true] i{background:var(--accent);color:white;border-color:transparent}
-#sheet.replyImage{height:min(84dvh,880px);display:flex;flex-direction:column}
-#sheet.replyImage .sheetBody{flex:1;min-height:0;background:var(--chosen);padding:18px}
+#sheet.replyImage{height:auto;max-height:min(84dvh,880px,95%);display:flex;flex-direction:column}
+#sheet.replyImage .sheetBody{flex:0 1 auto;min-height:0;background:var(--chosen);padding:18px}
 #replyCard{display:block;max-width:430px;width:100%;height:auto;border-radius:15px;margin:auto;box-shadow:0 6px 20px #1618210c}
 .cardFooter{padding:13px 17px;flex:none}
 .cardFooter>div{display:flex;gap:10px;align-items:center;justify-content:center}
-.cardFooter>div:last-child button{height:46px;flex:1;gap:7px;background:var(--chosen);border-radius:24px;font-size:15px}
-.cardFooter>div:last-child button:last-child{background:var(--ink);color:var(--paper)}
+#sheet .cardFooter{padding:8px 12px 13px}
+.cardFooter p{font-size:13px;color:var(--quiet);margin:5px 8px 12px}
+.cardFooter .shareTargets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.shareTargets button{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:7px;font-size:12px;line-height:17px;min-height:72px;padding:0}
+.shareMark{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--tile);transition:transform .15s}
+.shareTargets button:active .shareMark{transform:scale(.92)}
+.shareMark:has(img){background:transparent}
+.shareMark img{display:block;width:46px;height:46px;object-fit:contain;border-radius:13px}
+.shareTargets button:disabled{opacity:.5}
+#replyCard[aria-busy=true]{opacity:.48}
 #cardPaging{margin-bottom:8px;font-size:13px}

@@ -114,11 +114,48 @@ final class Sharing {
         try(FileOutputStream out=new FileOutputStream(file)){out.write(bytes);}
         return file;
     }
-    static void send(Activity app,File file){
+    private static ComponentName wechat(String target){
+        return new ComponentName("com.tencent.mm","com.tencent.mm.ui.tools."+
+            ("moments".equals(target)?"ShareToTimeLineUI":"ShareImgUI"));
+    }
+    static String icons(Activity app){
+        PackageManager pm=app.getPackageManager();
+        JSONObject result=new JSONObject();
+        for(String target:new String[]{"wechat","moments","rednote"}){
+            try{
+                android.graphics.drawable.Drawable icon;
+                if("rednote".equals(target))icon=pm.getApplicationIcon("com.xingin.xhs");
+                else {
+                    try{icon=pm.getActivityIcon(wechat(target));}
+                    catch(PackageManager.NameNotFoundException e){icon=pm.getApplicationIcon("com.tencent.mm");}
+                }
+                if(icon==null)continue;
+                Bitmap bitmap=Bitmap.createBitmap(144,144,Bitmap.Config.ARGB_8888);
+                try(ByteArrayOutputStream output=new ByteArrayOutputStream()){
+                    icon.setBounds(0,0,144,144);
+                    icon.draw(new Canvas(bitmap));
+                    if(bitmap.compress(Bitmap.CompressFormat.PNG,100,output))
+                        result.put(target,Base64.encodeToString(output.toByteArray(),Base64.NO_WRAP));
+                }finally{bitmap.recycle();}
+            }catch(Exception ignored){ /* Keep the standard share action if the app isn't visible. */ }
+        }
+        return result.toString();
+    }
+    static void send(Activity app,File file,String target){
         Uri uri=new Uri.Builder().scheme("content").authority(app.getPackageName()+".capture").appendPath(file.getName()).build();
         Intent send=new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM,uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(ClipData.newRawUri("Loopline",uri));
+        Intent direct=new Intent(send);
+        if("wechat".equals(target)||"moments".equals(target)){
+            direct.setComponent(wechat(target));
+        }else if("rednote".equals(target)){
+            direct.setPackage("com.xingin.xhs");
+        }
+        if(direct.getComponent()!=null||direct.getPackage()!=null){
+            try{app.startActivity(direct);return;}
+            catch(ActivityNotFoundException|SecurityException ignored){}
+        }
         app.startActivity(Intent.createChooser(send,null));
     }
 }

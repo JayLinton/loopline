@@ -270,7 +270,7 @@ async function stream(index=-1,prompt=null,decision='',continuing=false){
  const web=!!chat.web&&canSearch(id),files=history.filter(m=>m.file)
  const manual=p.customMedia?.[k]?.input
  if(files.length&&manual&&!manual.includes('document'))return notify(tr('模型详情中已关闭文档输入'))
- if(files.reduce((total,m)=>total+m.file.size,0)>32*1024**2)return notify(tr('上下文文件超过 32 MiB，请缩短上下文'))
+ if(files.reduce((total,m)=>total+m.file.size,0)>32*1024**2)return notify(tr('上下文文件超过 33.55 MB，请缩短上下文'))
  const official=/^https:\/\/api\.openai\.com(?:\/|$)/i.test(p.endpoint)
  const responses=protocol==='openai'&&(p.responses===true||web||official&&files.length>0)
  const body=responses?responsesBody(model,history,effort,web):chatBody(protocol,model,history,effort,explicit)

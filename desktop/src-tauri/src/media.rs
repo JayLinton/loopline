@@ -38,7 +38,7 @@ impl Media {
             return Err("仅支持 PNG、JPEG、WebP 图片和 PDF 文件".into());
         };
         if size > 10 * 1024 * 1024 || (mime.starts_with("image/") && size > 5 * 1024 * 1024) {
-            return Err("每张图片最多 5 MiB，每份 PDF 最多 10 MiB".into());
+            return Err("每张图片最多 5.24 MB，每份 PDF 最多 10.49 MB".into());
         }
         Ok(Self {
             info: FileRef {

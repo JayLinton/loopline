@@ -232,7 +232,7 @@ function providerForm(d){
  <label class="field block"><span>${tr('API 地址')}</span><input id="endpoint" autocomplete="off" value="${safe(d.endpoint)}" placeholder="${protocols[d.protocol].url}" inputmode="url"></label>
  <label class="field block"><span>API Key</span><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="${p&&!p.missingKey&&p.endpoint===baseUrl(d.endpoint)?tr('已保存，留空沿用'):tr('输入密钥')}"></label>`,tr('连接信息'))+
  `<div id="draftSummary">${draftSummary(d)}</div>`+
- (p?group((!p.off?line('disable:'+d.id,'x',tr('停用服务商'),'','','red'):'')+line('remove:'+d.id,'trash-2',tr('删除服务商'),'','','red')):'')
+ (p?group((!p.off?line('disable:'+d.id,'x',tr('停用服务商'),'','','red'):line('enable:'+d.id,'check',tr('启用服务商'),'','','link'))+line('remove:'+d.id,'trash-2',tr('删除服务商'),'','','red')):'')
 }
 function connectionReady(d,probe){
  if(!probe&&!d.label.trim())return notify(tr('请填写服务商名称'))
@@ -387,12 +387,12 @@ function commitProvider(index,p,change,reset=false){
   return
  }
  renderBar();renderThread();composer()
- if(stack.at(-1).name==='remove'){
+ if(change?.remove){
   const index=stack.map(frame=>frame.name).lastIndexOf('providers')
   if(index>=0)stack.splice(index+1,stack.length-index-2)
   else stack.splice(0,stack.length-1,{name:'providers'})
-  back()
- }else leaveSheet()
+ }
+ leaveSheet()
  return true
 }
 function saveProvider(d){

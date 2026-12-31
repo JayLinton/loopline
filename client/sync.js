@@ -49,7 +49,7 @@ Object.assign(english,{
  '云端拒绝写入，请重新同步（HTTP 412）':'Conditional write rejected. Sync again (HTTP 412).',
  '云端文件已锁定，请稍后重试（HTTP 423）':'File locked. Retry later (HTTP 423).',
  'WebDAV 目录或同步文件不存在':'WebDAV folder or file missing.','WebDAV 连接失败，请检查网络与地址':'Check your network and WebDAV address.',
- '同步数据格式无效':'Invalid sync data.','单条同步记录超过 32 MiB':'A record exceeds 32 MiB.',
+ '同步数据格式无效':'Invalid sync data.','单条同步记录超过 33.55 MB':'A record exceeds 33.55 MB.',
  '附件格式或大小不兼容':'Unsupported attachment type or size.','存在重复的同步标识':'Duplicate sync IDs.',
  '对话中存在未完成的消息':'An incomplete message was found.','保留本机版本':'Keep local','保留远端版本':'Keep remote',
  '发现冲突':'Conflicting changes','同步完成':'Sync complete','上传':'Uploaded','下载':'Downloaded'
@@ -60,7 +60,7 @@ const syncErrors={url:'请填写 HTTPS WebDAV 目录地址',secret:'同步密码
  precondition:'云端拒绝写入，请重新同步（HTTP 412）',locked:'云端文件已锁定，请稍后重试（HTTP 423）',
  missing:'远端同步记录缺失，请检查同步库或从备份恢复',network:'WebDAV 连接失败，请检查网络与地址',
  create:'请在坚果云创建 Loopline 文件夹后重试',folder:'目录写入失败，请检查路径和权限',
- format:'同步数据格式无效',size:'单条同步记录超过 32 MiB',media:'附件格式或大小不兼容',duplicate:'存在重复的同步标识',incomplete:'对话中存在未完成的消息'}
+ format:'同步数据格式无效',size:'单条同步记录超过 33.55 MB',media:'附件格式或大小不兼容',duplicate:'存在重复的同步标识',incomplete:'对话中存在未完成的消息'}
 function syncForm(){
  syncToken=''
  syncConfig=JSON.parse(Mori.syncInfo(false)||'{}')

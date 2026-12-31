@@ -115,7 +115,7 @@ function settings(){
  group(line('saved','bookmark',tr('我的收藏'),saved?saved+tr(' 条'):'')+
   line('trash','trash-2',tr('回收站'),trash.length?trash.length+tr(' 条'):'')+
   line('dav','monitor-smartphone',tr('跨设备同步'))+line('backup','archive',tr('备份与恢复'))+line('storage','hard-drive',tr('存储空间')),tr('数据管理'))+
- group(line('about','info',tr('关于 Loopline'),appVersion))
+ group(aboutRow())
 }
 const startupLabels={welcome:'欢迎页',last:'上次对话'}
 function preferences(){
@@ -132,11 +132,12 @@ function preferences(){
 const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT'],['ModelInfo','CC BY 4.0']]
 function about(){
  return `<div class="aboutBrand"><button class="brandDraw" data-do="brandDraw" aria-label="Loopline">${brandStroke}</button><h2>Loopline</h2><button data-do="copyVersion" aria-label="${tr('复制版本信息')}">Android · ${appVersion}</button></div>`+
- group(updateRow()+updateMode()+line('changes','history',tr('更新日志')))+
+ group(updateRow()+line('changes','history',tr('更新日志')))+
  group(line('website','globe',tr('官网'))+line('github','github','GitHub')+line('licenses','file-text',tr('开源许可')))
 }
 function appearance(){
  return `<div class="appear">${looks().map(([key,label])=>`<button aria-pressed="${theme===key}" data-do="look:${key}"><div class="sample ${key}"><i></i><b></b><b></b><em></em></div><span>${label}</span><span class="circle">${theme===key?svg('check',13):''}</span></button>`).join('')}</div>`+
+ group(line('chooseWall','image',tr('聊天背景'),tr(wallUrl?'更换图片':'选择图片'),(wallUrl?'<img class="wallPreview" alt="" src="'+wallUrl+'">':'')+next())+(wallUrl?line('clearWall','undo-2',tr('恢复默认'),'','','link'):''))+
  group(`<div class="preview" style="font-size:var(--body)">${tr('雨停以后，山的轮廓慢慢浮了出来。风穿过松林，湖面起了一层细小的波纹。')}</div><div class="inset">${segment('font',[[15,tr('小')],[16,tr('标准')],[18,tr('大')],[20,tr('特大')]],font)}</div>`,tr('正文字号'))
 }
 function savedList(){
@@ -222,7 +223,7 @@ function placeModels(){
  const anchor=$('model')?.getBoundingClientRect()
  if(!anchor)return
  const top=anchor.bottom+8
- const left=Math.max(12,Math.min(anchor.left,innerWidth-sheet.offsetWidth-12))
+ const left=innerWidth<=480?(innerWidth-sheet.offsetWidth)/2:Math.max(12,Math.min(anchor.left+(anchor.width-sheet.offsetWidth)/2,innerWidth-sheet.offsetWidth-12))
  Object.assign(sheet.style,{
   top:top+'px',left:left+'px',maxHeight:Math.max(0,visibleHeight()-top-safeBottom-12)+'px',
   transformOrigin:(anchor.left+anchor.width/2-left)+'px top'
@@ -286,10 +287,6 @@ function drawSheet(){
   title=credits[id][0]
   contents='<div class="licenseText">'+safe($('license-'+id).content.textContent)+'</div>'
   break
- case 'remove':
-  title=tr('删除服务商？')
-  contents=group(line('removeOK:'+id,'trash-2',tr('删除服务商和密钥'),'','','red')+line('back','x',tr('取消'),'',''),'',providers[id].label+tr(' 的对话记录会保留。'))
-  break
  case 'saved':title=tr('收藏');contents=savedList();break
  case 'effort':title=tr('思考强度');contents=effortOptions();break
  case 'options':
@@ -309,7 +306,7 @@ function drawSheet(){
   title=tr('添加到对话')
   contents='<div class="attachmentActions">'+[['camera','camera','相机'],['upload','images','相册'],['document','file-text','文件']]
    .map(([action,icon,label])=>'<button data-do="'+action+'">'+svg(icon,24)+tr(label)+'</button>').join('')+'</div>'+
-   group(searchToggle()+line('context','layers-2',tr('上下文'),contextPercent()),'',canSearch(active.model)?tr('文件上限 10 MiB。联网由当前服务商提供，可能额外计费。'):tr('当前模型或接口未启用原生联网。'))
+   group(searchToggle()+line('context','layers-2',tr('上下文'),contextPercent()),'',canSearch(active.model)?tr('文件上限 10.49 MB。联网由当前服务商提供，可能额外计费。'):tr('当前模型或接口未启用原生联网。'))
   break
  case 'replyImage':
   title=tr('分享回复')
@@ -324,7 +321,7 @@ function drawSheet(){
  const trailing=save?`<button class="link" data-do="${save}">${tr('保存')}</button>`:page?'<span></span>':button('dismiss','x',language==='en'?'Close':'关闭',18,'close')
  const header=(page?'':'<div class="grab"><i></i></div>')+`<div class="nav">${leading}<h2>${safe(title)}</h2>${trailing}</div>`
  const footer=name==='replyImage'?`<div class="cardFooter"><div id="cardPaging" hidden>${button('cardPrev','chevron-left',tr('上一张'),19,'','id="prevCard"')}<span id="cardNumber"></span>${button('cardNext','chevron-right',tr('下一张'),19,'','id="nextCard"')}</div>
-  <div><button data-do="saveImage">${svg('download',18)}${tr('保存至相册')}</button><button data-do="sendImage">${svg('share',18)}${tr('分享图片')}</button></div></div>`:flat?`<div class="sheetEnd"><button class="link" data-do="providers">${svg('sliders-horizontal',18)}${tr('管理服务商')}</button></div>`:name==='selection'?'<div class="sheetEnd"><button class="link" id="confirmSelection" data-do="confirmSelection">'+tr('确认选择')+'</button></div>':''
+  ${shareTargets()}</div>`:flat?`<div class="sheetEnd"><button class="link" data-do="providers">${svg('sliders-horizontal',18)}${tr('管理服务商')}</button></div>`:name==='selection'?'<div class="sheetEnd"><button class="link" id="confirmSelection" data-do="confirmSelection">'+tr('确认选择')+'</button></div>':''
  $('main').inert=$('side').inert=true
  overlay.hidden=false
  sheet.removeAttribute('style')

@@ -20,7 +20,7 @@ function decodeText(raw){
  return new TextDecoder('utf-8',{fatal:true}).decode(bytes)
 }
 function fileTag(f,draft=false){
- const size=f.size<1048576?Math.ceil(f.size/1024)+' KiB':(f.size/1048576).toFixed(1)+' MiB'
+ const size=f.size<1000000?Math.ceil(f.size/1000)+' KB':(f.size/1000000).toFixed(1)+' MB'
  return '<div class="fileTag">'+svg('file-text',23)+'<span><b>'+safe(f.name)+'</b><small>'+safe(f.name.split('.').pop().toUpperCase())+' · '+size+'</small></span>'+
   (draft?button('clearFile','x',tr('移除文件'),15):'')+'</div>'
 }
@@ -44,7 +44,7 @@ $('documentInput').onchange=async e=>{
  const selected=e.target.files[0],target=draftFor(active)
  e.target.value=''
  if(!selected)return
- if(!selected.size||selected.size>fileLimit)return notify(tr('文件需非空且不超过 10 MiB'))
+ if(!selected.size||selected.size>fileLimit)return notify(tr('文件需非空且不超过 10.49 MB'))
  const name=selected.name.replace(/[\\/\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'_').slice(-128)
  const mime=fileMimes[name.split('.').pop().toLowerCase()]
  const reader=new FileReader()

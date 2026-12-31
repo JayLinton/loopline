@@ -1,12 +1,22 @@
 {
-  "version": "0.26.0",
+  "version": "0.26.3",
   "date": "2026-12-31",
   "zh": [
-    "新增 · 云同步 2.0、服务商诊断、自动更新与中断续写。",
-    "优化 · 深色界面、编辑预览、图片过渡与长回答渲染。"
+    "新增 · 支持自定义聊天背景，可从分享预览直接选择微信、朋友圈和小红书。",
+    "优化 · 自动检查新版本并在关于页显示未读红点，优化对话搜索过渡和服务商删除确认。",
+    "优化 · 分享栏读取已安装应用的图标，图片右下角显示官网域名。",
+    "优化 · 调整分享长图的标题层级、表格、代码块和深色排版。",
+    "修复 · 分享图片保留表格、代码高亮、列表与行内格式。",
+    "修复 · 补齐服务商重新启用入口，调整模型选择菜单对齐。",
+    "移除 · 移除应用内更新包下载和安装功能。"
   ],
   "en": [
-    "Added · Sync 2.0, provider diagnostics, automatic updates and reply continuation.",
-    "Changed · Dark surfaces, edit previews, photo transitions and long responses."
+    "Added · Choose a chat wallpaper and share images to WeChat, Moments or RedNote.",
+    "Changed · Check for updates automatically and show an unread dot in About. Refined chat search transitions and provider deletion confirmation.",
+    "Changed · Use installed app icons in the share panel and include the website in the image footer.",
+    "Changed · Refined headings, tables, code blocks and dark mode in shared images.",
+    "Fixed · Preserve tables, highlighted code, lists and inline formatting in shared images.",
+    "Fixed · Restore disabled providers and align the model picker.",
+    "Removed · Removed in-app update downloads and installation."
   ]
 }

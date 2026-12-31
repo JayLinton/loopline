@@ -40,7 +40,7 @@ pub(crate) fn cipher(pass: &str, salt: &[u8]) -> Aes256Gcm {
 }
 fn pack(clear: &[u8], pass: &str, header: &[u8]) -> Res<Vec<u8>> {
     if clear.len() > LIMIT {
-        return Err("备份超过 128 MiB 上限".into());
+        return Err("备份超过 134.22 MB 上限".into());
     }
     let mut seed = [0u8; 28];
     OsRng.fill_bytes(&mut seed);
@@ -122,7 +122,7 @@ impl Snapshot {
             let file: Media = v.get("media", &id)?.ok_or("备份缺少附件")?;
             total += file.data.len();
             if total > LIMIT {
-                return Err("备份超过 128 MiB 上限".into());
+                return Err("备份超过 134.22 MB 上限".into());
             }
             media.push(file)
         }

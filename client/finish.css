@@ -6,7 +6,7 @@
 #bar #model :is(svg,.logo){flex:none}
 #sheet.page:is(.settings,.about,.preferences,.languages,.appearance,.dav) .row{min-height:53px;gap:12px;padding:11px 16px;font-size:15.5px}
 #sheet.page :is(.row>.icon:first-child,.row>.mori){width:20px;height:20px;flex:none}
-#sheet.page .row>.mori{--echo:#c94a29}
+#sheet.page .row>.mori{--echo:currentColor}
 #sheet.page .row .value{font-size:14px;line-height:20px;color:var(--quiet)}
 #sheet.page .row .switch{flex:none;margin-left:auto}
 #sheet.page .row[aria-checked=true] .switch{background:var(--blue)}
@@ -15,11 +15,9 @@
 #sheet.page .sheetBody>.note{font-size:13px;line-height:1.55;margin:7px 15px 14px}
 #sheet .aboutBrand .brandDraw{padding:0;display:block;margin:0 auto 16px}
 #sheet .brandDraw .mori{width:86px;height:86px;border-radius:23px;padding:13px}
-.updateMode,.responseIssue{display:flex;align-items:center;gap:7px;position:relative;flex-wrap:wrap}
-.updateMode{padding:10px 15px;min-height:52px}
-.updateMode>span{flex:1}
-.updateMode button,#davChoice button,.syncLog button,.responseIssue button{font-size:13px;background:var(--tile);padding:7px 11px;color:var(--accent);border-radius:18px;min-height:34px}
-.updateMode button[aria-pressed=true],#davChoice button[aria-pressed=true],#syncApply{background:var(--blue);color:var(--paper)}
+.responseIssue{display:flex;align-items:center;gap:7px;position:relative;flex-wrap:wrap}
+#davChoice button,.syncLog button,.responseIssue button{font-size:13px;background:var(--tile);padding:7px 11px;color:var(--accent);border-radius:18px;min-height:34px}
+#davChoice button[aria-pressed=true],#syncApply{background:var(--blue);color:var(--paper)}
 #davChoice section{padding:10px 0}
 #davChoice strong{display:block;font-weight:500;font-size:14px;overflow-wrap:anywhere}
 #davChoice button{margin:8px 5px 0 0}
@@ -37,4 +35,18 @@
 }
 @keyframes flowIn{from{opacity:0;translate:0 4px}}
 @keyframes tickIn{from{scale:.78}65%{scale:1.1}}
-@media(max-width:360px){.updateMode{gap:4px;padding-inline:11px}.updateMode button{padding-inline:8px}}
+.updateDot{display:inline-block;width:7px;height:7px;flex:none;background:#ff454b;border-radius:50%}
+.wallPreview{width:43px;height:32px;object-fit:cover;border-radius:8px}
+#app #main.hasWallpaper{isolation:isolate}
+#main.hasWallpaper::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--chat-wall) center/cover no-repeat;opacity:.23}
+#sheet.models.dropdown{padding:0}
+#sheet.models.dropdown .sheetBody{padding:9px 10px 0}
+#sheet.models .search{margin:3px 2px 6px}
+#sheet.models #results .family h3 button,#sheet.models #results .choice{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;padding:10px 12px}
+#sheet.models .family small{line-height:20px;font-variant-numeric:tabular-nums}
+#sheet.models .choice .logo,#model .logo{display:grid;place-items:center;flex:none;width:1em;height:1em}
+#sheet.models .choice .logo>svg,#model .logo>svg{width:100%;height:100%}
+#sheet.models #results .choice .name{line-height:22px;text-align:left}
+#sheet.models .choice>.icon{flex:none}
+#sheet.models.dropdown .sheetEnd{padding:0}
+#sideTools .search{transition:background .15s}

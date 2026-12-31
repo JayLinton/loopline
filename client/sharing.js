@@ -99,101 +99,344 @@ function batchAction(action){
  notify(tr('已移入回收站'))
 }
 
-// Render only the chosen answer. Do not include reasoning, prompts, URLs behind labels or other messages.
+// Only render the selected answer. Link destinations and hidden reasoning stay private.
+const cardSans='Roboto, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+const cardMono='"Roboto Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace'
 function cardLayout(m){
- const copy={...m};splitThinking(copy)
+ const copy={...m}
+ splitThinking(copy)
+ if(!copy.text.trim()||copy.text.trimStart().startsWith('<think>'))return []
  const template=document.createElement('template')
  template.innerHTML=renderMarkdown(copy.text)
- const measure=document.createElement('canvas').getContext('2d'),pages=[[]]
- let y=160
- function block(text,style='body'){
-  const code=style==='code',size=style==='title'?47:code?30:36
-  const lineHeight=Math.round(size*1.62),font=(style==='title'?'bold ':'')+size+'px '+(code?'monospace':'sans-serif')
-  measure.font=font
-  function line(s){
-   if(y+lineHeight>11500){pages.push([]);y=160}
-   pages.at(-1).push({y,s,font,style,lineHeight})
-   y+=lineHeight
-  }
-  const indent=style==='quote'||code?32:0
-  for(const part of text.replace(/\n+$/,'').split('\n')){
-   let s='',width=0
-   for(const word of part.match(/[A-Za-z0-9_]{1,22}|./gu)||[]){
-    const advance=measure.measureText(word).width
-    if(width+advance>820-indent*2&&s){line(s);s='';width=0}
-    width+=advance;s+=word
+ const root=template.content
+ root.querySelectorAll('button,.katex-html').forEach(n=>n.remove())
+ root.querySelectorAll('math').forEach(n=>n.replaceWith(n.querySelector('annotation')?.textContent||n.textContent))
+ const measure=document.createElement('canvas').getContext('2d')
+ const pages=[]
+ let page,y
+ function nextPage(){
+  page={ops:[],bottom:160}
+  pages.push(page)
+  y=160
+ }
+ nextPage()
+ const bottom=11400
+ const body={size:35,color:'body'}
+ const colors={keyword:'keyword','selector-tag':'keyword',tag:'keyword',literal:'keyword',string:'string',regexp:'string',attr:'string',doctag:'string',title:'blue',name:'blue',built_in:'blue',type:'blue',number:'number',variable:'number',symbol:'number',comment:'muted',quote:'muted'}
+ function font(s){
+  return (s.italic?'italic ':'')+(s.bold?'bold ':s.medium?'500 ':'')+s.size+'px '+(s.mono?cardMono:cardSans)
+ }
+ function width(text,s){
+  measure.font=font(s)
+  return measure.measureText(text).width
+ }
+ function rich(node,style){
+  const runs=[]
+  function walk(n,s){
+   if(n.nodeType===3){
+    if(n.data)runs.push({text:n.data.replace(/\t/g,'    '),style:s})
+    return
    }
-   line(s)
+   if(n.nodeType!==1)return
+   if(n.matches('br')){runs.push({text:'\n',style:s});return}
+   const t={...s}
+   if(n.matches('strong,b')){t.bold=true;t.color='ink'}
+   if(n.matches('em,i'))t.italic=true
+   if(n.matches('del,s'))t.strike=true
+   if(n.matches('a'))t.color='blue'
+   if(n.matches('code')&&!s.mono)Object.assign(t,{mono:true,chip:true,size:Math.round(s.size*.88),color:'code'})
+   for(const name of n.classList){
+    const key=name.startsWith('hljs-')?name.slice(5):''
+    if(colors[key])t.color=colors[key]
+    if(key==='comment')t.italic=true
+   }
+   for(const child of n.childNodes)walk(child,t)
   }
-  y+=code?36:25
+  for(const n of node)walk(n,style)
+  return runs
  }
- const dom=template.content
- dom.querySelectorAll('button,.readbar,.katex-html').forEach(n=>n.remove())
- dom.querySelectorAll('br').forEach(n=>n.replaceWith('\n'))
- dom.querySelectorAll('math').forEach(n=>n.replaceWith(n.querySelector('annotation')?.textContent||n.textContent))
- dom.querySelectorAll('img').forEach(n=>n.replaceWith(n.alt))
- for(const n of dom.children){
-  const text=n.textContent.trim()
-  if(!text)continue
-  if(n.matches('ul,ol')){
-   for(const [j,li] of Array.from(n.children).entries())block((n.matches('ol')?(j+(n.start||1))+'.  ':'•  ')+li.textContent.trim())
-  }else if(n.querySelector('table')||n.matches('table')){
-   block([...n.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.textContent).join('   │   ')).join('\n'),'code')
-  }else if(n.querySelector('pre')||n.matches('pre'))block((n.querySelector('pre')||n).textContent,'code')
-  else block(text,n.matches('h1,h2,h3,h4,h5,h6')?'title':n.matches('blockquote')?'quote':'body')
+ // Keep a line's style runs separate so bold, links and code survive automatic wrapping.
+ function wrap(runs,max,continuation=0){
+  const lines=[]
+  let line={parts:[],width:0}
+  function newline(indent=0){
+   lines.push(line)
+   line={parts:[],width:indent}
+  }
+  function append(text,s){
+   const pad=s.chip?8:0
+   const w=width(text,s)
+   if(w+2*pad>max-continuation&&text.length>1&&[...text].length>1){
+    for(const c of text)append(c,s)
+    return
+   }
+   let last=line.parts.at(-1)
+   if(line.width+w+(last?.style===s?0:2*pad)>max&&line.parts.length){
+    newline(continuation)
+    last=null
+   }
+   if(last?.style===s){
+    last.text+=text
+    last.width+=w
+   }else{
+    line.parts.push({text,style:s,width:w,x:line.width+pad})
+    line.width+=2*pad
+   }
+   line.width+=w
+  }
+  for(const {text,style} of runs){
+   const tokens=style.mono?/\n|[A-Za-z0-9_]+|[^\S\n]+|./gu:/\n|[^\S\n]+|[“‘（【《]?(?:[A-Za-z0-9_]+|.)[，。！？、；：”’）】》]*/gu
+   for(const token of text.match(tokens)||[]){
+    if(token==='\n')newline()
+    else append(token,style)
+   }
+  }
+  if(line.parts.length||!lines.length)lines.push(line)
+  return lines
  }
- if(!pages[0].length)block(copy.text)
- return pages
+ function room(h){
+  if(y+h>bottom&&page.ops.length)nextPage()
+ }
+ function rect(x,top,w,h,color,r=0){
+  page.ops.push({x,y:top,w,h,color,r})
+ }
+ function paint(line,x,mid){
+  for(const part of line.parts){
+   const {style:s,width:w}=part,left=x+part.x
+   if(s.chip)rect(left-7,mid-s.size*.66,w+14,s.size*1.32,'chip',8)
+   page.ops.push({text:part.text,font:font(s),color:s.color,x:left,y:mid})
+   if(s.strike)rect(left,mid,w,2,s.color)
+  }
+ }
+ function advance(h){y+=h;page.bottom=y}
+ function paragraph(nodes,x,w,s,marker){
+  const runs=rich(nodes,s)
+  if(!runs.some(run=>run.text.trim())&&!marker)return
+  const h=Math.round(s.size*(s.heading?1.34:1.76))
+  const lines=wrap(runs,w)
+  if(s.heading){
+   if(page.ops.length)y+=20
+   room(h*lines.length+100)
+  }
+  for(const [index,line] of lines.entries()){
+   room(h)
+   if(s.quote)rect(x-30,y+(index?0:6),5,h-(index?0:6)-(index===lines.length-1?6:0),'quote',2)
+   if(!index&&marker)paint(marker.line,marker.x,y+h/2)
+   paint(line,x,y+h/2)
+   advance(h)
+  }
+  y+=s.heading?21:marker?7:32
+ }
+ function snippet(n,x,w){
+  const lang=n.querySelector('.readbar span')?.textContent||''
+  const pre=n.matches('pre')?n:n.querySelector('pre')
+  const runs=rich(pre.childNodes,{...body,mono:true,size:28,color:'code'})
+  if(runs.length)runs.at(-1).text=runs.at(-1).text.replace(/\n$/,'')
+  // Keep short overflows on one line without shrinking long blocks into fine print.
+  const natural=pre.textContent.replace(/\t/g,'    ').split('\n').reduce((max,text)=>Math.max(max,width(text,{mono:true,size:28})),0)
+  const fit=Math.floor(28*(w-60)/Math.max(1,natural))
+  if(fit>=25&&fit<28)for(const run of runs)run.style.size=fit
+  const lines=wrap(runs,w-60,32),h=46,head=lang?77:23
+  const label=({__proto__:null,js:'JavaScript',ts:'TypeScript',python:'Python',py:'Python',javascript:'JavaScript',typescript:'TypeScript',json:'JSON',sql:'SQL',html:'HTML',css:'CSS',bash:'Bash'})[lang]||lang
+  for(let offset=0;offset<lines.length;){
+   room(head+h+26)
+   const count=Math.min(lines.length-offset,Math.floor((bottom-y-head-26)/h))
+   rect(x,y,w,head+count*h+26,'panel',24)
+   if(lang)paint(wrap([{text:String(label).slice(0,32),style:{size:25,medium:true,color:'muted'}}],w-60)[0],x+30,y+41)
+   y+=head
+   for(const line of lines.slice(offset,offset+count)){
+    paint(line,x+30,y+h/2)
+    advance(h)
+   }
+   advance(26)
+   offset+=count
+  }
+  y+=30
+ }
+ function table(node,x,w){
+  const rows=Array.from(node.rows)
+  if(!rows.length)return
+  const n=rows[0].cells.length
+  const limit=Math.max(2,Math.floor(w/125))
+  // Repeat the first column to identify rows when the table needs several panels.
+  for(let start=1;start<Math.max(n,2);start+=limit-1){
+   const ids=[0]
+   for(let j=start;j<Math.min(n,start+limit-1);j++)ids.push(j)
+   const size=ids.length>4?26:31,h=Math.ceil(size*1.6)
+   const weights=ids.map(()=>Math.min(123,w/ids.length))
+   const data=rows.map((row,index)=>ids.map((id,col)=>{
+    const cell=row.cells[id]
+    const runs=rich(cell?.childNodes||[],{...body,size:index?size:size-3,medium:!index,color:index?'body':'secondary'})
+    const length=runs.reduce((total,r)=>total+width(r.text.slice(0,45),r.style),0)
+    weights[col]=Math.max(weights[col],Math.min(length,410))
+    return {runs,align:cell?.style.textAlign}
+   }))
+   const spare=w-ids.length*108,sum=weights.reduce((a,b)=>a+b)
+   const widths=weights.map(v=>108+spare*v/sum)
+   const layout=data.map(row=>row.map(({runs,align},col)=>({align,lines:wrap(runs,widths[col]-32)})))
+   const height=row=>row.reduce((count,c)=>Math.max(count,c.lines.length),1)
+   function draw(row,header,offset,count){
+    const rh=count*h+26
+    if(header)rect(x,y,w,rh,'head',15)
+    let left=x
+    for(const [col,cell] of row.entries()){
+     const cw=widths[col]
+     for(const [k,line] of cell.lines.slice(offset,offset+count).entries()){
+      const dx=cell.align==='right'?cw-line.width-16:cell.align==='center'?(cw-line.width)/2:16
+      paint(line,left+dx,y+13+h*(k+.5))
+     }
+     left+=cw
+    }
+    if(!header)rect(x+12,y+rh-1,w-24,1.5,'rule')
+    advance(rh)
+   }
+   const header=layout[0],headHeight=height(header)*h+26
+   room(Math.min(11000,headHeight+(layout[1]?height(layout[1])*h+26:0)))
+   for(const [idx,row] of layout.entries()){
+    const total=height(row)
+    let offset=0
+    while(offset<total){
+     const rh=(total-offset)*h+26
+     if(y+26+h>bottom||(y+rh>bottom&&rh+headHeight<=bottom-160)){
+      nextPage()
+      if(idx&&headHeight<4000)draw(header,true,0,height(header))
+     }
+     const count=Math.min(total-offset,Math.floor((bottom-y-26)/h))
+     draw(row,!idx,offset,count)
+     offset+=count
+    }
+   }
+   y+=30
+  }
+ }
+ function blocks(parent,x,w,style=body,marker=null){
+  let inline=[]
+  function flush(){
+   if(!inline.length&&!marker)return
+   paragraph(inline,x,w,style,marker)
+   marker=null
+   inline=[]
+  }
+  for(const n of parent.childNodes){
+   if(n.nodeType===3&&!n.data.trim()&&!inline.length)continue
+   if(n.nodeType!==1||!n.matches('p,h1,h2,h3,h4,h5,h6,ol,ul,blockquote,.gridbox,table,.snippet,pre,hr')){
+    inline.push(n)
+    continue
+   }
+   if(inline.length)flush()
+   if(n.matches('ol,ul')){
+    const items=Array.from(n.children)
+    const labels=items.map((_,i)=>n.matches('ol')?((n.start||1)+i)+'.':'•')
+    const indent=Math.min(Math.max(0,w-180),Math.max(43,width(labels.at(-1)||'',style)+16))
+    items.forEach((li,i)=>blocks(li,x+indent,w-indent,style,{line:wrap([{text:labels[i],style:{...style,medium:true,color:'secondary'}}],indent)[0],x}))
+    y+=22
+   }else if(n.matches('blockquote')){
+    blocks(n,x+(w>300?32:0),w>300?w-32:w,{...style,quote:true,color:'secondary'},marker)
+   }else if(n.matches('.gridbox,table')){
+    table(n.querySelector('table')||n,x,w)
+   }else if(n.matches('.snippet,pre'))snippet(n,x,w)
+   else if(n.matches('hr')){room(32);rect(x,y+7,w,2,'rule');advance(32)}
+   else{
+    const level=Number(n.tagName[1])
+    paragraph(n.childNodes,x,w,level?{...style,size:[0,56,50,44,40,38,36][level],color:'ink',heading:true,bold:true}:style,marker)
+   }
+   marker=null
+  }
+  flush()
+ }
+ blocks(root,70,820)
+ return pages.filter(p=>p.ops.length)
 }
 let imagePages=[],cardIndex=0
 function renderCard(i){
- const canvas=$('replyCard'),lines=imagePages[i]
- if(!canvas||!lines)return
+ const canvas=$('replyCard'),page=imagePages[i]
+ if(!canvas||!page)return
  cardIndex=i
  canvas.width=960
- canvas.height=lines.at(-1).y+lines.at(-1).lineHeight+116
+ canvas.height=Math.ceil(page.bottom+156)
  const ctx=canvas.getContext('2d'),dark=document.documentElement.dataset.theme==='dark'
- const ink=dark?'#eeeff3':'#1b1d23',muted=dark?'#a6a9b5':'#686c76'
- ctx.fillStyle=dark?'#191a1d':'#fff'
+ const ink=dark?'#f3f4f6':'#161719',muted=dark?'#9a9da6':'#747881'
+ const palette={ink,muted,body:dark?'#dcdee3':'#303238',secondary:dark?'#b3b7c0':'#606570',
+  rule:dark?'#34363d':'#e4e6ea',quote:dark?'#525762':'#cbd0d9',head:dark?'#25272c':'#f4f5f7',
+  panel:dark?'#22252b':'#f6f7f9',code:dark?'#e0e4ed':'#343c4a',chip:dark?'#2c3037':'#eef0f4',
+  blue:dark?'#97bbff':'#2761ad',keyword:dark?'#d5b5f7':'#8052a0',
+  string:dark?'#8dd6bd':'#16765c',number:dark?'#ffbf95':'#b2542a'}
+ ctx.fillStyle=dark?'#151619':'#ffffff'
  ctx.fillRect(0,0,960,canvas.height)
  ctx.textBaseline='middle'
- ctx.save();ctx.translate(63,44);ctx.scale(.74,.74);ctx.fillStyle='#e14c2b'
- ctx.fill(new Path2D(document.querySelector('.mori path')?.getAttribute('d')||monogram.match(/ d="([^"]+)/)[1]))
+ ctx.save();ctx.translate(65,53);ctx.scale(.55,.55);ctx.fillStyle='#d84729'
+ ctx.fill(new Path2D(monogram.match(/ d="([^"]+)/)[1]))
  ctx.restore()
- ctx.fillStyle=ink;ctx.font='bold 42px sans-serif';ctx.fillText('Loopline',152,82)
- ctx.fillStyle=muted;ctx.font='26px sans-serif';ctx.textAlign='right'
- ctx.fillText(new Date().toLocaleDateString(language),890,84);ctx.textAlign='left'
- for(const {s,style,y,lineHeight:h,font} of lines){
-  if(style==='quote'||style==='code'){
-   ctx.fillStyle=style==='quote'?'#c1c6cf':dark?'#24262c':'#f4f5f8'
-   ctx.fillRect(68,y,style==='quote'?5:824,h+1)
-  }
-  ctx.fillStyle=style==='quote'?muted:ink;ctx.font=font
-  ctx.fillText(s,style==='quote'||style==='code'?99:69,y+h/2,style==='quote'||style==='code'?762:822)
+ ctx.fillStyle=ink;ctx.font='bold 35px '+cardSans;ctx.fillText('Loopline',132,81)
+ ctx.fillStyle=muted;ctx.font='25px '+cardSans;ctx.textAlign='right'
+ ctx.fillText(new Date().toLocaleDateString(language,{year:'numeric',month:'2-digit',day:'2-digit'}).replaceAll('/','.'),890,81);ctx.textAlign='left'
+ for(const op of page.ops){
+  ctx.fillStyle=palette[op.color]
+  if(op.text!==undefined){
+   ctx.font=op.font
+   ctx.fillText(op.text,op.x,op.y)
+  }else if(op.r&&ctx.roundRect){
+   ctx.beginPath()
+   ctx.roundRect(op.x,op.y,op.w,op.h,op.r)
+   ctx.fill()
+  }else ctx.fillRect(op.x,op.y,op.w,op.h)
  }
- ctx.fillStyle=dark?'#36373b':'#e1e3e8';ctx.fillRect(70,canvas.height-86,820,2)
- ctx.fillStyle=muted;ctx.font='25px sans-serif'
- ctx.fillText(tr('内容由 AI 生成'),70,canvas.height-44)
- ctx.textAlign='right';ctx.fillText(imagePages.length>1?(i+1)+' / '+imagePages.length:'Loopline',890,canvas.height-44)
+ ctx.fillStyle=palette.rule;ctx.fillRect(70,canvas.height-105,820,1.5)
+ ctx.fillStyle=muted;ctx.font='24px '+cardSans
+ ctx.fillText(tr('内容由 AI 生成'),70,canvas.height-55)
+ if(imagePages.length>1){
+  ctx.textAlign='center'
+  ctx.fillText((i+1)+' / '+imagePages.length,480,canvas.height-55)
+ }
+ ctx.textAlign='right';ctx.fillText('loopline.thelinai.com',890,canvas.height-55)
  $('cardPaging').hidden=imagePages.length===1
  $('cardNumber').textContent=(i+1)+' / '+imagePages.length
  $('prevCard').disabled=!i;$('nextCard').disabled=i===imagePages.length-1
  sheet.querySelector('.sheetBody').scrollTop=0
 }
-function shareReply(m,id){
+async function shareReply(m,id){
  if(!m?.text?.trim())return notify(tr('暂无可分享的内容'))
  try{
+  if(!window.hljs&&/(?:```|~~~)\s*\w/.test(m.text)){
+   const before=active
+   loadReader('highlight')
+   const script=document.querySelector('script[src="highlight.js"]')
+   if(script&&!window.hljs)await new Promise(resolve=>{
+    script.addEventListener('load',resolve,{once:true})
+    script.addEventListener('error',resolve,{once:true})
+    setTimeout(resolve,1200)
+   })
+   if(before!==active||$('replyCard')||!overlay.hidden)return
+  }
   imagePages=cardLayout(m)
+  if(!imagePages.length)return notify(tr('暂无可分享的内容'))
   push('replyImage',id)
   renderCard(0)
  }catch{if($('replyCard'))closeAll();notify(tr('无法生成图片'))}
 }
-function exportImage(save){
+window.shareIcons=icons=>{
+ for(const target of ['wechat','moments','rednote']){
+  const slot=sheet.querySelector('.shareMark.'+target)
+  if(!slot||!icons[target])continue
+  const icon=new Image()
+  icon.alt=''
+  icon.onload=()=>slot.replaceChildren(icon)
+  icon.src='data:image/png;base64,'+icons[target]
+ }
+}
+function shareTargets(){
+ Mori.loadShareIcons?.()
+ return '<p>'+tr('分享至')+'</p><div class="shareTargets">'+[
+  ['save','保存图片','download'],['wechat','微信','share'],['moments','朋友圈','share'],
+  ['rednote','小红书','share'],['more','更多','ellipsis']
+ ].map(([id,label,mark])=>'<button data-do="exportCard:'+id+'"><span class="shareMark '+id+'">'+svg(mark,22)+'</span>'+tr(label)+'</button>').join('')+'</div>'
+}
+function exportImage(target){
  const canvas=$('replyCard')
  if(!canvas)return
  try{
   const data=canvas.toDataURL('image/png').split(',')[1]
   if(!data)throw Error()
-  Mori.exportCard(data,save)
+  Mori.exportCard(data,target)
  }catch{notify(tr('无法生成图片'))}
 }

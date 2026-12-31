@@ -481,7 +481,7 @@ pub async fn generate(
             let item: Media = v.get("media", &f.id)?.ok_or("附件已不存在，请重新选择")?;
             size += item.info.size;
             if size > 32 * 1024 * 1024 {
-                return Err("当前上下文附件总量超过 32 MiB，请新建对话".into());
+                return Err("当前上下文附件总量超过 33.55 MB，请新建对话".into());
             }
             t.media.push(item);
         }

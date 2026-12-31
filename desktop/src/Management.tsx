@@ -272,9 +272,9 @@ type Sizes = {
   cache: number;
 };
 function units(n: number) {
-  const i = n < 1024 ? 0 : n < 1048576 ? 1 : n < 1073741824 ? 2 : 3;
+  const i = n < 1000 ? 0 : n < 1000000 ? 1 : n < 1000000000 ? 2 : 3;
   return (
-    (n / 1024 ** i).toFixed(i ? 2 : 0) + " " + ["B", "KiB", "MiB", "GiB"][i]
+    (n / 1000 ** i).toFixed(i ? 2 : 0) + " " + ["B", "KB", "MB", "GB"][i]
   );
 }
 export function Storage({ ask }: Props) {

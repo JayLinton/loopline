@@ -75,6 +75,7 @@ import {
   estimate,
   type Turn,
 } from "./store";
+import { applyWallpaper } from "./Wallpaper";
 import { Changes, startupUpdates } from "./About";
 import { PanelFrame, usePanelWindow, useMaximizedClass } from "./PanelFrame";
 import { Logo, Modals, jump, ProviderWindow } from "./Settings";
@@ -1205,8 +1206,10 @@ if (win.label === "main") {
     await invoke("finish_close");
   });
   startDesktop();
+  void applyWallpaper();
   scheduleSync(flushDrafts);
   setTimeout(startupUpdates,12000);
+  setInterval(startupUpdates,3600000);
   root.render(<App />);
   void Promise.all([welcomeDraft().catch(()=>{}),init()]).then(afterSync);
 } else if (win.label === "quick") root.render(<Quick />);

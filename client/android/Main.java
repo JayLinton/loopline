@@ -248,6 +248,7 @@ public final class Main extends Activity {
             root.requestApplyInsets();
             WebSettings prefs=web.getSettings();
             prefs.setJavaScriptEnabled(true);
+            prefs.setDomStorageEnabled(true);
             prefs.setAllowContentAccess(false);
             prefs.setAllowFileAccess(false);
             prefs.setBlockNetworkLoads(true);
@@ -399,7 +400,16 @@ public final class Main extends Activity {
         finally{file.delete();}
     }
     private final class Bridge {
-        @JavascriptInterface public void exportCard(String encoded,boolean save){
+        @JavascriptInterface public void loadShareIcons(){
+            pool.execute(()->{
+                String icons=Sharing.icons(Main.this);
+                runOnUiThread(()->{
+                    if(!isDestroyed())web.evaluateJavascript("window.shareIcons("+icons+")",null);
+                });
+            });
+        }
+        @JavascriptInterface public void exportCard(String encoded,String target){
+            boolean save="save".equals(target);
             pool.execute(()->{
                 try{
                     File card=Sharing.png(Main.this,encoded);
@@ -407,7 +417,7 @@ public final class Main extends Activity {
                     runOnUiThread(()->{
                         if(isDestroyed())return;
                         try{
-                            if(!save){Sharing.send(Main.this,card);return;}
+                            if(!save){Sharing.send(Main.this,card,target);return;}
                             pendingCard=card;
                             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png")
                                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,card.getName()),24);
@@ -457,7 +467,7 @@ public final class Main extends Activity {
         }
         private final java.util.concurrent.atomic.AtomicBoolean syncing=new java.util.concurrent.atomic.AtomicBoolean();
         @JavascriptInterface public String localFlag(String key,String value){
-        if(!key.matches("syncAuto|syncLog|syncPending|updateAuto|updateTime|updateReady"))return "";
+        if(!key.matches("syncAuto|syncLog|syncPending|updateSeen|updateTime|updateFound"))return "";
         android.content.SharedPreferences prefs=getSharedPreferences("ui",MODE_PRIVATE);
         if(!value.isEmpty()&&value.length()<4096)prefs.edit().putString(key,value).apply();
         return prefs.getString(key,"");
@@ -555,22 +565,6 @@ public final class Main extends Activity {
             runOnUiThread(()->{
                 try{startActivity(new Intent(Intent.ACTION_VIEW,url));}
                 catch(android.content.ActivityNotFoundException e){web.evaluateJavascript("notify(tr('无法打开浏览器'))",null);}
-            });
-        }
-        @JavascriptInterface public void stageRelease(boolean install){
-            pool.submit(()->{
-                boolean valid=false;
-                try{Releases.stage(Main.this,REPOSITORY,install);valid=true;}catch(Exception ignored){}
-                final boolean ok=valid;
-                runOnUiThread(()->{
-                    if(isDestroyed())return;
-                    if(ok&&install)try{
-                        if(!getPackageManager().canRequestPackageInstalls()){
-                            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
-                        }else startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://"+getPackageName()+".capture/update.apk"),"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-                    }catch(Exception e){web.evaluateJavascript("window.stageResult(false)",null);return;}
-                    web.evaluateJavascript("window.stageResult("+ok+")",null);
-                });
             });
         }
         @JavascriptInterface public void checkRelease(int id){

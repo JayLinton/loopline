@@ -104,7 +104,7 @@ window.archiveResult=(status,detail)=>{
 }
 function backupInfo(){
  const last=Mori.lastBackup()
- return tr('预计大小约 ')+(Mori.backupBytes(skipMedia,skipKeys)/1048576).toFixed(2)+' MiB · '+tr('上限 128 MiB')+'<br>'+tr('上次备份')+' · '+(last?new Date(last).toLocaleString(language):tr('暂无'))
+ return tr('预计大小约 ')+(Mori.backupBytes(skipMedia,skipKeys)/1000000).toFixed(2)+' MB · '+tr('上限 134.22 MB')+'<br>'+tr('上次备份')+' · '+(last?new Date(last).toLocaleString(language):tr('暂无'))
 }
 function mergeBackup(){
  try{

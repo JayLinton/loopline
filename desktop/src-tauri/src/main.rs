@@ -74,7 +74,6 @@ fn main() {
             panels::show_panel,
             store::provider_for_edit,
             updates::check_desktop_update,
-            updates::desktop_package,
             archive::transfer,
             archive::finish_import,
             desktop::finish_close,

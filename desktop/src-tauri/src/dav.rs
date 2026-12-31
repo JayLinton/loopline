@@ -115,7 +115,7 @@ struct Cursor {
 }
 fn encode(cipher: &Aes256Gcm, slot: &str, plain: &[u8]) -> Res<Vec<u8>> {
     if plain.len() > LIMIT - 64 {
-        return Err("单条同步记录超过 32 MiB".into());
+        return Err("单条同步记录超过 33.55 MB".into());
     }
     let mut nonce = [0; 12];
     OsRng.fill_bytes(&mut nonce);

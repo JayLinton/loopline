@@ -4,32 +4,31 @@ function newerVersion(tag){
  const current=appVersion.split('.').map(Number)
  return (parts.map((v,i)=>v-current[i]).find(Boolean)||0)>0
 }
-let updateStage=''
-function updateMode(){
- const mode=flag('updateAuto')||'check'
- return '<div class="updateMode">'+tr('自动更新')+'<span></span>'+['off','check','download'].map((m,i)=>'<button data-do="updateMode:'+m+'" aria-pressed="'+(mode===m)+'">'+tr(['关闭','检查','下载'][i])+'</button>').join('')+'</div>'
+function updateDot(){
+ return latest?.version&&newerVersion(latest.version)&&flag('updateSeen')!==latest.version?'<i class="updateDot" aria-label="'+tr('发现新版本')+'"></i>':''
 }
-function stageUpdate(){
- if(updateStage==='busy')return
- const install=updateStage==='ready'
- updateStage='busy'
- refreshRelease()
- Mori.stageRelease(install)
+function aboutRow(){
+ return line('about','info',tr('关于 Loopline'),appVersion,updateDot()+next(),'aboutRow')
 }
-window.stageResult=ok=>{updateStage=ok?'ready':'failed';flag('updateReady',ok?latest.version:'-');refreshRelease()}
-setTimeout(()=>{
- if(flag('updateAuto')!=='off'&&Date.now()-Number(flag('updateTime'))>86400000)checkUpdate()
-},15000)
+function autoCheck(){
+ if(Date.now()-Number(flag('updateTime'))>=86400000)checkUpdate()
+}
+const foundVersion=flag('updateFound')
+if(/^\d+\.\d+\.\d+$/.test(foundVersion)&&newerVersion(foundVersion))latest={version:foundVersion,tag:'v'+foundVersion}
+setTimeout(autoCheck,15000)
+setInterval(autoCheck,3600000)
 function updateRow(){
  const newer=latest?.version&&newerVersion(latest.version)
- const status=updateStage==='busy'?tr('正在校验更新…'):updateStage==='ready'?tr('确认安装'):updateStage==='failed'?tr('下载失败，点击重试'):checking?tr('正在检查…'):!latest?'':latest.offline?
+ const status=checking?tr('正在检查…'):!latest?'':latest.offline?
   (latest.version?tr('上次结果')+' · '+latest.version:tr('检查失败，点按重试')):
-  newer?(latest.digest?tr('下载更新'):tr('发现新版本'))+' '+latest.version:tr('已是最新版本')
- return line(newer&&!checking&&!latest.offline?(latest.digest?'stageUpdate':'openRelease'):'checkUpdate','rotate-cw',tr('检查更新'),status,newer&&!checking?next():'','updateRow'+(newer?' found':''))
+  newer?tr('发现新版本')+' '+latest.version:tr('已是最新版本')
+ return line(newer&&!checking?'openRelease':'checkUpdate','rotate-cw',tr('检查更新'),status,newer&&!checking?updateDot()+next():'','updateRow'+(newer?' found':''))
 }
 function refreshRelease(){
  const row=sheet.querySelector('.updateRow')
  if(row)row.outerHTML=updateRow()
+ const about=sheet.querySelector('.aboutRow')
+ if(about)about.outerHTML=aboutRow()
  if($('notesList'))$('notesList').innerHTML=releaseNotes()
 }
 function checkUpdate(){
@@ -41,13 +40,13 @@ function checkUpdate(){
 window.releaseResult=(id,raw)=>{
  if(id!==releaseId)return
  checking=false
+ const previous=latest
  try{latest=JSON.parse(raw)}catch{latest=null}
- if(!/^\d{1,9}(\.\d{1,9}){2}$/.test(latest?.version))latest={offline:true}
+ if(!/^\d{1,9}(\.\d{1,9}){2}$/.test(latest?.version))latest={...previous,offline:true}
  checkedAt=Date.now()
  if(!latest.offline){
   flag('updateTime',String(checkedAt))
-  if(updateStage!=='busy')updateStage=newerVersion(latest.version)&&flag('updateReady')===latest.version?'ready':''
-  if(latest.digest&&newerVersion(latest.version)&&flag('updateAuto')==='download'&&!updateStage)stageUpdate()
+  flag('updateFound',latest.version)
  }
  refreshRelease()
 }

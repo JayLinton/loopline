@@ -345,8 +345,8 @@ function measureStorage(clear=false){
 }
 function sizeLabel(bytes){
  let n=bytes,i=0
- while(n>=1024&&i<3){n/=1024;i++}
- return n.toLocaleString(language,{maximumFractionDigits:2})+' '+['B','KiB','MiB','GiB'][i]
+ while(n>=1000&&i<3){n/=1000;i++}
+ return n.toLocaleString(language,{maximumFractionDigits:2})+' '+['B','KB','MB','GB'][i]
 }
 window.storageResult=(id,sizes)=>{
  if(id!==storageId||!$('disk'))return

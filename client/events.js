@@ -132,7 +132,7 @@ function handle(action){
  case 'shareReply':shareReply(m,id);break
  case 'cardPrev':renderCard(cardIndex-1);break
  case 'cardNext':renderCard(cardIndex+1);break
- case 'saveImage':case 'sendImage':exportImage(a==='saveImage');break
+ case 'exportCard':exportImage(id);break
  case 'branch':{
   if(job?.chat===active&&active.messages.indexOf(job.msg)<=+id)return notify(tr('请等待这条回复生成完毕'))
   const edit=m.role==='me'
@@ -165,8 +165,6 @@ function handle(action){
   if(opening)$('provider-'+id).scrollIntoView({block:'nearest'})
   break
  }
- case 'updateMode':flag('updateAuto',id);flag('updateTime','0');drawSheet();if(id!=='off')checkUpdate();break
- case 'stageUpdate':stageUpdate();break
  case 'checkUpdate':checkUpdate();break
  case 'changes':showNotes();break
  case 'hideNotes':hideNotes();break
@@ -178,7 +176,7 @@ function handle(action){
  }break
  case 'website':Mori.link('https://loopline.thelinai.com',false);break
  case 'github':Mori.openRepository(a);break
- case 'openRelease':if(/^[vV]?\d+\.\d+\.\d+$/.test(latest?.tag))Mori.link('https://github.com/JayLinton/loopline/releases/tag/'+latest.tag,false);else Mori.openRepository('changes');break
+ case 'openRelease':if(latest?.version){flag('updateSeen',latest.version);refreshRelease()} if(/^[vV]?\d+\.\d+\.\d+$/.test(latest?.tag))Mori.link('https://github.com/JayLinton/loopline/releases/tag/'+latest.tag,false);else Mori.openRepository('changes');break
  case 'clearCache':confirmCache();break
  case 'cancelCache':$('cacheConfirm').close();break
  case 'confirmClear':$('cacheConfirm').close();measureStorage(true);break
@@ -210,6 +208,8 @@ function handle(action){
   renderBar();renderThread();closeAll()
   if(mobile.matches)sidebar(false)
   notify(tr('已切换到 ')+fullModelName(id));break
+ case 'chooseWall':$('wallFile').click();break
+ case 'clearWall':applyWallpaper(null);break
  case 'theme':
   theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyLook();break
  case 'look':theme=id;applyLook();drawSheet();break
@@ -334,7 +334,18 @@ function handle(action){
   back()
   break
  }
- case 'removeOK':disableProvider(id,true);break
+ case 'remove':{
+  const p=providers[id]
+  if(!p||$('providerConfirm'))break
+  showDeleteDialog('provider',id,tr('删除服务商和密钥')+'？',p.label+tr(' 的对话记录会保留。'),'keepEditing','removeOK:'+id,tr('删除服务商'),app)
+  break
+ }
+ case 'removeOK':$('providerConfirm')?.close();disableProvider(id,true);break
+ case 'enable':guardProviderExit(stack.at(-1),()=>{
+  const p=providers[id]
+  if(p.missingKey||!p.selected.size)return notify(tr('请先填写密钥并选择模型'))
+  if(commitProvider(+id,{...p,off:false},null))notify(tr('已启用'))
+ });break
  case 'disable':guardProviderExit(stack.at(-1),()=>disableProvider(id));break
  case 'saveProvider':saveProvider(stack.at(-1).draft);break
  case 'pin':
@@ -401,6 +412,57 @@ function handle(action){
  case 'send':send();break
  default:push(a,id)
  }
+}
+async function wallpaperStore(value){
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('loopline-appearance',1)
+  open.onupgradeneeded=()=>open.result.createObjectStore('images')
+  open.onerror=()=>reject(open.error)
+  open.onsuccess=()=>{
+   const db=open.result
+   const tx=db.transaction('images',value===undefined?'readonly':'readwrite')
+   const store=tx.objectStore('images')
+   const req=value===undefined?store.get('chat'):value?store.put(value,'chat'):store.delete('chat')
+   tx.oncomplete=()=>{db.close();resolve(value===undefined?req.result:value)}
+   tx.onabort=()=>{db.close();reject(tx.error)}
+  }
+ })
+}
+async function wallpaperBlob(file){
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>15000000)throw Error()
+ const bitmap=await createImageBitmap(file)
+ try{
+  const scale=Math.min(1,2048/Math.max(bitmap.width,bitmap.height))
+  const canvas=document.createElement('canvas')
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+  const ctx=canvas.getContext('2d')
+  if(!ctx)throw Error()
+  ctx.fillStyle='#fff'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
+  return await new Promise((ok,fail)=>canvas.toBlob(blob=>blob?ok(blob):fail(),'image/jpeg',.88))
+ }finally{bitmap.close()}
+}
+let wallUrl='',wallRevision=0
+async function applyWallpaper(file){
+ const id=++wallRevision
+ try{
+  const value=file?await wallpaperBlob(file):file
+  if(id!==wallRevision)return
+  const blob=await wallpaperStore(value)
+  if(id!==wallRevision)return
+  if(wallUrl)URL.revokeObjectURL(wallUrl)
+  wallUrl=blob?URL.createObjectURL(blob):''
+  $('main').classList.toggle('hasWallpaper',!!wallUrl)
+  $('main').style.setProperty('--chat-wall',wallUrl?'url('+wallUrl+')':'none')
+  if(stack.at(-1)?.name==='appearance')drawSheet()
+ }catch{if(file!==undefined)notify(tr('请使用 15 MB 以内的 JPG、PNG 或 WebP 图片'))}
+}
+$('wallFile').onchange=e=>{
+ const file=e.target.files[0]
+ e.target.value=''
+ if(file)applyWallpaper(file)
 }
 $('camera').onchange=$('upload').onchange=async e=>{
  const file=e.target.files[0]
@@ -729,5 +791,6 @@ window.startLoopline=()=>{
  dockObserver.observe(document.querySelector('footer'))
  document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
  Mori.ready()
+ applyWallpaper()
 }
 window.startLoopline()

@@ -1,13 +1,13 @@
-# Loopline Android 0.26.0
+# Loopline Android 0.26.3
 
-本地构建产物为 `Loopline-0.26.0.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。
+本地构建产物为 `Loopline-0.26.3.apk`，公开安装包见 [GitHub Releases](https://github.com/JayLinton/loopline/releases)。最低 Android 9，建议使用更新过的 Android System WebView。
 
 保留原包名和签名，可以覆盖安装签名相同的旧版本。
 
 ## 分享与整理
 
 - 从系统分享菜单接收图片、PDF、文字或链接，内容会进入草稿，点击发送后才会提交给模型。长按支持快捷方式的桌面图标可以直接新建对话。
-- 点击回复下方的分享按钮，预览并分享或保存当前回答的正文。长图不含提问和思考过程，复杂格式会简化，超长回复可逐页导出。Android 10 及以上保存至相册，Android 9 需选择保存位置。收藏移至更多菜单。
+- 点击回复下方的分享按钮，预览并分享或保存当前回答的正文。长图不含提问和思考过程，保留表格、代码高亮、粗体和列表，数学公式以源码显示，超长回复可逐页导出。Android 10 及以上保存至相册，Android 9 需选择保存位置。收藏移至更多菜单。
 - 长按历史对话可批量置顶、取消置顶或移入回收站。
 
 ## 首次使用
@@ -48,7 +48,7 @@
 
 ## 接口与数据
 
-- 支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文档，上限 10 MiB，每次请求中文档合计上限 32 MiB。联网开关位于「＋」菜单，不支持联网的模型会禁用开关。可在模型详情中修正服务商未标明的能力。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
+- 支持 OpenAI 兼容 Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini Developer API 的 streamGenerateContent。获取模型使用 GET /models，原生协议支持分页。支持调用系统相机拍照、选择相册图片、PDF、UTF-8 TXT 与 Markdown。每条消息可附一个文档，上限 10.49 MB，每次请求中文档合计上限 33.55 MB。联网开关位于「＋」菜单，不支持联网的模型会禁用开关。可在模型详情中修正服务商未标明的能力。联网使用 Responses 的 web_search、Anthropic 的 web_search 或 Gemini 的 google_search，具体支持情况取决于接口和模型。
 - Chat Completions 使用 reasoning_effort，Responses 使用 reasoning 配置和流式事件。Claude 和 Gemini 按模型映射思考强度，部分模型无法完全关闭思考，关闭时会尽量降低强度并隐藏摘要。第三方自定义模型名可能无法识别，遇到参数错误可在模型详情点「重置」并用纯文字重试。
 - Android Keystore 管理本地加密密钥，SQLite 按记录加密保存凭据、附件和对话。卸载或清除数据会丢失记录。删除服务商会移除其密钥，保留历史对话。请使用自己信任的接口。
 - 启动时读取会话信息，打开对话后再解密该会话的历史消息和附件。当前对话较长时仍需等待内容加载。跨设备同步时会读取完整的加密历史。
@@ -57,7 +57,7 @@
 - 长按消息新建独立分支。从提问分支可编辑草稿，从回复分支保留截至该回复的对话。
 - 服务商连接测试仅校验模型列表接口并展示耗时，未验证具体模型的生成权限。
 - 在对话偏好开启后台生成后，新请求会使用 Android 前台服务。切换应用时可以继续接收回复，强制停止、系统回收或网络中断可能导致生成中断。
-- 在设置中导出密码加密的 .loopline 文件，默认不含 API Key，可排除图片与附件。可导入 Windows 加密备份。安卓每份草稿只支持一个同类附件，额外附件会拆分为独立草稿。备份明文上限为 128 MiB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码。合并时保留现有设置和凭据，跳过内容相同的记录。
+- 在设置中导出密码加密的 .loopline 文件，默认不含 API Key，可排除图片与附件。可导入 Windows 加密备份。安卓每份草稿只支持一个同类附件，额外附件会拆分为独立草稿。备份明文上限为 134.22 MB，使用 PBKDF2-HMAC-SHA256 与 AES-256-GCM。请保管好密码。合并时保留现有设置和凭据，跳过内容相同的记录。
 - 本轮回归使用 Android 模拟器和本地 HTTP 服务商，覆盖冷启动、聊天、模型发现、多选覆盖与重置及 Responses 请求。未验证真实服务商或实体手机。
 
 ## 开发

@@ -7,7 +7,7 @@ import { toast } from "./store";
 export type FileRef = { id: string; name: string; mime: string; size: number };
 export const draftsFiles = new Map<string, FileRef[]>();
 export async function readMedia(f: File) {
-  if (f.size > 10 * 1024 * 1024) throw Error(tr("单份文件不能超过 10 MiB"));
+  if (f.size > 10 * 1024 * 1024) throw Error(tr("单份文件不能超过 10.49 MB"));
   const data = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1]);
@@ -58,9 +58,9 @@ function Thumbnail({
           <b className="truncate">{file.name}</b>
           <small>
             {isImage ? tr("图片") : "PDF"} ·{" "}
-            {file.size > 1048576
-              ? (file.size / 1048576).toFixed(1) + " MiB"
-              : Math.ceil(file.size / 1024) + " KiB"}
+            {file.size > 1000000
+              ? (file.size / 1000000).toFixed(1) + " MB"
+              : Math.ceil(file.size / 1000) + " KB"}
           </small>
         </span>
       </button>

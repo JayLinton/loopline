@@ -3,7 +3,8 @@ import { Shortcuts, WindowsSettings } from "./Desktop";
 import { SyncPage, RemoteBookmarks } from "./Sync";
 import { Palette, Cloud } from "lucide-react";
 import { Usage, Storage, Trash, type Gate } from "./Management";
-import { About } from "./About";
+import { Wallpaper } from "./Wallpaper";
+import { About, UpdateDot } from "./About";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PanelFrame } from "./PanelFrame";
 import { Detail } from "./Detail";
@@ -250,6 +251,7 @@ function General({ page }: { page: string }) {
               );
             })}
           </div>
+          <Setting label={tr("聊天背景")}><Wallpaper/></Setting>
           <Setting label={tr("菜单材质")}>
             {segment(
               ["玻璃", "跟随系统", "纯色"],
@@ -902,7 +904,7 @@ function Settings({
     general:
       "语言 跟随系统 简体中文 English 默认模型 启动时打开 上次对话 欢迎页 language system startup model 窗口行为 关闭到托盘 保持后台运行 开机自动启动 开机启动 主窗口置顶 全局快捷键唤起快速提问 windows window behavior tray launch quick global top background",
     appearance:
-      "深色 浅色 主题 菜单材质 玻璃 纯色 透明 模糊 glass menu solid material 正文字号 正文宽度 紧凑 标准 宽屏 theme font width compact wide light dark",
+      "聊天背景 图片 background wallpaper 深色 浅色 主题 菜单材质 玻璃 纯色 透明 模糊 glass menu solid material 正文字号 正文宽度 紧凑 标准 宽屏 theme font width compact wide light dark",
     preferences:
       "Token 计数 上下文压缩策略 本地摘录 保留最近 记录 自动隔离 每次询问 始终携带 跨服务商上下文 context compression isolation",
     services: "协议 API Key 密钥 模型 连接 providers",
@@ -1005,7 +1007,7 @@ function Settings({
             }}
           >
             <Icon size={18} />
-            {tr(name)}
+            {tr(name)}{id==="about" && <UpdateDot/>}
           </button>
         ))}
       </nav>
