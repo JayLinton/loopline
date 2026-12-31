@@ -128,7 +128,7 @@ def child(title):
  assert p.locator('.resizeEdge').count()==8
  assert p.locator('.panelWindow').evaluate("""el=>{
    const css=getComputedStyle(el), box=el.getBoundingClientRect()
-   return css.borderRadius==="26px" && css.overflow==="hidden" &&
+   return css.borderRadius==="22px" && css.overflow==="hidden" &&
      [document.documentElement,document.body].every(x=>getComputedStyle(x).backgroundColor==="rgba(0, 0, 0, 0)") &&
      Math.abs(box.left-16)<1 && Math.abs(box.top-16)<1 &&
      Math.abs(innerWidth-box.right-16)<1 && Math.abs(innerHeight-box.bottom-16)<1
@@ -163,7 +163,9 @@ def about_check():
  assert p.locator('.keymap > div').count()==9
  click('关于 Loopline');snap('about')
  version=json.loads((root.parent/'package.json').read_text(encoding='utf-8'))['version']
- assert p.locator('.aboutBrand button').inner_text()=='Windows x64 · '+version
+ css('.aboutBrand .brandReplay')
+ assert p.locator('.brandReplay .brandInk.draw').count()==1
+ assert p.locator('.aboutBrand button:not(.brandReplay)').inner_text()=='Windows x64 · '+version
  assert '键盘快捷键' not in p.locator('.about').inner_text()
  click('更新日志');child('更新日志');snap('changes')
  assert p.locator('.releaseHeading strong').first.inner_text()=='Loopline '+version
@@ -220,7 +222,7 @@ def test():
  css('.panelClose')
  p.locator('.guard').wait_for()
  assert p.locator('.guard').bounding_box()==p.locator('.panelWindow').bounding_box()
- assert p.locator('.guard').evaluate("el=>getComputedStyle(el).borderRadius==='26px'")
+ assert p.locator('.guard').evaluate("el=>getComputedStyle(el).borderRadius==='22px'")
  css('.guard button')
  system_close_editor()
  p.keyboard.press('Escape');css('.guard button')
@@ -451,7 +453,7 @@ def test():
  assert quick.locator('.resizeEdge').count()==8
  assert quick.evaluate("""() => {
   const el=document.querySelector('#quick'), rect=el.getBoundingClientRect()
-  return getComputedStyle(el).borderRadius==='26px' && rect.x===16 && rect.y===16 &&
+  return getComputedStyle(el).borderRadius==='22px' && rect.x===16 && rect.y===16 &&
     rect.width===innerWidth-32 && rect.height===innerHeight-32 &&
     [document.documentElement,document.body].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)')
  }""")
@@ -503,6 +505,9 @@ def test():
  css('.davJobs button')
  p.locator('.davJobs').wait_for(state='hidden')
  css('.dav .primary')
+ p.locator('.reviewPlan').wait_for()
+ assert not dav_files
+ css('.reviewPlan .primary')
  p.locator('.dav [role=status]').filter(has_text='同步完成').wait_for(timeout=8000)
  assert '/dav/loopline-v1.bin' in dav_files
  assert all(b'test-value-loopline' not in v and b'sync-active' not in v for v in dav_files.values())
@@ -524,7 +529,11 @@ def test():
  send_new('mock-json');p.get_by_text('JSON works').wait_for()
  send_new('broken-stream');p.get_by_text('连接提前结束',exact=False).first.wait_for()
  assert 'kept-partial' in p.locator('main').inner_text()
- print('PASS non-stream JSON and interrupted stream')
+ click('继续生成')
+ p.get_by_text('kept-partialGemini 正常',exact=False).first.wait_for()
+ assert requests[-1][1]['contents'][-2]['parts'][0]['text']=='kept-partial'
+ assert p.locator('.variants').count()
+ print('PASS non-stream JSON, interrupted stream and continuation')
  a=p.locator('.row').filter(has_text='concurrent-a')
  target=p.locator('.row').filter(has_text='broken-stream')
  a.drag_to(target)

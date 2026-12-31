@@ -8,8 +8,8 @@
 <p align="center"><strong>轻量、精致的跨平台 AI 客户端。用自己的 API Key，在同一段对话里自由切换模型。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.25.2"><img alt="Windows 0.6.5" src="https://img.shields.io/badge/Windows-0.6.5-365c92?style=flat-square"></a>
-  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.25.2"><img alt="Android 0.25.2" src="https://img.shields.io/badge/Android-0.25.2-28705b?style=flat-square&logo=android&logoColor=white"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.26.0"><img alt="Windows 0.7.0" src="https://img.shields.io/badge/Windows-0.7.0-365c92?style=flat-square"></a>
+  <a href="https://github.com/JayLinton/loopline/releases/tag/v0.26.0"><img alt="Android 0.26.0" src="https://img.shields.io/badge/Android-0.26.0-28705b?style=flat-square&logo=android&logoColor=white"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-386b61?style=flat-square"></a>
   <img alt="18 providers" src="https://img.shields.io/badge/Providers-18-565e73?style=flat-square">
   <img alt="Chinese and English" src="https://img.shields.io/badge/UI-ZH%20%C2%B7%20EN-545964?style=flat-square">
@@ -17,7 +17,7 @@
   <a href="https://github.com/JayLinton/loopline/commits/master"><img alt="Last commit" src="https://img.shields.io/github/last-commit/JayLinton/loopline?style=flat-square&color=595b76"></a>
 </p>
 
-<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.25.2/Loopline-0.6.5-x64-setup.exe"><strong>下载 Windows 安装版</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.25.2/Loopline-0.6.5-x64-standalone.zip">免安装 ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.25.2/Loopline-0.25.2.apk"><strong>下载 Android APK</strong></a></p>
+<p align="center"><a href="https://github.com/JayLinton/loopline/releases/download/v0.26.0/Loopline-0.7.0-x64-setup.exe"><strong>下载 Windows 安装版</strong></a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.26.0/Loopline-0.7.0-x64-standalone.zip">免安装 ZIP</a>　·　<a href="https://github.com/JayLinton/loopline/releases/download/v0.26.0/Loopline-0.26.0.apk"><strong>下载 Android APK</strong></a></p>
 
 ![Loopline 的 Windows 代码阅读界面与 Android 思考强度滑块](docs/loopline-platforms.png)
 
@@ -25,7 +25,7 @@
 
 **写到一半，随手问一句。** Windows 默认开启全局快捷键。即使主窗口最小化或收进托盘，按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>，就能在文档上方打开快速提问窗口。改完一句话就接着写，想追问时再把对话转到主窗口。[在官网试试快速提问](https://loopline.thelinai.com/#ask-heading)。
 
-**下载轻巧，融入系统。** Windows 安装包 **6.50 MiB**，Android APK **677 KiB**。两端分别使用系统 WebView2 和 Android WebView，无需额外打包浏览器内核。电脑上有独立的原生窗口和系统托盘，手机上能从相册选图、在后台继续生成回答。
+**下载轻巧，融入系统。** Windows 安装包 **6.52 MiB**，Android APK **685 KiB**。两端分别使用系统 WebView2 和 Android WebView，无需额外打包浏览器内核。电脑上有独立的原生窗口和系统托盘，手机上能从相册选图、在后台继续生成回答。
 
 **为不同屏幕安排阅读空间。** 电脑上可以调节正文宽度，手机上透过磨砂菜单仍能看见对话。切换深浅色时，正文、代码块和公式也会跟着变。
 
@@ -39,8 +39,8 @@
 
 | 平台 | 选择安装包 | 使用环境 |
 | --- | --- | --- |
-| [Windows 0.6.5](https://github.com/JayLinton/loopline/releases/tag/v0.25.2) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.25.2/Loopline-0.6.5-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.25.2/Loopline-0.6.5-x64-standalone.zip) | x64，需 WebView2 |
-| [Android 0.25.2](https://github.com/JayLinton/loopline/releases/tag/v0.25.2) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.25.2/Loopline-0.25.2.apk) | Android 9 及以上 |
+| [Windows 0.7.0](https://github.com/JayLinton/loopline/releases/tag/v0.26.0) | [安装版](https://github.com/JayLinton/loopline/releases/download/v0.26.0/Loopline-0.7.0-x64-setup.exe) · [免安装 ZIP](https://github.com/JayLinton/loopline/releases/download/v0.26.0/Loopline-0.7.0-x64-standalone.zip) | x64，需 WebView2 |
+| [Android 0.26.0](https://github.com/JayLinton/loopline/releases/tag/v0.26.0) | [下载 APK](https://github.com/JayLinton/loopline/releases/download/v0.26.0/Loopline-0.26.0.apk) | Android 9 及以上 |
 
 Windows 构建暂未签名。免安装 ZIP 解压后运行 `Loopline.exe`，与安装版共用当前 Windows 账户的本地数据。升级前请先从托盘完全退出旧版。
 

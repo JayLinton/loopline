@@ -15,7 +15,7 @@ import {
   Unplug,
   Info,
 } from "lucide-react";
-import { get, useApp, toast, waitForWrites, copy, stopJob } from "./store";
+import { get, set, valid, defaultChoice, type Provider, type Chat, useApp, toast, waitForWrites, copy, stopJob } from "./store";
 import { Toggle } from "./Settings";
 import { english, tr } from "./i18n";
 
@@ -55,14 +55,66 @@ type Result = {
   pulled: number;
   conflicts?: number;
   token?: string;
+  review?: boolean;
+  deleted?: number;
+  items?: {label:string;localDeleted:boolean;remoteDeleted:boolean}[];
 };
+function syncPrefs(){
+  return Object.fromEntries(["theme","language","fontSize","width","compression","tokens","start"].flatMap(k=>localStorage.getItem(k)==null?[]:[[k,localStorage.getItem(k)]]))
+}
+function logSync(r:Result){
+  localStorage.loopPending="0";
+  localStorage.loopHistory=JSON.stringify([{at:Date.now(),up:r.pushed,down:r.pulled},...JSON.parse(localStorage.loopHistory||"[]")].slice(0,8));
+}
+let running=false;
+export function scheduleSync(flush:()=>Promise<void>){
+ let inputRevision=0;
+ let timer=0;
+ const queue=()=>{clearTimeout(timer);timer=window.setTimeout(attempt,15000)};
+ const safe=()=>get().ready&&!document.hidden&&!get().modal&&!get().batch&&!Object.keys(get().jobs).length&&!document.querySelector(".editline, [role=dialog], #composer textarea:not(:placeholder-shown)");
+ async function attempt(){
+  if(running||localStorage.loopAuto!=="1"||localStorage.loopPending==="1"||!safe())return;
+  running=true;
+  try{
+   const config=await invoke<Config|null>("dav_info",{disconnect:false});
+   if(!config||Date.now()-config.last<60000)return;
+   await flush();
+   if(!safe())return;
+   const before=get(), revision=inputRevision;
+   const r=await invoke<Result>("dav_sync",{config,prefs:syncPrefs(),resolution:"auto::"});
+   if(r.review||r.conflicts){localStorage.loopPending="1";return}
+   if(r.pushed||r.pulled)logSync(r);
+   if(!r.pulled)return;
+   const [providers,all]=await invoke<[Provider[],Chat[]]>("initialize");
+   if(!safe()||revision!==inputRevision||before.chats!==get().chats||before.providers!==get().providers||before.active!==get().active){localStorage.loopPending="1";return}
+   const chats=all.filter(c=>!c.deletedAt), trash=all.filter(c=>c.deletedAt).sort((a,b)=>b.deletedAt!-a.deletedAt!);
+   const active=chats.find(c=>c.id===get().active);
+   for(const [k,value] of Object.entries(r.settings))if(value==null)localStorage.removeItem(k);else localStorage.setItem(k,value);
+   set({chats,trash,providers,active:active?.id||"",selected:active?valid(providers,active):defaultChoice(providers),width:localStorage.width||"standard",theme:localStorage.theme||"auto",fontSize:Number(localStorage.fontSize)||16,tokens:localStorage.tokens!=="false",compression:localStorage.compression||"extract"});
+  }catch(e){localStorage.loopLastError=davError(e)}
+  finally{running=false}
+ }
+ window.addEventListener("focus",queue);
+ const interrupt=()=>{
+    inputRevision++;
+    if(running)void invoke("yield_idle_sync").catch(()=>{});
+    queue()
+ };
+ for(const event of ["input","pointerdown","keydown"])window.addEventListener(event,interrupt,true);
+ useApp.subscribe((s,p)=>{if(p.chats!==s.chats||p.jobs!==s.jobs||p.modal!==s.modal)queue()});
+ setInterval(queue,300000);
+ queue();
+}
 export function SyncPage() {
   const [d, edit] = useState(defaults),
     [busy, working] = useState(false),
     [testing, setTesting] = useState(false),
     [tested, setTested] = useState(false),
     [result, report] = useState<Result | null>(null),
-    [error, fail] = useState("");
+    [error, fail] = useState<string>(localStorage.loopLastError||"");
+  const [picks, choose] = useState<string[]>([]);
+  const [recover,confirmRecovery]=useState(false);
+  const [automatic,automaticChange]=useState(localStorage.loopAuto==="1");
   const jobs = useApp((s) => s.jobs);
   const chats = useApp((s) => s.chats);
   const active = Object.values(jobs);
@@ -127,31 +179,20 @@ export function SyncPage() {
     setTested(false);
     fail("");
     try {
-      await new Promise((r) => setTimeout(r, 300));
+      if(running)throw tr("正在同步");
       await waitForWrites();
       if (Object.keys(get().jobs).length) return;
-      const prefs = Object.fromEntries(
-        [
-          "theme",
-          "language",
-          "fontSize",
-          "width",
-          "compression",
-          "tokens",
-          "start",
-        ].flatMap((key) =>
-          localStorage.getItem(key) == null
-            ? []
-            : [[key, localStorage.getItem(key)]],
-        ),
-      );
+      const prefs=syncPrefs();
       const r = await invoke<Result>("dav_sync", {
         config: d,
         prefs,
-        resolution: choice ? choice + ":" + result?.token : "",
+        resolution: choice==="recover"?choice:"ui:"+(result?.token||"")+":"+choice,
       });
       report(r);
-      if (r.conflicts) return;
+      choose([]);
+      if (r.review||r.conflicts) return;
+      if(choice==="recover")localStorage.loopAuto="0";
+      logSync(r);localStorage.removeItem("loopLastError");
       const clean = { ...d, last: r.last, password: "", secret: "" };
       edit(clean);
       remember(clean);
@@ -173,7 +214,9 @@ export function SyncPage() {
   async function disconnect() {
     working(true);
     try {
+      localStorage.loopAuto="0"; automaticChange(false);
       await invoke("dav_info", { disconnect: true });
+      localStorage.removeItem("loopPending");localStorage.removeItem("loopHistory");
       remember(null);
       setTested(false);
       edit(defaults);
@@ -199,7 +242,7 @@ export function SyncPage() {
               ? tr("生成结束后可同步")
               : result?.last
                 ? stats(result)
-                : same && connected.last
+                : same && localStorage.loopPending==="1"?tr("有变更待确认，请手动同步"): same && connected.last
                   ? tr("上次同步") +
                     " · " +
                     new Date(connected.last).toLocaleString()
@@ -266,6 +309,7 @@ export function SyncPage() {
           </span>
         </div>
         <div className="davRows">
+          {connected && <div className="davLine"><RefreshCw size={16}/><span>{tr("空闲时自动同步")}</span><span className="grow"/><Toggle label={tr("空闲时自动同步")} value={automatic} onChange={v=>{automaticChange(v);localStorage.loopAuto=v?"1":"0"}}/></div>}
           {categories.map(([key, label, Icon]) => (
             <div key={key} className="davLine">
               <Icon size={16} strokeWidth={1.8} />
@@ -283,28 +327,29 @@ export function SyncPage() {
           {d.apiKeys
             ? tr("API Key 将加密同步。关闭后停止传输，远端已有密钥仍会保留。")
             : tr(
-                "API Key 仅保存在本机。删除会同步，关闭选项不会清除云端数据。",
+                "已停用密钥同步，云端已有密钥仍会保留。",
               )}
         </p>
+        {d.providers && <p className="davNote">{tr("同名服务商按独立账号保留。")}</p>}
         {d.favorites && !d.chats && (
           <p className="davNote">
             {tr("单独同步收藏时，仅传输收藏的回答和模型名。")}
           </p>
         )}
+        {connected && <details className="syncHistory"><summary>{tr("同步记录与本地恢复")}</summary>
+          {JSON.parse(localStorage.loopHistory||"[]").map((h:{at:number,up:number,down:number})=><p key={h.at}>{new Date(h.at).toLocaleString()} · ↑ {h.up} ↓ {h.down}</p>)}
+          {recover && <p>{tr("恢复将覆盖本机对话、收藏和服务商，并暂停自动同步。")}</p>}
+          <button onClick={()=>recover?start("recover"):confirmRecovery(true)}>{tr(recover?"确认恢复":"恢复上次拉取前的数据")}</button>
+          {recover&&<button onClick={()=>confirmRecovery(false)}>{tr("取消")}</button>}</details>}
       </fieldset>
       <fieldset className="davFoot" disabled={loading || busy || testing}>
-        {result?.conflicts ? (
-          <div className="davConflict" role="alert">
-            <p>
-              {english
-                ? result.conflicts +
-                  " conflicting records. Choose which changes to keep."
-                : result.conflicts +
-                  " 条记录在两端都有改动，请选择保留哪一端的修改。"}
-            </p>
-            <button onClick={() => report(null)}>{tr("取消")}</button>
-            <button onClick={() => start("remote")}>{tr("保留远端")}</button>
-            <button onClick={() => start("local")}>{tr("保留本机")}</button>
+        {result?.review ? (
+          <div className="reviewPlan" role="status">
+            <strong>{tr("同步预览")} · ↑ {result.pushed} ↓ {result.pulled} · {tr("删除")} {result.deleted}</strong>
+            {result.items?.map((x,i)=><div key={i}><span>{x.label}</span>
+              {["l","r"].map((k,n)=><button key={k} aria-pressed={picks[i]===k} onClick={()=>choose(old=>{const a=old.slice();a[i]=k;return a})}>{tr(n?"保留远端":"保留本机")}{(n?x.remoteDeleted:x.localDeleted)?" · "+tr("删除"):""}</button>)}</div>)}
+            <button onClick={()=>report(null)}>{tr("取消")}</button>
+            <button className="primary" disabled={!result.items?.every((_,i)=>!!picks[i])} onClick={()=>start(picks.join(""))}>{tr("确认同步")}</button>
           </div>
         ) : (
           <>

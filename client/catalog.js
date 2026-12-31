@@ -294,7 +294,7 @@ async function fetchModels(d,probe=false){
   if(probe){
    d.probing=d.busy=false
    d.call=null
-   d.result=tr('已连接 · ')+Math.round(performance.now()-started)+' ms'
+   d.result=tr('已连接 · ')+Math.round(performance.now()-started)+' ms · '+tr('可见模型')+' '+ids.length
    refreshDraft(d)
    return
   }
@@ -327,7 +327,7 @@ async function fetchModels(d,probe=false){
   if(d.call!==call)return
   d.busy=false
   d.probing=false
-  d.error=localError(e.message)
+  d.error=diagnosis(localError(e.message))
   refreshDraft(d)
  }
 }
@@ -406,4 +406,9 @@ function disableProvider(id,remove=false){
  const p={...providers[id],off:true}
  if(remove)Object.assign(p,{removed:true,endpoint:'',available:[],selected:new Set(),label:p.label+tr('（已删除）')})
  if(commitProvider(+id,p,remove?{id,remove:true}:null))notify(remove?tr('已删除服务商和密钥'):tr('已停用'))
+}
+
+function diagnosis(message) {
+ const hint = /401|403/.test(message)?"检查密钥和访问权限":/402/.test(message)?"检查服务商余额":/404|405/.test(message)?"检查接口地址和协议":/429/.test(message)?"稍后重试或检查配额":/5\d\d/.test(message)?"服务暂不可用，稍后重试":/网络|超时|timeout|network/i.test(message)?"检查网络及代理设置":""
+ return hint?message+" · "+tr(hint):message
 }

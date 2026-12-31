@@ -30,6 +30,7 @@ function dayGroup(when){
 let timer,draftTimer,background=false,startup='last',looseStars=[]
 function persist(change=null){
  if(syncBusy)return false
+ if(syncAutomatic)Mori.interruptIdleSync()
  clearTimeout(timer)
  clearTimeout(draftTimer)
  timer=draftTimer=null
@@ -56,7 +57,7 @@ function prepareThread(c){
  const n=c.messages
  function normalize(){
   markOrigins(c)
-  for(const m of c.messages)if(m.role==='ai'&&!m.text&&!m.error)m.error=tr('上次生成中断')
+  for(const m of c.messages)if(m.role==='ai'&&(m.inFlight||!m.text)&&!m.error){delete m.inFlight;m.error=tr('上次生成中断')}
  }
  if(!Number.isSafeInteger(n))return normalize()
  if(!n){c.messages=[];return}
@@ -138,7 +139,8 @@ function stop(){
  job=null
  current.call.cancel()
  splitThinking(current.msg)
- if(!undoRetry(current)&&!current.msg.text)current.msg.error=tr('已停止生成')
+ delete current.msg.inFlight
+ if(current.msg.text||!undoRetry(current))current.msg.error=tr('已停止生成')
  if(current.chat===active){renderThread();composer()}
  persist()
 }
@@ -237,7 +239,9 @@ function chatBody(protocol,model,history,effort,reported){
  if(effort!=='auto')body.reasoning_effort=effort==='off'?'none':effort
  return body
 }
-async function stream(index=-1,prompt=null,decision=''){
+async function stream(index=-1,prompt=null,decision='',continuing=false){
+ if(syncBusy)return
+ if(syncAutomatic)yieldIdleSync()
  if(!usable(active.model))return push('models')
  if(job)return notify(tr('请先停止正在生成的回复'))
  let chat=active
@@ -254,10 +258,13 @@ async function stream(index=-1,prompt=null,decision=''){
  const view=prompt?{...chat,start:Math.min(chat.start||0,end),messages:[...chat.messages.slice(0,end),prompt]}:chat
  const retryForeign=!prompt&&view.messages[at-1]?.origin!==origin
  if(isolate&&(retryForeign||reusedOrigin!==origin))return notify(tr('跨服务商隔离中，请重新输入问题'))
- const history=outbound(view,at,isolate)
+ const partial=continuing?view.messages[at]:null
+ if(partial&&partial.origin!==origin&&isolate)return notify(tr('跨服务商隔离中，请重新输入问题'))
+ const history=outbound(view,at,isolate).slice()
  if(!history.length)return notify(tr('请先恢复全部上下文'))
+ if(partial)history.push({role:'ai',origin:partial.origin,text:partial.text},{role:'me',origin,text:tr('从上次中断处继续回答，不要重复已有内容。')})
  if(sharing==='ask'&&!decision&&(reusedOrigin!==origin||history.some(m=>m.foreign||m.origin!==origin))){
-  const resume=value=>{if(chat===active&&id===chat.model&&origin===originFor(id)&&(!prompt||edit===editing))stream(index,prompt,value)}
+  const resume=value=>{if(chat===active&&id===chat.model&&origin===originFor(id)&&(!prompt||edit===editing))stream(index,prompt,value,continuing)}
   return confirmHistory(p,()=>resume('always'),retryForeign||reusedOrigin!==origin?null:()=>resume('isolate'))
  }
  const web=!!chat.web&&canSearch(id),files=history.filter(m=>m.file)
@@ -276,7 +283,7 @@ async function stream(index=-1,prompt=null,decision=''){
   renderBar()
  }
  if(prompt)appendInput(prompt)
- const msg={role:'ai',model:id,origin,web,text:'',reason:'',effort,saved:!!chat.messages[at]?.saved}
+ const msg={role:'ai',model:id,origin,web,inFlight:true,text:partial?.text||'',reason:'',effort,saved:!!chat.messages[at]?.saved}
  const previous=chat.messages[at]
  if(previous){
   msg.alternatives=versionsOf(previous)
@@ -298,7 +305,19 @@ async function stream(index=-1,prompt=null,decision=''){
    if(job!==current||active!==chat)return
    const follow=followingLatest&&bottomGap()<4
    const el=$('thread').querySelector('[data-msg="'+at+'"] .reply')
-   if(el)el.innerHTML=replyBody(msg,at)
+   if(el){
+    const body=el.querySelector('.answer')
+    if(body&&body.dataset.streaming&&msg.text.startsWith(body._raw)&&!msg.reason&&!msg.text.includes('<think>')){
+     body.append(document.createTextNode(msg.text.slice(body._raw.length)))
+     body._raw=msg.text
+    }else{
+     el.innerHTML=replyBody(msg,at)
+     if(msg.text.length>2800&&!msg.reason&&!msg.text.includes('<think>')){
+      const node=el.querySelector('.answer')
+      node._raw=msg.text;node.dataset.streaming='1'
+     }
+    }
+   }
    if(follow)toBottom()
   }
   const wait=Math.min(140,32+msg.text.length/180)-(performance.now()-lastPaint)
@@ -311,13 +330,14 @@ async function stream(index=-1,prompt=null,decision=''){
   if(meta.sources?.length)msg.sources=meta.sources
   splitThinking(msg)
   if(msg.text)recordUsage(protocol,counts,history,msg)
-  if(!msg.text&&!msg.error)msg.error=tr('没有收到文本回复')
+  if((!msg.text||partial&&msg.text===partial.text)&&!msg.error)msg.error=tr('没有收到文本回复')
  }catch(e){if(job===current){splitThinking(msg);msg.error=e.message}}
  if(job!==current)return
- if(msg.error&&undoRetry(current))notify(localError(msg.error))
+ delete msg.inFlight
+ if(msg.error&&!msg.text&&undoRetry(current))notify(localError(msg.error))
  const follow=followingLatest&&bottomGap()<4
  job=null
  if(active===chat){renderThread(follow);composer()}
- renderList();persist()
+ renderList();persist();queueSync()
  if(stack.at(-1)?.name==='stats')drawSheet()
 }

@@ -4,12 +4,28 @@ function newerVersion(tag){
  const current=appVersion.split('.').map(Number)
  return (parts.map((v,i)=>v-current[i]).find(Boolean)||0)>0
 }
+let updateStage=''
+function updateMode(){
+ const mode=flag('updateAuto')||'check'
+ return '<div class="updateMode">'+tr('自动更新')+'<span></span>'+['off','check','download'].map((m,i)=>'<button data-do="updateMode:'+m+'" aria-pressed="'+(mode===m)+'">'+tr(['关闭','检查','下载'][i])+'</button>').join('')+'</div>'
+}
+function stageUpdate(){
+ if(updateStage==='busy')return
+ const install=updateStage==='ready'
+ updateStage='busy'
+ refreshRelease()
+ Mori.stageRelease(install)
+}
+window.stageResult=ok=>{updateStage=ok?'ready':'failed';flag('updateReady',ok?latest.version:'-');refreshRelease()}
+setTimeout(()=>{
+ if(flag('updateAuto')!=='off'&&Date.now()-Number(flag('updateTime'))>86400000)checkUpdate()
+},15000)
 function updateRow(){
  const newer=latest?.version&&newerVersion(latest.version)
- const status=checking?tr('正在检查…'):!latest?'':latest.offline?
+ const status=updateStage==='busy'?tr('正在校验更新…'):updateStage==='ready'?tr('确认安装'):updateStage==='failed'?tr('下载失败，点击重试'):checking?tr('正在检查…'):!latest?'':latest.offline?
   (latest.version?tr('上次结果')+' · '+latest.version:tr('检查失败，点按重试')):
-  newer?tr('发现新版本')+' '+latest.version:tr('已是最新版本')
- return line(newer&&!checking&&!latest.offline?'openRelease':'checkUpdate','rotate-cw',tr('检查更新'),status,newer&&!checking?next():'','updateRow'+(newer?' found':''))
+  newer?(latest.digest?tr('下载更新'):tr('发现新版本'))+' '+latest.version:tr('已是最新版本')
+ return line(newer&&!checking&&!latest.offline?(latest.digest?'stageUpdate':'openRelease'):'checkUpdate','rotate-cw',tr('检查更新'),status,newer&&!checking?next():'','updateRow'+(newer?' found':''))
 }
 function refreshRelease(){
  const row=sheet.querySelector('.updateRow')
@@ -28,6 +44,11 @@ window.releaseResult=(id,raw)=>{
  try{latest=JSON.parse(raw)}catch{latest=null}
  if(!/^\d{1,9}(\.\d{1,9}){2}$/.test(latest?.version))latest={offline:true}
  checkedAt=Date.now()
+ if(!latest.offline){
+  flag('updateTime',String(checkedAt))
+  if(updateStage!=='busy')updateStage=newerVersion(latest.version)&&flag('updateReady')===latest.version?'ready':''
+  if(latest.digest&&newerVersion(latest.version)&&flag('updateAuto')==='download'&&!updateStage)stageUpdate()
+ }
  refreshRelease()
 }
 function releaseNotes(){

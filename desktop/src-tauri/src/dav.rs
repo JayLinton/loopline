@@ -100,6 +100,8 @@ impl Config {
 struct Revision {
     file: String,
     hash: String,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    trashed: Option<bool>,
 }
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
@@ -657,6 +659,15 @@ fn snapshot(db: &rusqlite::Connection, config: &Config, slot: &str) -> Res<Vec<u
     }
     Ok(ctx.finish().as_ref().to_vec())
 }
+async fn remote_record(dav:&Remote<'_>, cipher:&Aes256Gcm, key:&str, rev:&Revision)->Res<Value>{
+    let id=Uuid::parse_str(&rev.file).map_err(|_|INVALID)?;
+    let (blob,_)=dav.get(&format!("ll-{id}.bin")).await.map_err(stage("下载同步记录"))?.ok_or(INVALID)?;
+    let plain=decode(cipher,key,&blob)?;
+    if hash(&plain)!=rev.hash{return Err(BAD.into())}
+    let value=serde_json::from_slice(&plain).map_err(|_|INVALID)?;
+    validate(key,&value)?;
+    Ok(value)
+}
 async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) -> Res<Value> {
     config.url = config.endpoint()?.to_string();
     if config.secret.chars().count() < 8 || config.secret == config.password {
@@ -699,6 +710,7 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
         )
     };
     let old_index = index.entries.clone();
+    let first_sync = cursor.hashes.is_empty();
     let (version, before) = {
         let db = v.lock()?;
         (db.total_changes(), snapshot(&db, &config, &slot)?)
@@ -746,17 +758,36 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             cursor.hashes.insert(key, remote);
         }
     }
+    let review = resolution.starts_with("ui:") || resolution.starts_with("auto:");
+    let actions = resolution.split(':').collect::<Vec<_>>();
+    let mut legacy=Rows::new();
+    if review {
+        for key in pull.iter().chain(conflicts.iter().map(|(k,_,_)|k)){
+            let Some(rev)=index.entries.get_mut(key) else {continue};
+            if !key.starts_with("chat:")||rev.trashed.is_some()||rev.hash.is_empty(){continue}
+            let row=remote_record(&dav,&cipher,key,rev).await?;
+            rev.trashed=Some(row["deletedAt"].as_u64().is_some_and(|d|d>0));
+            legacy.insert(key.clone(),row);
+        }
+    }
+    let deletions = push.iter().filter(|k|!rows.contains_key(*k)||rows[*k]["deletedAt"].is_number()).count()
+        +pull.iter().filter(|k|index.entries[*k].hash.is_empty()||index.entries[*k].trashed==Some(true)).count();
+    let token=fingerprint(&json!([slot, hash(&before), index, prefs, push, pull, conflicts]));
+    let picks=actions.get(2).copied().unwrap_or("");
+    let approved=actions.get(1)==Some(&token.as_str()) && picks.len()==conflicts.len() && picks.bytes().all(|b|matches!(b,b'l'|b'r'));
+    if review && !approved && (!conflicts.is_empty() || deletions>0 || (first_sync && (!push.is_empty()||!pull.is_empty()))) {
+        let details=conflicts.iter().map(|(key,l,r)|{
+            let label=rows.get(key).and_then(|v|v["name"].as_str().or(v["title"].as_str())).unwrap_or(key);
+            json!({"label":label,"localDeleted":l.is_empty()||rows.get(key).is_some_and(|v|v["deletedAt"].is_number()),"remoteDeleted":r.is_empty()||index.entries.get(key).is_some_and(|entry|entry.trashed==Some(true))})
+        }).collect::<Vec<_>>();
+        return Ok(json!({"review":true,"token":token,"conflicts":conflicts.len(),"items":details,"pushed":push.len(),"pulled":pull.len(),"deleted":deletions}));
+    }
     if !conflicts.is_empty() {
-        let token = fingerprint(&json!(conflicts));
-        if resolution != format!("local:{token}") && resolution != format!("remote:{token}") {
+        if !approved && resolution!=format!("local:{token}") && resolution!=format!("remote:{token}") {
             return Ok(json!({"conflicts":conflicts.len(),"token":token}));
         }
-        for (k, _, _) in conflicts {
-            if resolution.starts_with("local:") {
-                push.push(k)
-            } else {
-                pull.push(k)
-            }
+        for (n,(k,_,_)) in conflicts.into_iter().enumerate(){
+            if resolution.starts_with("local:") || picks.as_bytes().get(n)==Some(&b'l'){ push.push(k) }else{ pull.push(k) }
         }
     }
     for key in &pull {
@@ -765,19 +796,11 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             rows.remove(key);
             continue;
         }
-        let id = Uuid::parse_str(&rev.file).map_err(|_| INVALID)?;
-        let (blob, _) = dav
-            .get(&format!("ll-{id}.bin"))
-            .await
-            .map_err(stage("下载同步记录"))?
-            .ok_or(INVALID)?;
-        let plain = decode(&cipher, key, &blob)?;
-        if hash(&plain) != rev.hash {
-            return Err(BAD.into());
-        }
-        let value = serde_json::from_slice(&plain).map_err(|_| INVALID)?;
-        validate(key, &value)?;
-        rows.insert(key.clone(), value);
+        let value=match legacy.remove(key){
+            Some(value)=>value,
+            None=>remote_record(&dav,&cipher,key,rev).await?,
+        };
+        rows.insert(key.clone(),value);
     }
     let mut providers = Rows::new();
     let mut settings = json!({});
@@ -885,11 +908,13 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             Revision {
                 file,
                 hash: hash(plain.as_bytes()),
+                trashed: Some(obj["deletedAt"].is_number()),
             }
         } else {
             Revision {
                 file: String::new(),
                 hash: String::new(),
+                trashed:Some(false),
             }
         };
         cursor.hashes.insert(key.clone(), rev.hash.clone());
@@ -921,6 +946,11 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
             return Err(format!("保存到本机 · {LOCAL}"));
         }
         let tx = db.transaction().map_err(sql)?;
+        if !pull.is_empty() {
+            tx.execute_batch("CREATE TABLE IF NOT EXISTS recovery AS SELECT * FROM records WHERE 0;
+                DELETE FROM recovery;
+                INSERT INTO recovery SELECT * FROM records WHERE kind IN ('chat','media','provider','favorite');").map_err(sql)?;
+        }
         for key in &pull {
             let (kind, id) = key.split_once(':').ok_or(INVALID)?;
             match (kind, rows.get(key)) {
@@ -946,24 +976,50 @@ async fn run(v: &Vault, mut config: Config, prefs: Value, resolution: String) ->
         write(v, &tx, "meta", "dav", &saved)?;
         tx.commit().map_err(sql)?;
     }
-    // Delete only previous revisions replaced by this successful conditional write.
+    // Return to the UI as soon as the local data has been committed.
+    // Clean old immutable records in the background.
+    let mut cleanup=Vec::new();
     for key in &push {
         if let Some(old) = old_index
             .get(key)
             .and_then(|r| Uuid::parse_str(&r.file).ok())
         {
-            let _ = dav
-                .request(reqwest::Method::DELETE, &format!("ll-{old}.bin"))?
-                .timeout(Duration::from_secs(5))
-                .send()
-                .await;
+            if let Ok(req)=dav.request(reqwest::Method::DELETE,&format!("ll-{old}.bin")){
+                cleanup.push(req.timeout(Duration::from_secs(5)));
+            }
         }
+    }
+    if !cleanup.is_empty(){
+        tokio::spawn(async move{for req in cleanup{let _=req.send().await;}});
     }
     Ok(json!({"pulled":pull.len(),"pushed":push.len(),"settings":settings,"last":now}))
 }
+static IDLE_CANCEL:tokio::sync::Notify=tokio::sync::Notify::const_new();
+#[tauri::command]
+pub fn yield_idle_sync(){ IDLE_CANCEL.notify_waiters(); }
 static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 // The main and Quick question windows have separate frontend state.
 pub(crate) static ACTIVITY: tokio::sync::RwLock<()> = tokio::sync::RwLock::const_new(());
+fn recover(v:&Vault)->Res<Value>{
+        let mut db=v.lock()?;
+        let tx=db.transaction().map_err(sql)?;
+        if !tx.query_row("SELECT EXISTS(SELECT 1 FROM recovery)",[],|row|row.get::<_,bool>(0)).unwrap_or(false){
+            return Err("没有可用的恢复点".into())
+        }
+        {
+          let mut q=tx.prepare("SELECT kind,id,data FROM recovery").map_err(sql)?;
+          let mut rows=q.query([]).map_err(sql)?;
+          while let Some(row)=rows.next().map_err(sql)? {
+            v.decode::<Value>(&row.get::<_,String>(0).map_err(sql)?,&row.get::<_,String>(1).map_err(sql)?,&row.get::<_,Vec<u8>>(2).map_err(sql)?)?;
+          }
+        }
+        tx.execute_batch("DELETE FROM records WHERE kind IN ('chat','media','provider','favorite','cursor');
+            INSERT INTO records SELECT * FROM recovery;
+            DELETE FROM recovery;").map_err(sql)?;
+        tx.commit().map_err(sql)?;
+        return Ok(json!({"pulled":1,"pushed":0,"settings":{},"last":0,"recovered":true}));
+
+}
 #[tauri::command]
 pub async fn dav_sync(
     window: WebviewWindow,
@@ -976,9 +1032,22 @@ pub async fn dav_sync(
         return Err(INVALID.into());
     }
     let _guard = BUSY.try_lock().map_err(|_| "正在同步")?;
+    if resolution=="auto::"{
+        let cancelled=IDLE_CANCEL.notified();
+        let _exclusive=ACTIVITY.try_write().map_err(|_|LOCAL)?;
+        fill_saved(&v,&mut config)?;
+        return tokio::select!{
+            biased;
+            _=cancelled=>Err(LOCAL.into()),
+            result=run(&v,config,prefs,resolution)=>result,
+        }
+    }
     let _exclusive = ACTIVITY
         .try_write()
         .map_err(|_| "仍有回答生成中，请结束后重试")?;
+    if resolution=="recover" {
+        return recover(&v);
+    }
     fill_saved(&v, &mut config)?;
     run(&v, config, prefs, resolution).await
 }
@@ -1302,6 +1371,33 @@ mod tests {
         let c = Vault::empty_for_sync();
         sync(&c, cfg).await.unwrap();
         assert!(c.provider("p").unwrap().key.is_empty());
+    }
+    #[tokio::test]
+    async fn confirm_recheck_and_restore(){
+        let (url,_files)=mock();
+        let cfg=Config{url,user:"test".into(),password:"webdav".into(),secret:"eight888".into(),chats:true,..Default::default()};
+        let a=Vault::empty_for_sync();
+        let b=Vault::empty_for_sync();
+        let chat=|title:&str|json!({"id":"one","title":title,"turns":[]});
+        a.put("chat","one",&chat("old")).unwrap();
+        let preview=run(&a,cfg.clone(),json!({}),"auto::".into()).await.unwrap();
+        assert_eq!(preview["review"],true);
+        assert_eq!(preview["conflicts"],0);
+        let approve=|p:&Value|format!("ui:{}:",p["token"].as_str().unwrap());
+        a.put("chat","one",&chat("new")).unwrap();
+        let again=run(&a,cfg.clone(),json!({}),approve(&preview)).await.unwrap();
+        assert_eq!(again["review"],true);
+        assert_eq!(run(&a,cfg.clone(),json!({}),approve(&again)).await.unwrap()["pushed"],1);
+        b.put("chat","one",&chat("other")).unwrap();
+        let plan=run(&b,cfg.clone(),json!({}),"ui::".into()).await.unwrap();
+        assert_eq!(plan["items"][0]["label"],"other");
+        run(&b,cfg.clone(),json!({}),approve(&plan)+"r").await.unwrap();
+        assert_eq!(b.list::<Value>("chat").unwrap()[0]["title"],"new");
+        recover(&b).unwrap();
+        assert_eq!(b.list::<Value>("chat").unwrap()[0]["title"],"other");
+        assert!(recover(&b).is_err());
+        a.remove("chat","one").unwrap();
+        assert_eq!(run(&a,cfg,json!({}),"auto::".into()).await.unwrap()["deleted"],1);
     }
     #[tokio::test]
     async fn two_devices() {

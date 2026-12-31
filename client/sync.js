@@ -1,4 +1,29 @@
 let syncBusy=false,syncConfig={},syncToken=''
+let syncAutomatic=false,syncPicks=[],syncTimer
+const flag=(k,v='')=>Mori.localFlag?.(k,v)||''
+function syncLog(){
+ const rows=JSON.parse(flag('syncLog')||'[]')
+ return '<details class="syncLog"><summary>'+tr('同步记录与本地恢复')+'</summary>'+
+ rows.map(([t,u,d])=>'<p>'+new Date(t).toLocaleString(language)+' · ↑ '+u+' ↓ '+d+'</p>').join('')+
+ (syncConfig.recovery?'<details><summary>'+tr('恢复上次拉取前的数据')+'</summary><p>'+tr('恢复将覆盖本机对话、收藏和服务商，并暂停自动同步。')+'</p><button data-do="syncRun:recover">'+tr('确认恢复')+'</button></details>':'')+'</details>'
+}
+function queueSync(){
+ clearTimeout(syncTimer)
+ syncTimer=setTimeout(()=>{
+  if(document.hidden||!launchComplete||job||editing||stack.length||syncBusy||syncAutomatic||timer||draftTimer||input.value||flag('syncAuto')!=='1'||flag('syncPending')==='1')return
+  const config=JSON.parse(Mori.syncInfo(false)||'{}')
+  if(config.last&&Date.now()-config.last>60000)startSync('auto',config)
+ },15000)
+}
+function yieldIdleSync(){
+ if(syncAutomatic)Mori.interruptIdleSync()
+ queueSync()
+}
+for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,yieldIdleSync,true)
+window.addEventListener('focus',queueSync)
+document.addEventListener('visibilitychange',queueSync)
+setInterval(queueSync,300000)
+queueSync()
 const syncKinds=[['chats','message-square','对话与附件'],['favorites','bookmark','收藏'],['providers','layers-2','服务商配置'],['apiKeys','key-round','同步 API Key'],['settings','sliders-horizontal','通用与阅读偏好']]
 function setSyncToggle(k,on){
  sheet.querySelector('[data-do="toggle:dav'+k+'"]').setAttribute('aria-checked',String(on))
@@ -43,10 +68,10 @@ function syncForm(){
  const field=(k,label,type,hint)=>'<label class="field block"><span>'+tr(label)+'</span><input id="dav'+k+'" type="'+type+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+tr(hint)+'" value="'+safe(d[k]||'')+'"></label>'
  return group(field('url','WebDAV 目录','url','https://example.com/dav/')+field('user','用户名','text','WebDAV 账户')+
   field('password','应用密码','password','WebDAV 登录密码')+field('secret','同步密码','password','独立密码，至少 8 位'),'WebDAV',tr('端到端加密。同步密码丢失后无法恢复远端数据。'))+
-  group(syncKinds.map(([k,icon,label],i)=>toggle('dav'+k,icon,tr(label),d[k]??(i<2))).join(''),tr('同步内容'))+'<p class="note" id="davKeyHint"></p>'+
-  '<section id="davActions"><p id="davStatus" role="status" class="note"></p><div id="davChoice" hidden>'+group(line('syncRun:local','smartphone',tr('保留本机版本'),'','','link')+line('syncRun:remote','download',tr('保留远端版本'),'','','link'))+'</div>'+
+  group((d.last?toggle('davAuto','rotate-cw',tr('空闲时自动同步'),flag('syncAuto')==='1'):'')+syncKinds.map(([k,icon,label],i)=>toggle('dav'+k,icon,tr(label),d[k]??(i<2))).join(''),tr('同步内容'))+'<p class="note" id="davKeyHint"></p>'+
+  '<section id="davActions"><p id="davStatus" role="status" class="note"></p><div id="davChoice" hidden></div>'+
   '<button id="davStart" data-do="syncRun">'+svg('rotate-cw',17)+'<span>'+tr('立即同步')+'</span></button>'+
-  (d.last?'<button class="davForget" data-do="syncForget">'+tr('断开连接')+'</button>':'')+'</section>'
+  (d.last?syncLog()+'<button class="davForget" data-do="syncForget">'+tr('断开连接')+'</button>':'')+'</section>'
 }
 function syncOptions(){
  const c=Object.fromEntries(['url','user','password','secret'].map(k=>[k,$('dav'+k).value]))
@@ -57,16 +82,17 @@ function syncOptions(){
 function syncChanged(){
  syncToken=''
  $('davChoice').hidden=true
+ $('davStart').hidden=false
  const c=syncOptions()
  const same=syncConfig.last&&c.url.replace(/\/?$/,'/')===syncConfig.url&&c.user===syncConfig.user
- $('davKeyHint').textContent=tr(c.apiKeys?'密钥会加密同步，关闭后远端已有密钥仍会保留。':'API Key 仅保存在本机。')
+ $('davKeyHint').textContent=tr(c.apiKeys?'密钥会加密同步，关闭后远端已有密钥仍会保留。':'已停用密钥同步，云端已有密钥仍会保留。')+(c.providers?' '+tr('同名服务商按独立账号保留。'):'')
  $('davsecret').placeholder=tr(same?'已保存，留空沿用':'独立密码，至少 8 位')
  $('davpassword').placeholder=tr(same?'已保存，留空沿用':'WebDAV 登录密码')
  const issue=!c.url?syncErrors.url:((!same||c.secret)&&([...c.secret].length<8||c.secret===c.password))?syncErrors.secret:
   !syncKinds.some(([k])=>c[k])?syncErrors.selection:''
  $('davStart').disabled=!!issue
  $('davStatus').classList.remove('error')
- $('davStatus').textContent=issue?tr(issue):same?tr('上次同步')+' · '+new Date(syncConfig.last).toLocaleString(language):''
+ $('davStatus').textContent=issue?tr(issue):flag('syncPending')==='1'?tr('有变更待确认，请手动同步'):same?tr('上次同步')+' · '+new Date(syncConfig.last).toLocaleString(language):''
 }
 function bindSync(){
  for(const el of sheet.querySelectorAll('input'))el.oninput=()=>{
@@ -75,8 +101,16 @@ function bindSync(){
  }
  syncChanged()
 }
-function startSync(choice){
- if(syncBusy)return
+function pickSync(index,side){
+ syncPicks[index]=side
+ for(const el of $('davChoice').querySelectorAll('[data-do^="syncPick:"]')){
+  const [,i,v]=el.dataset.do.split(':')
+  el.setAttribute('aria-pressed',String(syncPicks[i]===v))
+ }
+ $('syncApply').disabled=syncPicks.includes('')
+}
+function startSync(choice,autoConfig){
+ if(syncBusy||syncAutomatic)return
  if(job)return notify(tr('请先停止正在生成的回复'))
  const ids=new Set()
  for(const record of [...providers,...chats,...trash]){
@@ -84,7 +118,10 @@ function startSync(choice){
   ids.add(record.syncId)
  }
  if(!persist())return
- if(!Mori.syncNow(JSON.stringify(syncOptions()),choice?choice+':'+syncToken:''))return notify(tr('请等待当前回复完成'))
+ const resolution=autoConfig?'auto::':choice==='recover'?'recover':'ui:'+syncToken+':'+syncPicks.join('')
+ if(!Mori.syncNow(JSON.stringify(autoConfig||syncOptions()),resolution))return
+ syncAutomatic=!!autoConfig
+ if(syncAutomatic)return
  syncBusy=true
  sheet.querySelectorAll('input,button').forEach(el=>el.disabled=true)
  $('davActions').classList.add('running')
@@ -92,28 +129,46 @@ function startSync(choice){
  $('davStatus').textContent=tr('正在同步…')
 }
 window.syncDone=r=>{
- syncBusy=false
- if(!r.error&&!r.conflicts){
+ const auto=syncAutomatic
+ syncBusy=syncAutomatic=false
+ if(r.review||r.conflicts)flag('syncPending','1')
+ if(auto&&(r.review||r.conflicts||r.error)){if(r.error==='changed')queueSync();return}
+ if(!r.error&&!r.conflicts&&!r.review){
+  flag('syncPending','0')
+  if(r.recovered)flag('syncAuto','0')
+  if(r.pulled||r.pushed||!auto)flag('syncLog',JSON.stringify([[Date.now(),r.pushed,r.pulled],...JSON.parse(flag('syncLog')||'[]')].slice(0,8)))
   const top=sheet.querySelector('.sheetBody')?.scrollTop||0
   if(r.pulled){
-   restore();applyLanguage();applyLook();renderSide()
+   if(auto&&(job||editing||timer||draftTimer||input.value||stack.length)){
+    flag('syncPending','1')
+    return
+   }
+   restore()
+   applyLanguage();applyLook();renderSide()
    if(editing)cancelEdit()
    input.value=active.draft
    renderBar();renderThread();composer()
   }
-  if(stack.at(-1)?.name!=='dav')return notify(tr('同步完成'))
+  if(auto||stack.at(-1)?.name!=='dav')return
   drawSheet()
   sheet.querySelector('.sheetBody').scrollTop=top
-  $('davStatus').textContent=tr('同步完成')+' · '+tr('上传')+' '+r.pushed+' · '+tr('下载')+' '+r.pulled
+  $('davStatus').textContent=r.recovered?tr('已恢复'):tr('同步完成')+' · '+tr('上传')+' '+r.pushed+' · '+tr('下载')+' '+r.pulled
   return
  }
  if(!$('davStatus'))return
  sheet.querySelectorAll('input,button').forEach(el=>el.disabled=false)
  $('davActions').classList.remove('running')
  $('davStatus').classList.toggle('error',!!r.error)
- $('davChoice').hidden=!r.conflicts
+ $('davChoice').hidden=!r.review
+ $('davStart').hidden=!!r.review
+ if(r.review){
+  syncPicks=r.items.map(()=>'')
+  $('davChoice').innerHTML=r.items.map((item,i)=>'<section><strong>'+safe(item.label)+'</strong>'+
+    ['l','r'].map((v,n)=>'<button aria-pressed="false" data-do="syncPick:'+i+':'+v+'">'+tr(n?'保留远端':'保留本机')+((n?item.remoteDeleted:item.localDeleted)?' · '+tr('删除'):'')+'</button>').join('')+'</section>').join('')+
+    '<button data-do="syncCancel">'+tr('取消')+'</button><button id="syncApply" data-do="syncRun:apply" '+(syncPicks.length?'disabled':'')+'>'+tr('确认同步')+'</button>'
+ }
  syncToken=r.token||''
- $('davStatus').textContent=r.conflicts?tr('发现冲突')+' · '+r.conflicts:
+ $('davStatus').textContent=r.review?tr('同步预览')+' · ↑ '+r.pushed+' ↓ '+r.pulled+' · '+tr('删除')+' '+r.deleted+' · '+tr('发现冲突')+' '+r.conflicts:
   /^http\d+$/.test(r.error)?'WebDAV · HTTP '+r.error.slice(4):tr(syncErrors[r.error]||syncErrors.format)
  $('davActions').scrollIntoView({block:'nearest'})
 }

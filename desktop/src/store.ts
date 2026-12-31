@@ -17,6 +17,7 @@ export type Answer = {
   origin?: string;
   requestId?: string;
   completedAt?: number;
+  inFlight?: boolean;
   inputTokens?: number;
   estimateIn?: number;
   text: string;
@@ -167,9 +168,14 @@ export function valid(providers: Provider[], choice?: Picked): Picked {
 export const defaultChoice = (ps: Provider[]) =>
   valid(ps, JSON.parse(localStorage.preferred || "null"));
 export async function init() {
-  void loadCatalog().catch(() => toast(tr("目录加载失败，可手动填写模型信息")));
+  window.requestIdleCallback(()=>void loadCatalog().catch(() => toast(tr("目录加载失败，可手动填写模型信息"))),{timeout:1200});
   try {
     const [providers, all] = await invoke<[Provider[], Chat[]]>("initialize");
+    for(const chat of all){
+      const last=chat.turns.at(-1);
+      const answer=last?.answers[last.index];
+      if(answer?.inFlight&&!get().jobs[chat.id]){delete answer.inFlight;answer.error=tr("上次生成中断")}
+    }
     const chats = all.filter((c) => !c.deletedAt);
     const trash = all
       .filter((c) => !!c.deletedAt)
@@ -387,6 +393,7 @@ export async function run(
   files: FileRef[] = [],
   isolate = get().isolated,
   quick = false,
+  resume = false,
 ) {
   const s = get();
   const choice = s.selected;
@@ -416,8 +423,14 @@ export async function run(
   );
   messages.push({ role: "user", content: prompt, files });
   const originId = sourceOf(picked(s));
-  let answer: Answer = { ...choice, origin: originId, text: "", thought: "" };
+  let answer: Answer = { ...choice, inFlight:true, origin: originId, text: "", thought: "" };
   const answers = prev?.answers || [];
+  const partial = resume && prev ? prev.answers[prev.index] : undefined;
+  if (partial?.text) {
+    if (isolate && partial.origin !== originId) return toast(tr("跨服务商隔离中，请重新输入问题"));
+    messages.push({role:"assistant",content:partial.text},{role:"user",content:tr("从上次中断处继续回答，不要重复已有内容。")});
+    answer.text = partial.text;
+  }
   const id = uid(),
     chatId = old?.id || uid();
   const chat: Chat = {
@@ -466,7 +479,7 @@ export async function run(
         const checkpoint = Date.now() - lastSave > 3000;
         if (checkpoint) lastSave = Date.now();
         flush(checkpoint);
-      }, 40);
+      }, get().active === chatId && !document.hidden ? Math.min(155,40+answer.text.length/180) : 360);
   };
   try {
     if (!quick) localStorage.last = chatId;
@@ -487,6 +500,7 @@ export async function run(
       },
       events,
     });
+    if (!answer.text || (partial && answer.text === partial.text)) throw tr("没有收到文本回复");
     if (answer.text)
       answer = {
         ...answer,
@@ -497,6 +511,7 @@ export async function run(
   } catch (e) {
     answer = { ...answer, error: tr(String(e)) };
   } finally {
+    answer={...answer,inFlight:undefined};
     finished = true;
     stopping.delete(id);
     clearTimeout(tick);

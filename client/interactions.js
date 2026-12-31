@@ -74,6 +74,31 @@ function bindGallery(start){
   paint(true)
  }
  load();paint()
+ let closing=false
+ function travel(reverse){
+  const thumb=document.querySelector('[data-do="zoom:'+active.messages.indexOf(photos[i])+'"] img')
+  const img=viewer.querySelector('[data-index="'+i+'"]')
+  if(!thumb||!img||!motionAllowed())return false
+  const src=thumb.getBoundingClientRect(),dst=img.getBoundingClientRect()
+  if(!src.width||!dst.width||!dst.height)return false
+  const outside=src.bottom<0||src.top>innerHeight
+  const tx=src.left+src.width/2-dst.left-dst.width/2,ty=src.top+src.height/2-dst.top-dst.height/2
+  const frames=[outside?{opacity:0}:{transform:'translate('+tx+'px,'+ty+'px) scale('+src.width/dst.width+','+src.height/dst.height+') '+img.style.transform,borderRadius:'16px'}, {transform:img.style.transform,borderRadius:'0px',opacity:1}]
+  const options={duration:reverse?210:275,easing:'cubic-bezier(.18,.77,.19,1)'}
+  const animation=img.animate(reverse?frames.reverse():frames,options)
+  const bg=[{backgroundColor:'transparent'},{backgroundColor:sheet.style.backgroundColor}]
+  sheet.animate(reverse?bg.reverse():bg,options)
+  if(reverse){
+   closing=true
+   animation.finished.catch(()=>{}).finally(()=>{if(viewer.isConnected)leaveSheet()})
+  }
+  return true
+ }
+ viewer.returnToThumb=()=>closing||travel(true)
+ const first=viewer.querySelector('[data-index="'+i+'"]')
+ const reveal=()=>{if(viewer.isConnected&&!closing&&!points.size)travel(false)}
+ if(first.complete)reveal()
+ else first.onload=reveal
 }
 let railItems=[],railFrame=0,railTimeout
 // Compress long threads visually while keeping every question selectable.
@@ -91,6 +116,7 @@ function buildRail(){
  rail.innerHTML='<div class="marks"></div><output hidden></output>'
  const ticks=rail.querySelector('.marks'),preview=rail.querySelector('output')
  const n=Math.min(24,railItems.length)
+ if(followingLatest)ticks.style.setProperty('--pos','100%')
  rail.style.setProperty('--length',Math.min(184,Math.max(48,(n-1)*13))+'px')
  ticks.innerHTML=Array.from({length:n},(_,i)=>'<i style="top:'+i*100/(n-1)+'%"></i>').join('')
  rail.setAttribute('role','slider');rail.setAttribute('aria-label',tr('对话导航'));rail.tabIndex=0
@@ -131,7 +157,7 @@ function refreshRail(){
   let l=0,r=railItems.length
   const line=safeTop+65+Math.max(0,visibleHeight()-safeTop-65-document.querySelector('footer').offsetHeight)*.24
   while(l<r){const k=(l+r)>>1;if(railItems[k].getBoundingClientRect().top<line)l=k+1;else r=k}
-  const at=bottomGap()<4?railItems.length-1:Math.max(0,l-1)
+  const at=bottomGap()<=5?railItems.length-1:Math.max(0,l-1)
   rail.firstChild.style.setProperty('--pos',railPosition(at))
   rail.setAttribute('aria-valuenow',at+1);rail.classList.add('moving')
   clearTimeout(railTimeout);railTimeout=setTimeout(()=>rail.classList.remove('moving'),1050)

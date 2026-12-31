@@ -1,6 +1,7 @@
 import { tr } from "./i18n";
 import "./hints";
-import { afterSync } from "./Sync";
+import { Brand } from "./Brand";
+import { afterSync, scheduleSync } from "./Sync";
 import { Quick, keys, shortcut, startDesktop } from "./Desktop";
 import { MessageMenu, Expanded, ImageEditor } from "./Editors";
 
@@ -74,7 +75,7 @@ import {
   estimate,
   type Turn,
 } from "./store";
-import { Changes } from "./About";
+import { Changes, startupUpdates } from "./About";
 import { PanelFrame, usePanelWindow, useMaximizedClass } from "./PanelFrame";
 import { Logo, Modals, jump, ProviderWindow } from "./Settings";
 import { Sidebar, MenuView, type Menu, type Pop } from "./Menus";
@@ -129,13 +130,15 @@ const Message = memo(function Message({
   live,
   edit,
   retry,
+  repeat,
 }: {
   id: string;
   t: Turn;
   i: number;
   live: boolean;
   edit: (i: number) => void;
-  retry: (i: number) => void;
+  retry: (i: number, resume?: boolean) => void;
+  repeat: boolean;
 }) {
   const from = useApp((s) => current(s)?.contextFrom);
   const tokens = useApp((s) => s.tokens),
@@ -218,7 +221,7 @@ const Message = memo(function Message({
         </div>
       </article>
       <article className="assistant" onContextMenu={(e) => right(e, false)}>
-        <div className="author">
+        <div className={"author"+(repeat?" sameModel":"")}>
           <Logo name={a.model} />
           {meta(source, a.model).name || nickname(a.model)}
         </div>
@@ -239,7 +242,8 @@ const Message = memo(function Message({
             </Suspense>
           </div>
         )}
-        {a.error && <p className="error">{a.error}</p>}
+        {a.error && <div className="replyIssue" role="status"><span>{a.error}</span>
+          <button onClick={()=>retry(i,!!a.text)}>{tr(a.text?"继续生成":"重试")}</button></div>}
         {live ? (
           !a.text && (
             <div className="thinking">
@@ -648,7 +652,7 @@ function App() {
     input.current?.focus();
   }, []);
   const submit = useCallback(
-    (retryAt?: number) => {
+    (retryAt?: number, resume = false) => {
       const state = get(),
         chat = current(state);
       if (state.jobs[state.active]) {
@@ -685,7 +689,7 @@ function App() {
       const reused = retryAt ?? editing;
       const changed =
         reused !== null &&
-        chat?.turns[reused].origin !== sourceOf(picked(state));
+        (chat?.turns[reused].origin !== sourceOf(picked(state)) || (resume && chat?.turns[reused].answers[chat.turns[reused].index].origin !== sourceOf(picked(state))));
       if (changed && state.isolated)
         return toast(tr("跨服务商隔离中，请重新输入问题"));
       const destination = sourceOf(picked(state));
@@ -734,7 +738,7 @@ function App() {
           editAt(null);
         }
         latest();
-        void run(prompt, retryAt !== undefined, origin, attachments, isolate);
+        void run(prompt, retryAt !== undefined, origin, attachments, isolate, false, resume);
       };
       if (
         state.strict &&
@@ -749,12 +753,12 @@ function App() {
   useLayoutEffect(() => {
     submitRef.current = submit;
   }, [submit]);
-  const retry = useCallback((i: number) => submitRef.current(i), []);
+  const retry = useCallback((i: number, resume = false) => submitRef.current(i, resume), []);
   if (!s.ready)
     return (
       <>
         <div className="loading">
-          <Logo name="loopline" size={44} />
+          <Brand/>
           {s.failure && (
             <>
               <p>{s.failure}</p>
@@ -898,6 +902,7 @@ function App() {
                   t={t}
                   live={live && i === c.turns.length - 1}
                   edit={edit}
+                  repeat={i>0 && (()=>{const p=c.turns[i-1],a=p.answers[p.index],b=t.answers[t.index];return a.model===b.model && a.provider===b.provider})()}
                   retry={retry}
                 />
               ))}
@@ -967,7 +972,9 @@ function App() {
                 {editing !== null && (
                   <div className="editline">
                     <Pencil size={16} />
-                    {tr("编辑后将创建新分支")}
+                    <details className="editImpact"><summary>{tr("编辑后将创建新分支")} · {tr("保留原回答和后续对话")} ({Math.max(0,(c?.turns.length||0)-editing-1)})</summary>
+                    {c?.turns.slice(editing).map((turn,n)=><p key={n}>{n===0?turn.answers[turn.index].text.slice(0,100):turn.prompt.slice(0,100)||tr("附件")}</p>)}
+                    </details>
                     <span className="grow" />
                     {icon(tr("取消编辑"), <X size={16} />, () => {
                       editAt(null);
@@ -1198,10 +1205,11 @@ if (win.label === "main") {
     await invoke("finish_close");
   });
   startDesktop();
+  scheduleSync(flushDrafts);
+  setTimeout(startupUpdates,12000);
   root.render(<App />);
-  void welcomeDraft()
-    .catch(() => {})
-    .finally(() => init().then(afterSync));
+  void Promise.all([welcomeDraft().catch(()=>{}),init()]).then(afterSync);
 } else if (win.label === "quick") root.render(<Quick />);
 else root.render(<Panel />);
 import "./polish.css";
+import "./finish.css";

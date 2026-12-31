@@ -11,6 +11,8 @@ const API: &str = "https://api.github.com/repos/JayLinton/loopline/releases?per_
 #[derive(Deserialize)]
 struct Asset {
     name: String,
+    #[serde(default)]
+    digest:Option<String>,
 }
 #[derive(Deserialize)]
 struct Release {
@@ -24,6 +26,7 @@ pub struct DesktopRelease {
     version: String,
     tag: String,
     newer: bool,
+    verified: bool,
 }
 
 // Android and desktop have independent version numbers in the same repository.
@@ -58,10 +61,12 @@ fn latest(releases: Vec<Release>, current: &Version) -> Option<DesktopRelease> {
                 .iter()
                 .filter_map(|a| asset_version(&a.name))
                 .max()?;
-            Some((v, r.tag_name))
+            let verified=r.assets.iter().any(|a|usable(a,&v));
+            Some((v, r.tag_name,verified))
         })
         .max_by(|a, b| a.0.cmp(&b.0))
-        .map(|(v, tag)| DesktopRelease {
+        .map(|(v, tag,verified)| DesktopRelease {
+            verified,
             version: v.to_string(),
             tag,
             newer: &v > current,
@@ -125,7 +130,7 @@ async fn public_releases(client: &Client) -> Result<Vec<Release>, ()> {
                 .skip(1)
                 .filter_map(|s| {
                     s.split_once('"').map(|(name, _)| Asset {
-                        name: name.to_owned(),
+                        name: name.to_owned(), digest:None,
                     })
                 })
                 .collect();
@@ -170,6 +175,54 @@ pub async fn check_desktop_update(
         .map_err(|_| "检查失败，请重试".to_owned())
 }
 
+fn usable(a:&Asset,v:&Version)->bool{
+    asset_version(&a.name).as_ref()==Some(v) && a.name.to_ascii_lowercase().replace('_',"-").ends_with("-setup.exe")
+        && a.digest.as_deref().and_then(|s|s.strip_prefix("sha256:")).is_some_and(|s|s.len()==64&&s.bytes().all(|b|b.is_ascii_hexdigit()))
+}
+fn digest(data:&[u8])->String{
+    let bytes=ring::digest::digest(&ring::digest::SHA256,data);
+    format!("sha256:{}",bytes.as_ref().iter().map(|b|format!("{b:02x}")).collect::<String>())
+}
+#[tauri::command]
+pub async fn desktop_package(window:tauri::WebviewWindow,net:State<'_,Network>,version:String,install:bool)->Result<(),String>{
+    use tauri::Manager;
+    let bad="更新包校验失败";
+    if window.label()!="main"{return Err(bad.into())}
+    let data=fetch(&net.client,API).await.map_err(|_|bad)?;
+    let releases:Vec<Release>=serde_json::from_str(&data).map_err(|_|bad)?;
+    let current=Version::parse(env!("CARGO_PKG_VERSION")).map_err(|_|bad)?;
+    let v=Version::parse(&version).map_err(|_|bad)?;
+    if v<=current{return Err(bad.into())}
+    let (tag,asset)=releases.iter().filter(|r|!r.draft&&!r.prerelease&&safe_tag(&r.tag_name))
+        .find_map(|r|r.assets.iter().find(|a|usable(a,&v)).map(|a|(&r.tag_name,a))).ok_or(bad)?;
+    let dir=window.path().app_cache_dir().map_err(|_|bad)?.join("updates");
+ let file=dir.join(format!("Loopline-{v}-setup.exe"));
+ if file.metadata().is_ok_and(|m|m.len()<=128*1024*1024) && std::fs::read(&file).is_ok_and(|data|Some(digest(&data))==asset.digest){
+    if install{std::process::Command::new(&file).spawn().map_err(|_|"无法启动安装程序")?;}
+    return Ok(())
+ }
+ if install{return Err(bad.into())}
+ let url=format!("{RELEASES}/download/{tag}/{}",asset.name);
+    let get=|url:String|net.client.get(url).timeout(Duration::from_secs(120)).send();
+    let mut response=get(url).await.map_err(|_|bad)?;
+    if response.status().is_redirection(){
+       let next=reqwest::Url::parse(response.headers().get("location").ok_or(bad)?.to_str().map_err(|_|bad)?).map_err(|_|bad)?;
+       if next.scheme()!="https"||!matches!(next.host_str(),Some("release-assets.githubusercontent.com"|"objects.githubusercontent.com")){return Err(bad.into())}
+       response=get(next.to_string()).await.map_err(|_|bad)?;
+    }
+    if !response.status().is_success(){return Err(bad.into())}
+    let mut bytes=Vec::new();
+    while let Some(chunk)=response.chunk().await.map_err(|_|bad)?{
+        if bytes.len()+chunk.len()>128*1024*1024{return Err(bad.into())}
+        bytes.extend_from_slice(&chunk);
+    }
+    let expected=digest(&bytes);
+    if asset.digest.as_ref()!=Some(&expected){return Err(bad.into())}
+    std::fs::create_dir_all(&dir).map_err(|_|bad)?;
+    std::fs::write(&file,bytes).map_err(|_|bad)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,14 +231,24 @@ mod tests {
             tag_name: tag.into(),
             draft: false,
             prerelease: false,
-            assets: vec![Asset { name: file.into() }],
+            assets: vec![Asset { name: file.into(),digest:None }],
         }
+    }
+    #[test]
+    fn package_requires_exact_setup_and_digest(){
+        let v=Version::parse("2.0.0").unwrap();
+        let mut a=Asset{name:"Loopline-2.0.0-x64-setup.exe".into(),digest:None};
+        assert!(!usable(&a,&v));
+        a.digest=Some(digest(b"demo"));
+        assert!(usable(&a,&v));
+        a.name="../Loopline-2.0.0-x64-setup.exe".into();
+        assert!(!usable(&a,&v));
     }
     #[test]
     fn shared_release_uses_windows_asset_version() {
         let mut shared = release("v0.23.1", "Loopline-0.23.1.apk");
         shared.assets.push(Asset {
-            name: "Loopline-0.5.3-x64-setup.exe".into(),
+            name: "Loopline-0.5.3-x64-setup.exe".into(),digest:None,
         });
         let current = Version::parse("0.5.2").unwrap();
         let result = latest(vec![shared], &current).unwrap();

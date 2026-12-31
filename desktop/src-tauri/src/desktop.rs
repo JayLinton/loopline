@@ -41,6 +41,7 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
             let no_border = 0xfffffffeu32;
             unsafe {
                 DwmSetWindowAttribute(hwnd.0.cast(), 34, &no_border, 4);
+                DwmSetWindowAttribute(hwnd.0.cast(), 33, &2u32, 4);
             }
         }
     }

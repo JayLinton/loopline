@@ -1,0 +1,40 @@
+:root[data-theme=dark]{--paper:#121316;--fog:#191a1e;--back:#0e0f11;--tile:#26282d;--cloud:36 38 43;--veil:18 19 22;--quiet:#abadb6;--line:#ffffff13;--glass:rgb(var(--cloud)/.84)}
+[data-theme=dark] #sheet.page .group{background:#1d1f23}
+[data-theme=dark] #composer{background:rgb(39 41 47 / .92)}
+#bar #model{overflow:hidden;min-width:0;max-width:calc(100% - 102px);flex-shrink:1}
+#bar #model strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto;line-height:21px}
+#bar #model :is(svg,.logo){flex:none}
+#sheet.page:is(.settings,.about,.preferences,.languages,.appearance,.dav) .row{min-height:53px;gap:12px;padding:11px 16px;font-size:15.5px}
+#sheet.page :is(.row>.icon:first-child,.row>.mori){width:20px;height:20px;flex:none}
+#sheet.page .row>.mori{--echo:#c94a29}
+#sheet.page .row .value{font-size:14px;line-height:20px;color:var(--quiet)}
+#sheet.page .row .switch{flex:none;margin-left:auto}
+#sheet.page .row[aria-checked=true] .switch{background:var(--blue)}
+#sheet.page .sheetBody>h3{font-size:13px;line-height:19px;font-weight:500;margin:22px 15px 7px;color:var(--quiet)}
+#sheet.page .sheetBody>.group+.group{margin-top:18px}
+#sheet.page .sheetBody>.note{font-size:13px;line-height:1.55;margin:7px 15px 14px}
+#sheet .aboutBrand .brandDraw{padding:0;display:block;margin:0 auto 16px}
+#sheet .brandDraw .mori{width:86px;height:86px;border-radius:23px;padding:13px}
+.updateMode,.responseIssue{display:flex;align-items:center;gap:7px;position:relative;flex-wrap:wrap}
+.updateMode{padding:10px 15px;min-height:52px}
+.updateMode>span{flex:1}
+.updateMode button,#davChoice button,.syncLog button,.responseIssue button{font-size:13px;background:var(--tile);padding:7px 11px;color:var(--accent);border-radius:18px;min-height:34px}
+.updateMode button[aria-pressed=true],#davChoice button[aria-pressed=true],#syncApply{background:var(--blue);color:var(--paper)}
+#davChoice section{padding:10px 0}
+#davChoice strong{display:block;font-weight:500;font-size:14px;overflow-wrap:anywhere}
+#davChoice button{margin:8px 5px 0 0}
+.syncLog{margin:17px 0;padding:12px 15px;color:var(--quiet);font-size:14px;line-height:1.6;display:block}
+.syncLog p{padding:7px 0}
+.responseIssue{font-size:13px;color:var(--quiet);margin:8px 0}
+.editImpact{min-width:0;max-height:24dvh;overflow:auto;overflow-wrap:anywhere;padding-block:6px}
+.editImpact p{padding:6px 0;line-height:1.5}
+#chats [id^=bucket-]{overflow:clip}
+#sheet.zoom{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .batchHead,.batchEnd,.batching .title i,.responseIssue,#davChoice,.syncLog[open]>p{animation:flowIn .2s var(--ease)}
+ .batching .title[aria-pressed=true] i{animation:tickIn .21s var(--ease)}
+ #toast{animation:flowIn .18s var(--ease)}
+}
+@keyframes flowIn{from{opacity:0;translate:0 4px}}
+@keyframes tickIn{from{scale:.78}65%{scale:1.1}}
+@media(max-width:360px){.updateMode{gap:4px;padding-inline:11px}.updateMode button{padding-inline:8px}}

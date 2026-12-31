@@ -52,6 +52,7 @@ function push(name,id,anchor){
  else show()
 }
 function back(){
+ if($('viewer')?.returnToThumb?.())return
  if(syncBusy)return notify(tr('正在同步…'))
  if($('filterMenu'))return closeFilter()
  if($('daysDrawer'))return dismissDays()
@@ -65,6 +66,7 @@ function back(){
  leaveSheet()
 }
 function dismissSheet(){
+ if($('viewer')?.returnToThumb?.())return
  guardProviderExit(stack.find(frame=>frame.name==='provider'),closeAll)
 }
 function leaveSheet(){
@@ -96,7 +98,7 @@ function closeAll(){
 }
 const check=()=>svg('check',20)
 const next=()=>svg('chevron-right',16)
-const line=(a,icon,t,v='',r=next(),css='')=>`<button class="row ${css}" data-do="${a}">${icon?svg(icon,20):''}<span class="name">${safe(t)}</span>${v?`<span class="value">${safe(v)}</span>`:''}${r}</button>`
+const line=(a,icon,t,v='',r=next(),css='')=>`<button class="row ${css}" data-do="${a}">${a==='website'?monogram:icon?svg(icon,20):''}<span class="name">${safe(t)}</span>${v?`<span class="value">${safe(v)}</span>`:''}${r}</button>`
 const toggle=(key,icon,t,on)=>`<button class="row" role="switch" aria-checked="${on}" data-do="toggle:${key}">${svg(icon,20)}<span class="name">${t}</span><span class="switch"></span></button>`
 const group=(content,head='',foot='')=>`${head?'<h3>'+safe(head)+'</h3>':''}<div class="group">${content}</div>${foot?'<p class="note">'+safe(foot)+'</p>':''}`
 const segment=(key,items,val)=>`<div class="segment">${items.map(([v,t])=>`<button data-do="${key}:${v}" aria-pressed="${v===val}">${t}</button>`).join('')}</div>`
@@ -122,15 +124,15 @@ function preferences(){
  group(toggle('enter','corner-down-left',tr('回车发送消息'),enterSend)+
   toggle('background','radio',tr('后台生成'),background),tr('发送与生成'))+
  group(toggle('tools','ellipsis',tr('显示回复操作栏'),showTools)+
-  toggle('tokens','chart-column',tr('显示回复 Token 数'),showTokens),tr('回复显示'))+
+  toggle('tokens','chart-column',tr('显示 Token 数'),showTokens),tr('回复显示'))+
  group('<div class="inset">'+segment('compression',[['extract',tr('本地摘录')],['recent',tr('保留最近')],['off',tr('关闭')]],compression)+'</div>',tr('上下文压缩策略'),compressionHelp())+
  sharingOptions()+
- group(toggle('haptics','smartphone',tr('设置触感反馈'),haptics),tr('交互'))
+ group(toggle('haptics','smartphone',tr('触感反馈'),haptics),tr('交互'))
 }
 const credits=[['Lucide','ISC / MIT'],['Lobe Icons','MIT'],['markdown-it','MIT'],['highlight.js','BSD-3-Clause'],['KaTeX','MIT'],['ModelInfo','CC BY 4.0']]
 function about(){
- return `<div class="aboutBrand">${monogram}<h2>Loopline</h2><button data-do="copyVersion" aria-label="${tr('复制版本信息')}">Android · ${appVersion}</button></div>`+
- group(updateRow()+line('changes','history',tr('更新日志')))+
+ return `<div class="aboutBrand"><button class="brandDraw" data-do="brandDraw" aria-label="Loopline">${brandStroke}</button><h2>Loopline</h2><button data-do="copyVersion" aria-label="${tr('复制版本信息')}">Android · ${appVersion}</button></div>`+
+ group(updateRow()+updateMode()+line('changes','history',tr('更新日志')))+
  group(line('website','globe',tr('官网'))+line('github','github','GitHub')+line('licenses','file-text',tr('开源许可')))
 }
 function appearance(){

@@ -56,9 +56,20 @@ def desktop():
     return r
 def mobile(choice=''):
     js('window.result=null')
-    click('syncRun'+(':'+choice if choice else ''))
+    if choice=='remote':
+        click('syncPick:0:r')
+        click('syncRun:apply')
+    else:
+        click('syncRun')
     wait('!!window.result')
     r=js('window.result')
+    if r.get('review') and not r['conflicts']:
+        assert js("!$('davChoice').hidden && $('davStart').hidden")
+        js('window.result=null')
+        click('syncRun:apply')
+        wait('!!window.result')
+        r=js('window.result')
+        assert not r.get('review'),r
     print('Android',r)
     return r
 def phone():

@@ -197,12 +197,30 @@ public final class Main extends Activity {
             web.setBackgroundColor(background);
             root.setBackgroundColor(background);
             root.addView(web);
-            android.content.res.TypedArray style=obtainStyledAttributes(new int[]{android.R.attr.windowBackground});
-            android.graphics.drawable.LayerDrawable splash=(android.graphics.drawable.LayerDrawable)style.getDrawable(0).mutate();
-            style.recycle();
-            ((android.graphics.drawable.ColorDrawable)splash.getDrawable(0)).setColor(background);
-            cover=new View(this);
-            cover.setBackground(splash);
+            cover=new View(this){
+            final android.graphics.Paint ink=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            final android.graphics.Path drawn=new android.graphics.Path();
+            final android.graphics.PathMeasure trace=makeTrace();
+            private android.graphics.PathMeasure makeTrace(){
+                android.graphics.Path p=new android.graphics.Path();
+                p.moveTo(10,73);p.cubicTo(30,62,64,29,64,17);p.cubicTo(64,5,45,12,34,31);
+                p.cubicTo(11,72,39,99,69,71);p.cubicTo(87,54,88,32,73,46);p.cubicTo(49,69,49,117,93,62);
+                return new android.graphics.PathMeasure(p,false);
+            }
+            final long start=android.os.SystemClock.uptimeMillis();
+            @Override protected void onDraw(android.graphics.Canvas canvas){
+                float size=64*getResources().getDisplayMetrics().density;
+                float t=android.animation.ValueAnimator.areAnimatorsEnabled()?Math.min(1,(android.os.SystemClock.uptimeMillis()-start+20)/380f):1;
+                canvas.translate((getWidth()-size)/2,(getHeight()-size)/2);
+                canvas.scale(size/100,size/100);
+                ink.setColor(0xffc94a29);ink.setStyle(android.graphics.Paint.Style.STROKE);
+                ink.setStrokeWidth(8);ink.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                drawn.rewind();trace.getSegment(0,trace.getLength()*(1-(1-t)*(1-t)),drawn,true);
+                canvas.drawPath(drawn,ink);
+                if(t<1)postInvalidateOnAnimation();
+            }
+        };
+        cover.setBackgroundColor(background);
             root.addView(cover);
             web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
             setContentView(root);
@@ -438,18 +456,30 @@ public final class Main extends Activity {
             });
         }
         private final java.util.concurrent.atomic.AtomicBoolean syncing=new java.util.concurrent.atomic.AtomicBoolean();
-        @JavascriptInterface public String syncInfo(boolean disconnect){
+        @JavascriptInterface public String localFlag(String key,String value){
+        if(!key.matches("syncAuto|syncLog|syncPending|updateAuto|updateTime|updateReady"))return "";
+        android.content.SharedPreferences prefs=getSharedPreferences("ui",MODE_PRIVATE);
+        if(!value.isEmpty()&&value.length()<4096)prefs.edit().putString(key,value).apply();
+        return prefs.getString(key,"");
+    }
+    @JavascriptInterface public String syncInfo(boolean disconnect){
             try{
                 if(disconnect&&!syncing.get())vault.disconnect();
                 return Dav.info(vault).toString();
             }catch(Exception e){return "";}
+        }
+        @JavascriptInterface public void interruptIdleSync(){
+            if(syncing.get())vault.interruptIdleSync();
         }
         @JavascriptInterface public boolean syncNow(String raw,String choice){
             if(!tasks.isEmpty()||!syncing.compareAndSet(false,true))return false;
             pool.execute(()->{
                 String result;
                 try{
-                    result=new Dav(vault,new JSONObject(raw)).run(vault,choice).toString();
+                    if("recover".equals(choice)){
+                        vault.restoreRecovery();
+                        result="{\"pulled\":1,\"pushed\":0,\"recovered\":true}";
+                    }else result=new Dav(vault,new JSONObject(raw)).run(vault,choice).toString();
                 }catch(Exception e){
                     if(Build.TEST)android.util.Log.e("DavTest","Sync failed",e);
                     String code=e instanceof Dav.Failure?e.getMessage():e instanceof IOException?"network":"format";
@@ -525,6 +555,22 @@ public final class Main extends Activity {
             runOnUiThread(()->{
                 try{startActivity(new Intent(Intent.ACTION_VIEW,url));}
                 catch(android.content.ActivityNotFoundException e){web.evaluateJavascript("notify(tr('无法打开浏览器'))",null);}
+            });
+        }
+        @JavascriptInterface public void stageRelease(boolean install){
+            pool.submit(()->{
+                boolean valid=false;
+                try{Releases.stage(Main.this,REPOSITORY,install);valid=true;}catch(Exception ignored){}
+                final boolean ok=valid;
+                runOnUiThread(()->{
+                    if(isDestroyed())return;
+                    if(ok&&install)try{
+                        if(!getPackageManager().canRequestPackageInstalls()){
+                            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
+                        }else startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://"+getPackageName()+".capture/update.apk"),"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    }catch(Exception e){web.evaluateJavascript("window.stageResult(false)",null);return;}
+                    web.evaluateJavascript("window.stageResult("+ok+")",null);
+                });
             });
         }
         @JavascriptInterface public void checkRelease(int id){

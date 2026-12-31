@@ -611,19 +611,22 @@ function ProviderEditor({ original }: { original: Provider }) {
       });
     else dismiss();
   }
+  const [status, setStatus] = useState("");
   function patch(part: Partial<Provider>) {
+    setStatus("");
     form({ ...edit, ...part });
     fail("");
   }
   async function submit(action: "fetch" | "save" | "delete" | "test") {
     if (busy) return;
     wait(action);
+    setStatus("");
     fail("");
     try {
       if (action === "test") {
         const start = performance.now();
-        await invoke("fetch_models", { provider: edit });
-        toast(
+        const catalog = await invoke<Details>("fetch_models", { provider: edit });
+        setStatus(tr("可见模型")+" "+Object.keys(catalog).length+" · "+
           tr("模型列表接口可用 · ") +
             Math.round(performance.now() - start) +
             " ms",
@@ -642,7 +645,7 @@ function ProviderEditor({ original }: { original: Provider }) {
         form({ ...edit, details });
         models([...new Set([...list, ...edit.models])]);
         search("");
-        toast(tr("获取到 ") + list.length + tr(" 个模型"));
+        setStatus(tr("获取到 ") + list.length + tr(" 个模型"));
       } else {
         if (action === "delete")
           await invoke("delete_provider", { id: edit.id });
@@ -659,7 +662,7 @@ function ProviderEditor({ original }: { original: Provider }) {
         await getCurrentWindow().destroy();
       }
     } catch (e) {
-      fail(String(e));
+      fail(diagnosis(String(e)));
     } finally {
       wait("");
     }
@@ -852,6 +855,7 @@ function ProviderEditor({ original }: { original: Provider }) {
         )}
         {!inspect && (
           <fieldset disabled={!!busy} className="panelFooter">
+            {status && <p role="status" className="providerStatus">{status}</p>}
             {error && <p className="danger error">{error}</p>}
             <div className="confirmbar">
               {edit.id && (
@@ -882,6 +886,11 @@ function ProviderEditor({ original }: { original: Provider }) {
       {gate && <Confirmation gate={gate} ask={ask} />}
     </>
   );
+}
+
+function diagnosis(message: string) {
+ const hint = /401|403/.test(message)?"检查密钥和访问权限":/402/.test(message)?"检查服务商余额":/404|405/.test(message)?"检查接口地址和协议":/429/.test(message)?"稍后重试或检查配额":/5\d\d/.test(message)?"服务暂不可用，稍后重试":/网络|超时|timeout|network/i.test(message)?"检查网络及代理设置":""
+ return hint?message+" · "+tr(hint):message
 }
 function Settings({
   closer,

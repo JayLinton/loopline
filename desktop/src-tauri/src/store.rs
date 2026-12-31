@@ -71,7 +71,7 @@ impl Vault {
         out.extend(ct);
         Ok(out)
     }
-    fn decode<T: serde::de::DeserializeOwned>(&self, kind: &str, id: &str, b: &[u8]) -> Res<T> {
+    pub(crate) fn decode<T: serde::de::DeserializeOwned>(&self, kind: &str, id: &str, b: &[u8]) -> Res<T> {
         let (nonce, ct) = b.split_at_checked(12).ok_or("记录不完整")?;
         let bytes = self
             .cipher
@@ -207,7 +207,7 @@ pub fn provider_for_edit(v: State<Vault>, id: String) -> Res<Provider> {
 }
 pub struct StartupError(pub String);
 #[tauri::command]
-pub fn initialize(app: tauri::AppHandle) -> Res<(Vec<Provider>, Vec<Value>)> {
+pub async fn initialize(app: tauri::AppHandle) -> Res<(Vec<Provider>, Vec<Value>)> {
     use tauri::Manager;
     if let Some(e) = app.try_state::<StartupError>() {
         return Err(e.0.clone());

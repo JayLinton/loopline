@@ -170,6 +170,29 @@ final class Vault {
     synchronized void replace(String next,JSONObject copy) throws Exception {
         save(next,copy,true);
     }
+    private void saveRecovery() {
+            db.execSQL("CREATE TABLE IF NOT EXISTS recovery AS SELECT * FROM records WHERE 0");
+            db.execSQL("DELETE FROM recovery");
+            db.execSQL("INSERT INTO recovery SELECT * FROM records");
+    }
+    synchronized void restoreRecovery() throws Exception {
+        db.beginTransaction();
+        try{
+            try(Cursor c=db.rawQuery("SELECT 1 FROM recovery LIMIT 1",null)){if(!c.moveToFirst())throw new IOException();}
+            db.execSQL("DELETE FROM records");
+            db.execSQL("INSERT INTO records SELECT * FROM recovery");
+            Records verified=read();
+            verified.decode();
+            Records old=read(" WHERE id NOT GLOB '*message/*'");
+            JSONObject keys=old.secrets();
+            String data=old.decode(true);
+            db.execSQL("DELETE FROM sync WHERE slot!='config'");
+            db.execSQL("DELETE FROM recovery");
+            db.setTransactionSuccessful();
+            records=old;credentials=keys;state=data;revision++;
+        }finally{db.endTransaction();}
+    }
+    synchronized void interruptIdleSync(){revision++;}
     synchronized long revision(){return revision;}
     synchronized JSONObject syncRead(String slot) throws Exception {
         try(Cursor c=db.rawQuery("SELECT part,value FROM sync WHERE slot=? ORDER BY part",new String[]{slot})){
@@ -181,6 +204,10 @@ final class Vault {
             }
             return n==0?new JSONObject():new JSONObject(data.toString("UTF-8"));
         }
+    }
+    synchronized boolean hasRecovery(){
+        try(Cursor c=db.rawQuery("SELECT 1 FROM recovery LIMIT 1",null)){return c.moveToFirst();}
+        catch(android.database.sqlite.SQLiteException e){return false;}
     }
     synchronized void disconnect(){db.execSQL("DELETE FROM sync WHERE slot='config'");revision++;}
     private void syncWrite(String slot,JSONObject value) throws Exception {
@@ -211,6 +238,7 @@ final class Vault {
         if(!verify&&records.rows.equals(updated.rows)){state=next;return;}
         db.beginTransaction();
         try{
+            if(slot!=null)saveRecovery();
             if(verify)db.execSQL("DELETE FROM records");
             else for(String id:records.rows.keySet()){
                 if(updated.rows.containsKey(id))continue;

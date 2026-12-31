@@ -104,7 +104,11 @@ def shot(name):
     time.sleep(.65)
     subprocess.run([str(sdk/'platform-tools/adb.exe'),'-s',serial,'exec-out','screencap','-p'],stdout=open('build/'+name+'.png','wb'),check=True)
 def add(name,route):
+    if not js('!!document.querySelector(\'[data-do="provider:add"]\')'):
+        click('providers')
+        wait('!pageTransition && stack.at(-1)?.name==="providers"')
     click('provider:add')
+    wait('!pageTransition && !!$("pname")')
     fill('pname',name)
     fill('endpoint','http://127.0.0.1:18693/'+route+'/v1/')
     if route=='alpha':
@@ -278,7 +282,7 @@ def run():
     assert js('["h2","ol","strong","blockquote","table","pre code"].every(x=>document.querySelector(".answer "+x))')
     assert js('document.querySelector(".answerCount").innerText.includes("≈")')
     click('message:1')
-    assert js('!sheet.querySelector(\'[data-do^="copy:"],[data-do^="retry:"],[data-do^="save:"]\') && !!sheet.querySelector(\'[data-do^="selectText:"]\')')
+    assert js("""!sheet.querySelector('[data-do^="copy:"],[data-do^="retry:"]') && sheet.querySelectorAll('[data-do^="save:"]').length===1 && !!sheet.querySelector('[data-do^="selectText:"]')""")
     js('closeAll()')
     click('trace:1')
     js('scrollArea.scrollTop=0')
@@ -298,7 +302,7 @@ def run():
     wait('isSideOpen()')
     shot('aside')
     click('fold:today')
-    assert js('$("bucket-today").hidden')
+    wait('$("bucket-today").hidden')
     click('fold:today')
     assert js('!$("bucket-today").hidden')
     assert js('document.querySelector("#side").getBoundingClientRect().top===0 && Math.round(document.querySelector("#main").getBoundingClientRect().bottom)===innerHeight && document.querySelector(".mast").getBoundingClientRect().top>=safeTop')

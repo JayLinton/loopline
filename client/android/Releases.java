@@ -43,8 +43,9 @@ final class Releases {
                 if(!tag.matches("[vV]?[0-9]{1,9}([.][0-9]{1,9}){2}"))continue;
                 JSONArray assets=data.optJSONArray("assets");
                 for(int a=0;assets!=null&&a<assets.length();a++){
-                    if(assets.getJSONObject(a).optString("name").toLowerCase(java.util.Locale.ROOT).endsWith(".apk"))
-                        return new JSONObject().put("version",version(tag)).put("tag",tag).put("date",data.optString("published_at","")).put("body",data.optString("body",""));
+                    JSONObject asset=assets.getJSONObject(a);
+                    if(asset.optString("name").equals("Loopline-"+version(tag)+".apk"))
+                        return new JSONObject().put("version",version(tag)).put("tag",tag).put("date",data.optString("published_at","")).put("body",data.optString("body","")).put("digest",asset.optString("digest"));
                 }
             }
             throw new IOException("No Android package");
@@ -69,6 +70,43 @@ final class Releases {
             if(v.equals(data.optString("version"))&&data.has("zh")&&data.has("en"))return data.put("tag",tag);
         }catch(Exception ignored){}finally{c.disconnect();}
         throw new IOException("No Android release metadata");
+    }
+    static synchronized void stage(android.content.Context context,String repo,boolean install)throws Exception{
+        JSONObject info=fetch(repo);
+        String expected=info.getString("digest");
+        if(!expected.matches("sha256:[0-9a-f]{64}"))throw new IOException();
+        File f=new File(context.getCacheDir(),"update.apk");
+        if(!install){
+            URL url=new URL("https://github.com/"+repo+"/releases/download/"+info.getString("tag")+"/Loopline-"+info.getString("version")+".apk");
+            HttpURLConnection conn=open(url.toString());
+            try{
+                if(conn.getResponseCode()/100==3){
+                    URL to=new URL(conn.getHeaderField("Location"));
+                    if(!"https".equals(to.getProtocol())||!("release-assets.githubusercontent.com".equals(to.getHost())||"objects.githubusercontent.com".equals(to.getHost())))throw new IOException();
+                    conn.disconnect();
+                    conn=open(to.toString());
+                }
+                if(conn.getResponseCode()!=200)throw new IOException();
+                try(InputStream in=conn.getInputStream();OutputStream out=new FileOutputStream(f)){
+                    byte[] buf=new byte[16384];int n,total=0;
+                    while((n=in.read(buf))!=-1){if((total+=n)>67108864)throw new IOException();out.write(buf,0,n);}
+                }
+            }finally{conn.disconnect();}
+        }
+        java.security.MessageDigest sha=java.security.MessageDigest.getInstance("SHA-256");
+        try(InputStream in=new FileInputStream(f)){
+            byte[] buf=new byte[16384];int n;
+            while((n=in.read(buf))!=-1)sha.update(buf,0,n);
+        }
+        StringBuilder actual=new StringBuilder("sha256:");
+        for(byte b:sha.digest())actual.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        if(!expected.equals(actual.toString()))throw new IOException();
+        android.content.pm.PackageManager pm=context.getPackageManager();
+        int flags=android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES;
+        android.content.pm.PackageInfo local=pm.getPackageInfo(context.getPackageName(),flags),next=pm.getPackageArchiveInfo(f.getPath(),flags);
+        if(next==null||!local.packageName.equals(next.packageName)||next.getLongVersionCode()<=local.getLongVersionCode()
+            ||!info.getString("version").equals(next.versionName)||next.signingInfo==null||local.signingInfo==null
+            ||!java.util.Arrays.equals(local.signingInfo.getApkContentsSigners(),next.signingInfo.getApkContentsSigners()))throw new IOException();
     }
     static synchronized String latest(String repo,File dir){
         AtomicFile file=new AtomicFile(new File(dir,"release.json"));

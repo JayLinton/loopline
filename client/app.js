@@ -225,7 +225,10 @@ function renderThread(bottom=false){
  if(bottom)toBottom()
  scrolling()
 }
+const brandStroke='<svg viewBox="0 0 100 100" class="mori" aria-hidden="true"><path pathLength="100" d="M10 73C30 62 64 29 64 17C64 5 45 12 34 31C11 72 39 99 69 71C87 54 88 32 73 46C49 69 49 117 93 62" stroke="var(--echo)" stroke-width="8" stroke-linecap="round" fill="none"/></svg>'
+const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches
 function renderBar(){
+ const old=$('model'),oldName=old?.title,oldWidth=old?.offsetWidth
  $('main').classList.toggle('setup',!active.model)
  if(!active.model){
   $('bar').innerHTML=button('sidebar','menu',tr('会话列表'),21,'menu')+(active.messages.length?'<button id="model" data-do="models">'+tr('选择模型')+svg('chevron-down',14)+'</button>'+button('new','square-pen',tr('新建对话'),20):'')
@@ -233,6 +236,12 @@ function renderBar(){
  }
  const model=safe(modelName(active.model))
  $('bar').innerHTML=button('sidebar','menu',tr('会话列表'),21,'menu')+`<button id="model" data-do="models" title="${model}" aria-label="${tr('切换模型，当前为')}${model}">${modelLogo(modelId(active.model),20)}<strong>${model}</strong>${svg('chevron-down',14)}</button>`+button('new','square-pen',tr('新建对话'),20)
+ const pill=$('model')
+ if(oldWidth&&oldName!==pill.title&&motionAllowed()){
+  const dst=pill.offsetWidth
+  pill.animate([{width:oldWidth+'px'},{width:dst+'px'}],{duration:245,easing:'cubic-bezier(.2,.8,.2,1)'})
+  pill.querySelector('strong').animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:210})
+ }
  renderEffort()
 }
 function renderList(){
@@ -289,7 +298,7 @@ function composer(){
  const draft=draftFor(active),{pic,file}=draft
  const generating=job?.chat===active, filled=!!(input.value.trim()||pic||file)
  $('editing').hidden=draft===active
- if(draft!==active)$('editing').innerHTML=svg('pencil',15)+tr('正在编辑消息')+button('cancelEdit','x',tr('取消编辑'),17)
+ if(draft!==active)$('editing').innerHTML=svg('pencil',15)+'<details class="editImpact"><summary>'+tr('新建分支，保留原对话')+' · '+active.messages.slice(draft.index+1).length+'</summary>'+active.messages.slice(draft.index+1).map(m=>'<p>'+safe((m.text||tr('附件')).slice(0,72))+'</p>').join('')+'</details>'+button('cancelEdit','x',tr('取消编辑'),17)
  $('submit').innerHTML=generating?'<button class="ib send" data-do="stop" aria-label="'+tr('停止生成')+'"><span class="stop"></span></button>':button('send','arrow-up',tr('发送'),21,'send',filled?'':'disabled')
  $('attachment').hidden=!pic&&!file
  $('attachment').innerHTML=(pic?`<img src="${pic}" alt="${tr('待发送照片')}">${button('clearPic','x',tr('移除图片'),15)}`:'')+(file?fileTag(file,true):'')

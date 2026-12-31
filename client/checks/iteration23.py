@@ -37,7 +37,7 @@ js('''(()=>{const v=$("viewer");v.setPointerCapture=()=>{};function event(id,x,y
  v.onpointermove(event(2,220,220));v.onpointerup(event(2,220,220));v.onpointerup(event(1,180,220))
  v.onpointerdown(event(1,120,250));v.onpointermove(event(1,120,480));v.onpointerup(event(1,120,480))
 })()''')
-assert js('overlay.hidden')
+wait('overlay.hidden && !$("viewer")')
 js('push("settings")')
 wait('!pageTransition')
 js('push("backup")')

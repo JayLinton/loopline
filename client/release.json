@@ -1,10 +1,12 @@
 {
-  "version": "0.25.2",
+  "version": "0.26.0",
   "date": "2026-12-31",
   "zh": [
-    "修复 · 兼容坚果云不带引号的 ETag，修复首次同步遇到 HTTP 409 时无法创建目录的问题。"
+    "新增 · 云同步 2.0、服务商诊断、自动更新与中断续写。",
+    "优化 · 深色界面、编辑预览、图片过渡与长回答渲染。"
   ],
   "en": [
-    "Fixed · Handle unquoted Nutstore ETags and create the sync folder when Nutstore returns HTTP 409 on first use."
+    "Added · Sync 2.0, provider diagnostics, automatic updates and reply continuation.",
+    "Changed · Dark surfaces, edit previews, photo transitions and long responses."
   ]
 }

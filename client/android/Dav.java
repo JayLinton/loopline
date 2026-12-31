@@ -62,11 +62,12 @@ final class Dav {
     }
     static JSONObject info(Vault vault) throws Exception {
         JSONObject o=vault.syncRead("config");
-        o.remove("password");o.remove("secret");
+        o.remove("password");o.remove("secret");o.put("recovery",vault.hasRecovery());
         return o;
     }
     Dav(Vault vault,JSONObject c) throws Exception {
         config=c;
+        config.remove("recovery");
         String url=c.getString("url").trim();
         checkAddress(url,Build.TEST);
         root=url.endsWith("/")?url:url+"/";
@@ -211,6 +212,18 @@ final class Dav {
         if(id.startsWith("credential:"))return config.optBoolean("providers")&&config.optBoolean("apiKeys");
         return config.optBoolean("settings")&&DavData.PREFS.containsKey(id);
     }
+    private Object download(String id,JSONObject rev) throws Exception {
+        byte[] plain=open(id,transfer("GET",file(rev.getString("file")),null),0);
+        if(!hash(plain).equals(rev.getString("hash")))throw new Failure("decrypt");
+        Object obj=new JSONTokener(new String(plain,UTF_8)).nextValue();
+        if(id.startsWith("setting:")?!(obj instanceof String):!(obj instanceof JSONObject))throw new Failure("format");
+        if(obj instanceof JSONObject){
+            JSONObject record=(JSONObject)obj;
+            if(id.startsWith("media:"))record=record.getJSONObject("info");
+            if(!record.getString("id").equals(id.substring(id.indexOf(':')+1)))throw new Failure("format");
+        }
+        return obj;
+    }
     JSONObject run(Vault vault,String choice) throws Exception {
         long version=vault.revision();
         String slot=hash(root+"\n"+config.getString("user"));
@@ -243,6 +256,7 @@ final class Dav {
         if(previous==null)previous=new JSONObject();
         DavData data=new DavData(vault.snapshot(false),config);
         Map<String,Object> rows=data.collect();
+        Map<String,String> fingerprints=new HashMap<>();
         Set<String> all=keys(entries),push=new TreeSet<>(),pull=new TreeSet<>();
         all.addAll(rows.keySet());all.addAll(keys(previous));
         JSONObject conflicts=new JSONObject();
@@ -253,6 +267,7 @@ final class Dav {
             String before=base==null?"":base.getString("remote");
             String remote=entry==null?"":entry.getString("hash");
             String local=rows.containsKey(id)?hash(json(rows.get(id))):"";
+            fingerprints.put(id,local);
             // A platform can represent only part of a record. Compare to its own last projection.
             if(base!=null&&base.getString("local").equals(local))local=before;
             if(local.equals(remote))continue;
@@ -260,29 +275,50 @@ final class Dav {
             else if(remote.equals(before)&&!(base==null&&entry!=null&&remote.isEmpty()))push.add(id);
             else conflicts.put(id,new JSONArray().put(local).put(remote));
         }
-        if(conflicts.length()>0){
-            String token=hash(slot+json(conflicts));
+        boolean review=choice.startsWith("ui:")||choice.startsWith("auto:");
+        Map<String,Object> legacy=new HashMap<>();
+        if(review){
+            Set<String> checks=new TreeSet<>(pull);
+            checks.addAll(keys(conflicts));
+            for(String id:checks){
+                JSONObject rev=entries.optJSONObject(id);
+                if(!id.startsWith("chat:")||rev==null||rev.has("trashed")||rev.optString("hash").isEmpty())continue;
+                JSONObject row=(JSONObject)download(id,rev);
+                legacy.put(id,row);
+                rev.put("trashed",row.optLong("deletedAt")>0);
+            }
+        }
+        int deletions=0;
+        for(String k:push)if(!rows.containsKey(k)||rows.get(k) instanceof JSONObject&&((JSONObject)rows.get(k)).optLong("deletedAt")>0)deletions++;
+        for(String k:pull)if(entries.getJSONObject(k).getString("hash").isEmpty()||entries.getJSONObject(k).optBoolean("trashed"))deletions++;
+        if(conflicts.length()>0||review&&(deletions>0||previous.length()==0&&(!push.isEmpty()||!pull.isEmpty()))){
+            String token=hash(slot+json(entries)+json(conflicts)+json(new JSONObject(rows))+push+pull);
+            String[] parts=choice.split(":",-1);
+            boolean approved=parts.length==3&&parts[1].equals(token)&&parts[2].length()==conflicts.length()&&parts[2].matches("[lr]*");
             if(choice.equals("local:"+token))push.addAll(keys(conflicts));
             else if(choice.equals("remote:"+token))pull.addAll(keys(conflicts));
-            else return new JSONObject().put("token",token).put("conflicts",conflicts.length());
+            else{
+                JSONArray items=new JSONArray();
+                for(String id:keys(conflicts)){
+                    if(approved){(parts[2].charAt(items.length())=='l'?push:pull).add(id);}
+                    JSONObject row=rows.get(id) instanceof JSONObject?(JSONObject)rows.get(id):new JSONObject();
+                    JSONArray pair=conflicts.getJSONArray(id);
+                    items.put(new JSONObject().put("label",row.optString("title",row.optString("name",id)))
+                        .put("localDeleted",pair.getString(0).isEmpty()||row.optLong("deletedAt")>0).put("remoteDeleted",pair.getString(1).isEmpty()||entries.getJSONObject(id).optBoolean("trashed")));
+                }
+                if(!approved)return new JSONObject().put("review",true).put("token",token).put("conflicts",conflicts.length())
+                    .put("items",items).put("pushed",push.size()).put("pulled",pull.size()).put("deleted",deletions);
+            }
         }
         if(!push.isEmpty()&&head!=null)checkTag();
         for(String id:pull){
             JSONObject rev=entries.getJSONObject(id);
             if(rev.getString("hash").isEmpty()){rows.remove(id);continue;}
-            byte[] plain=open(id,transfer("GET",file(rev.getString("file")),null),0);
-            if(!hash(plain).equals(rev.getString("hash")))throw new Failure("decrypt");
-            Object obj=new JSONTokener(new String(plain,UTF_8)).nextValue();
-            if(id.startsWith("setting:")?!(obj instanceof String):!(obj instanceof JSONObject))throw new Failure("format");
-            if(obj instanceof JSONObject){
-                JSONObject record=(JSONObject)obj;
-                if(id.startsWith("media:"))record=record.getJSONObject("info");
-                if(!record.getString("id").equals(id.substring(id.indexOf(':')+1)))throw new Failure("format");
-            }
-            rows.put(id,obj);
+            rows.put(id,legacy.containsKey(id)?legacy.get(id):download(id,rev));
         }
         if(!pull.isEmpty())data.merge(rows,pull);
         if(version!=vault.revision())throw new Failure("changed");
+
         List<String> obsolete=new ArrayList<>();
         for(String id:push){
             JSONObject old=entries.optJSONObject(id);
@@ -293,18 +329,21 @@ final class Dav {
                 digest=hash(plain);uuid=UUID.randomUUID().toString();
                 transfer("PUT",file(uuid),seal(id,plain,new byte[0]));
             }
-            entries.put(id,new JSONObject().put("file",uuid).put("hash",digest));
+            entries.put(id,new JSONObject().put("file",uuid).put("hash",digest)
+                .put("trashed",rows.get(id) instanceof JSONObject&&((JSONObject)rows.get(id)).optLong("deletedAt")>0));
         }
         Map<String,Object> projected=pull.isEmpty()?rows:data.collect();
         for(String id:all)if(enabled(id)){
-            String local=projected.containsKey(id)?hash(json(projected.get(id))):"";
+            String local=pull.isEmpty()?fingerprints.get(id):projected.containsKey(id)?hash(json(projected.get(id))):"";
             previous.put(id,new JSONObject().put("remote",entries.getJSONObject(id).getString("hash")).put("local",local));
         }
         if(version!=vault.revision())throw new Failure("changed");
         if(head==null||!push.isEmpty())publish(head,seal(HEAD,index.toString().getBytes(UTF_8),salt));
         config.put("last",System.currentTimeMillis());
         vault.commitSync(version,pull.isEmpty()?null:data.state,data.credentials,slot,cursor.put("previous",previous),config);
-        for(String f:obsolete)try{transfer("DELETE",f,null);}catch(Exception ignored){}
+        if(!obsolete.isEmpty())new Thread(()->{
+            for(String f:obsolete)try{transfer("DELETE",f,null);}catch(Exception ignored){}
+        },"Loopline-sync-cleanup").start();
         return new JSONObject().put("pulled",pull.size()).put("pushed",push.size());
     }
 }

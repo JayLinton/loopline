@@ -77,7 +77,9 @@ function handle(action){
   break
  }
  case 'syncRun':startSync(id);break
- case 'syncForget':Mori.syncInfo(true);drawSheet();break
+ case 'syncForget':flag('syncAuto','0');flag('syncLog','[]');flag('syncPending','0');Mori.syncInfo(true);drawSheet();break
+ case 'syncPick':pickSync(id,idx);break
+ case 'syncCancel':syncChanged();break
  case 'searchMode':{
   stack.at(-1).searchMode=id
   for(const b of sheet.querySelectorAll('[data-do^="searchMode:"]'))b.setAttribute('aria-pressed',b.dataset.do===action)
@@ -102,10 +104,17 @@ function handle(action){
  case 'externalPage':case 'previewPage':Mori.link(stack.at(-1).id,a==='previewPage');break
  case 'fold':{
   const group=$('bucket-'+id)
-  group.hidden=!group.hidden
-  group.previousElementSibling.firstElementChild.setAttribute('aria-expanded',String(!group.hidden))
-  if(group.hidden)folded.add(id)
-  else folded.delete(id)
+  const opening=folded.has(id)
+ group.getAnimations().forEach(a=>a.cancel())
+ group.hidden=false
+ group.previousElementSibling.firstElementChild.setAttribute('aria-expanded',String(opening))
+ if(opening)folded.delete(id)
+ else folded.add(id)
+ if(motionAllowed()){
+  const frames=[{height:'0px',opacity:.2},{height:group.scrollHeight+'px',opacity:1}]
+  const anim=group.animate(opening?frames:frames.reverse(),{duration:210,easing:'cubic-bezier(.22,.75,.22,1)'})
+  anim.onfinish=()=>{group.hidden=folded.has(id)}
+ }else group.hidden=!opening
   scheduleSave()
   break
  }
@@ -156,10 +165,17 @@ function handle(action){
   if(opening)$('provider-'+id).scrollIntoView({block:'nearest'})
   break
  }
+ case 'updateMode':flag('updateAuto',id);flag('updateTime','0');drawSheet();if(id!=='off')checkUpdate();break
+ case 'stageUpdate':stageUpdate();break
  case 'checkUpdate':checkUpdate();break
  case 'changes':showNotes();break
  case 'hideNotes':hideNotes();break
  case 'allNotes':Mori.openRepository('changes');break
+ case 'brandDraw':if(motionAllowed()){
+  const path=sheet.querySelector('.brandDraw path')
+  path.getAnimations().forEach(a=>a.cancel())
+  path.animate([{strokeDasharray:100,strokeDashoffset:100},{strokeDasharray:100,strokeDashoffset:0}],{duration:640,easing:'cubic-bezier(.35,.06,.22,1)'})
+ }break
  case 'website':Mori.link('https://loopline.thelinai.com',false);break
  case 'github':Mori.openRepository(a);break
  case 'openRelease':if(/^[vV]?\d+\.\d+\.\d+$/.test(latest?.tag))Mori.link('https://github.com/JayLinton/loopline/releases/tag/'+latest.tag,false);else Mori.openRepository('changes');break
@@ -202,6 +218,7 @@ function handle(action){
   if(id.startsWith('dav')){
    const el=sheet.querySelector('[data-do="toggle:'+id+'"]')
    el.setAttribute('aria-checked',String(el.getAttribute('aria-checked')!=='true'))
+   if(id==='davAuto'){flag('syncAuto',el.getAttribute('aria-checked')==='true'?'1':'0');queueSync();break}
    if(id==='davapiKeys'&&el.getAttribute('aria-checked')==='true')setSyncToggle('providers',true)
    if(id==='davproviders'&&el.getAttribute('aria-checked')==='false')setSyncToggle('apiKeys',false)
    syncChanged();break
@@ -367,6 +384,9 @@ function handle(action){
   renderThread();scrollArea.scrollTop=y
   notify(m.saved?tr('已收藏'):tr('已取消收藏'));break
  }
+ case 'continueReply':
+  if(!job&&active.messages[+id]?.error)stream(+id,null,'',true)
+  break
  case 'retry':
   if(!overlay.hidden)closeAll()
   stream(+id);break
@@ -694,7 +714,7 @@ let launchComplete=false
 function loadSavedDirectory(){
  if(!launchComplete&&mobile.matches)requestIdleCallback(()=>{if(!$('chats').hasChildNodes())renderList()},{timeout:600})
  launchComplete=true
- ensureDirectory(...providers.filter(p=>!p.off))
+ requestIdleCallback(()=>ensureDirectory(...providers.filter(p=>!p.off)),{timeout:1600})
 }
 window.startLoopline=()=>{
  if(!Mori.hasVault())return
